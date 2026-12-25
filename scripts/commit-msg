@@ -1,0 +1,6 @@
+#!/bin/sh
+# Single author, no trailers.
+if grep -qiE '^(co-authored-by|signed-off-by):|generated with' "$1"; then
+  echo "commit message must not contain attribution trailers" >&2; exit 1
+fi
+[ "$(git config user.email)" = "browningluke01@gmail.com" ] || { echo "wrong commit author" >&2; exit 1; }

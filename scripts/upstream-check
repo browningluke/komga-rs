@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Every Kotlin source file of the baseline must be in the source map, and unmodified copies must match.
+# --strict also fails on TODO entries.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ref=${UPSTREAM_REF:-$(git rev-parse --path-format=absolute --git-common-dir)/../.work/reference}
+base=$(grep -m1 'feat/postgresql` |' UPSTREAM.md | grep -oE '[0-9a-f]{40}')
+fail=0
+while read -r f; do
+  grep -qF "| \`$f\` |" UPSTREAM.md || { echo "missing from source map: $f"; fail=1; }
+done < <(git -C "$ref" ls-tree -r --name-only "$base" komga/src/main/kotlin komga/src/flyway/kotlin | sed 's|^komga/src/||')
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+compare() { # upstream tree, local directory
+  mkdir -p "$tmp/$2"; git -C "$ref" archive "$base:$1" | tar -x -C "$tmp/$2"
+  (cd "$tmp/$2" && find . -type f) | while read -r f; do
+    cmp -s "$tmp/$2/$f" "$2/$f" || echo "differs from upstream: $2/$f"
+  done
+}
+out=$(compare komga-webui webui/komga-webui; compare next-ui webui/next-ui
+      compare komga/src/flyway/resources crates/db/migrations; compare komga/src/test/resources tests/fixtures
+      git -C "$ref" show "$base:komga/docs/openapi.json" | cmp -s - crates/server/assets/openapi.json || echo "differs from upstream: openapi.json")
+[ -z "$out" ] || { echo "$out"; fail=1; }
+todo=$(grep -cE '^\| `(main|flyway)/.*\| TODO \|' UPSTREAM.md || true)
+echo "source map: $todo TODO"
+[ "${1:-}" != --strict ] || [ "$todo" = 0 ] || fail=1
+exit $fail

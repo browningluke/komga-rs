@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Runs every build and test command inside Docker.
+#   ./dev cargo <args>      any cargo command
+#   ./dev check             format, clippy, tests
+#   ./dev test [args]       tests only, with PostgreSQL available
+#   ./dev sh [cmd]          shell in the toolchain container
+#   ./dev pg-up | pg-down   PostgreSQL test servers (15 and 18)
+#   ./dev upstream-check    source map and unmodified copies match the baseline
+#   ./dev image             rebuild the toolchain image
+set -euo pipefail
+cd "$(dirname "$0")"
+root=$PWD
+name=$(basename "$root" | tr -c 'a-zA-Z0-9_.\n' '-')
+image=komga-rs-dev
+label=(--label komga-rs)
+
+ensure_image() {
+  docker image inspect $image >/dev/null 2>&1 || docker build -q --label komga-rs -t $image -f docker/dev.Dockerfile docker >/dev/null
+}
+ensure_net() { docker network inspect komga-rs >/dev/null 2>&1 || docker network create "${label[@]}" komga-rs >/dev/null; }
+run() {
+  ensure_image; ensure_net
+  local tty=(); [ -t 0 ] && [ -t 1 ] && tty=(-it)
+  docker run --rm ${tty[@]+"${tty[@]}"} "${label[@]}" --network komga-rs \
+    --memory "${DEV_MEMORY:-4g}" --cpus "${DEV_CPUS:-3}" -e CARGO_BUILD_JOBS="${DEV_JOBS:-3}" \
+    -e TEST_POSTGRES_URLS="${TEST_POSTGRES_URLS-}" \
+    -v "$root:/src" -v "komga-rs-target-$name:/target" \
+    -v komga-rs-cargo:/usr/local/cargo/registry -v komga-rs-sccache:/cache/sccache \
+    $image "$@"
+}
+pg_up() {
+  ensure_net
+  for v in 15 18; do
+    docker inspect komga-rs-pg$v >/dev/null 2>&1 || docker run -d --name komga-rs-pg$v "${label[@]}" --network komga-rs --memory 512m \
+      --tmpfs /pgdata -e PGDATA=/pgdata/data -e POSTGRES_USER=komga -e POSTGRES_PASSWORD=komga -e POSTGRES_DB=komga \
+      postgres:$v -c fsync=off -c max_connections=200 -c max_locks_per_transaction=256 >/dev/null
+    until docker exec komga-rs-pg$v pg_isready -q -h 127.0.0.1 -U komga; do sleep 0.5; done
+  done
+  export TEST_POSTGRES_URLS="postgres://komga:komga@komga-rs-pg15/komga,postgres://komga:komga@komga-rs-pg18/komga"
+}
+
+cmd=${1:-help}; shift || true
+case $cmd in
+  image) docker build --label komga-rs -t $image -f docker/dev.Dockerfile docker ;;
+  cargo) run cargo "$@" ;;
+  sh) if [ $# -gt 0 ]; then run bash -c "$*"; else run bash; fi ;;
+  fmt) run cargo fmt --all ;;
+  test) pg_up; case " $* " in *" -p "*) ;; *) set -- --workspace "$@" ;; esac; run cargo test --lib --bins --tests "$@" ;;
+  check) pg_up; run bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --lib --bins --tests' ;;
+  pg-up) pg_up; echo "$TEST_POSTGRES_URLS" ;;
+  pg-down) docker rm -f komga-rs-pg15 komga-rs-pg18 ;;
+  upstream-check) exec scripts/upstream-check ;;
+  *) sed -n '2,11p' "$0" ;;
+esac
