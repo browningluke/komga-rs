@@ -4,7 +4,7 @@
 //! change `foreign_keys`, as it has no effect in a transaction.
 use crate::connection::{Conn, Db, DbError, Dialect, Result, Row};
 use crate::sql;
-use crc32fast::Hasher;
+use flate2::Crc;
 use sea_query::{Expr, Order, Query};
 use std::borrow::Cow;
 use std::time::Instant;
@@ -128,11 +128,11 @@ fn main_migrations(dialect: Dialect) -> Vec<Migration> {
 
 /// Same as Flyway: CRC32 of all lines, without line endings nor BOM.
 pub fn checksum(script: &str) -> i32 {
-    let mut hasher = Hasher::new();
+    let mut crc = Crc::new();
     for line in script.strip_prefix('\u{feff}').unwrap_or(script).lines() {
-        hasher.update(line.as_bytes());
+        crc.update(line.as_bytes());
     }
-    hasher.finalize() as i32
+    crc.sum() as i32
 }
 
 /// Migrates the main database.

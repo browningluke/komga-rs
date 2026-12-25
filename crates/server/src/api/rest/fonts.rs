@@ -11,6 +11,7 @@ use axum::{Json, Router};
 use bytes::Bytes;
 use indexmap::IndexMap;
 use komga_core::text::equals_ignore_case;
+use komga_service::path::extension;
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path as FilePath, PathBuf};
@@ -112,10 +113,6 @@ fn load_additional(data_directory: &FilePath) -> std::io::Result<IndexMap<String
         families.insert(directory.file_name().to_string_lossy().into_owned(), fonts);
     }
     Ok(families)
-}
-
-fn extension(name: &str) -> &str {
-    name.rsplit_once('.').map_or("", |(_, extension)| extension)
 }
 
 fn is_supported(name: &str) -> bool {

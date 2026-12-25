@@ -274,15 +274,6 @@ fn match_book_sidecars(books: &[Book], candidates: Vec<BookSidecar>) -> Vec<Side
     sidecars
 }
 
-/// None if the file doesn't exist.
-pub fn scan_file(path: &Path) -> io::Result<Option<Book>> {
-    match std::fs::metadata(path) {
-        Ok(metadata) => path_to_book(path, &metadata).map(Some),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
-    }
-}
-
 /// Files next to a book which belong to it. Unlike in a full scan, their parent is the directory.
 pub fn scan_book_sidecars(path: &Path) -> io::Result<Vec<Sidecar>> {
     let Some(parent) = path.parent() else {
@@ -310,7 +301,7 @@ pub fn scan_book_sidecars(path: &Path) -> io::Result<Vec<Sidecar>> {
     Ok(sidecars)
 }
 
-fn path_to_book(path: &Path, metadata: &Metadata) -> io::Result<Book> {
+pub(crate) fn path_to_book(path: &Path, metadata: &Metadata) -> io::Result<Book> {
     let name = name(path);
     let url = path_to_url(path, metadata.is_dir());
     let mut book = Book::new(name_without_extension(&name), url, updated_time(metadata)?);
@@ -599,16 +590,6 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(scan(&dir, options).series[0].0.file_last_modified, future);
-    }
-
-    #[test]
-    fn single_files() {
-        let dir = library(&["a b.cbz"]);
-        let path = dir.path().join("a b.cbz");
-        let book = scan_file(&path).unwrap().unwrap();
-        assert_eq!((book.name.as_str(), book.file_size, book.path()), ("a b", 7, path));
-        assert!(book.url.ends_with("/a%20b.cbz"));
-        assert_eq!(scan_file(&dir.path().join("missing.cbz")).unwrap(), None);
     }
 
     #[test]

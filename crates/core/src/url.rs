@@ -1,5 +1,5 @@
 //! File URLs, as stored in the database: `file:/path/with%20escapes`, with a trailing slash for directories.
-use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str};
 use std::ffi::OsString;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
@@ -47,10 +47,6 @@ pub fn url_to_file_path(url: &str) -> String {
     url_to_path(url)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|| url.to_string())
-}
-
-pub fn encode_path_segment(s: &str) -> String {
-    utf8_percent_encode(s, PATH).to_string()
 }
 
 #[cfg(test)]

@@ -1,11 +1,12 @@
 //! Ports `ReadListController.kt`.
+use super::book::any_of;
 use super::dto::{
     ReadListCreationDto, ReadListRequestMatchDto, ReadListUpdateDto, TachiyomiReadProgressUpdateDto,
     ThumbnailReadListDto,
 };
-use super::series_collection::{
-    boolean, find_poster, page_request, page_request_sorted_by, poster, search_entities_ids, uploaded_thumbnail,
-};
+use super::series::boolean;
+use super::series_collection::{find_poster, page_request, poster, uploaded_thumbnail};
+use crate::api::search::{page_request_sorted, search_entities_ids};
 use crate::state::AppState;
 use crate::web::download::{ZipEntry, zip_archive};
 use crate::web::error::ApiError;
@@ -81,7 +82,7 @@ async fn get_read_lists(
     let library_ids = principal
         .user
         .authorized_library_ids(params.list("library_id").as_deref());
-    let found = search_entities_ids(&state, search_term, LuceneEntity::ReadList).await?;
+    let found = search_entities_ids(&state, search_term.as_deref(), LuceneEntity::ReadList).await?;
     let page = read_list::find_all(
         &mut state.db.read().await?,
         &SearchContext::new(&principal.user),
@@ -247,12 +248,6 @@ async fn delete_read_list_by_id(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Any of the values, or `None` without values.
-fn any_of<T>(values: Option<Vec<T>>, to_condition: impl Fn(T) -> BookCondition) -> Option<BookCondition> {
-    let values = values.filter(|v| !v.is_empty())?;
-    Some(BookCondition::AnyOf(values.into_iter().map(to_condition).collect()))
-}
-
 async fn get_books_by_read_list_id(
     State(state): State<AppState>,
     principal: KomgaPrincipal,
@@ -263,14 +258,14 @@ async fn get_books_by_read_list_id(
     let read_status = params.enums("read_status")?;
     let media_status = params.enums("media_status")?;
     let deleted = params.opt_bool("deleted")?;
-    params.bool("unpaged", false)?;
+    let unpaged = params.bool("unpaged", false)?;
 
     let read_list = find_read_list(&state, &principal.user, &id).await?;
     let sort = match read_list.ordered {
         true => "readList.number",
         false => "metadata.releaseDate",
     };
-    let page_request = page_request_sorted_by(&params, sort)?;
+    let page_request = page_request_sorted(&params, unpaged, sort, true);
     let is = |value| Equality::Is { value };
     let conditions = [
         Some(ReadListId(is(read_list.id))),

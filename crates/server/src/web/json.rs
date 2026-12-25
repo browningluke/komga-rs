@@ -9,7 +9,7 @@ use super::validation::{Validate, Violations};
 use axum::body::{Body, to_bytes};
 use axum::extract::{FromRequest, OptionalFromRequest, Request};
 use axum::http::{Method, StatusCode, header};
-use chrono::{DateTime, Datelike, Local, NaiveDate, NaiveDateTime, SecondsFormat, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Local, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use indexmap::{IndexMap, IndexSet};
 use komga_core::page::{Page, Pageable};
 use serde::de::value::{MapAccessDeserializer, MapDeserializer, SeqDeserializer, StrDeserializer};
@@ -601,11 +601,7 @@ pub mod local_date_time {
     }
 
     pub fn serialize<S: Serializer>(value: &NaiveDateTime, serializer: S) -> Result<S::Ok, S::Error> {
-        let text = value.format("%Y-%m-%dT%H:%M:%S").to_string();
-        match value.and_utc().timestamp_subsec_nanos() {
-            0 => serializer.serialize_str(&text),
-            _ => serializer.serialize_str(&format(value)),
-        }
+        serializer.serialize_str(&format(value))
     }
 }
 
@@ -614,11 +610,7 @@ pub mod zoned_date_time {
     use super::*;
 
     pub fn format(value: &DateTime<Utc>) -> String {
-        let seconds = value.to_rfc3339_opts(SecondsFormat::Secs, true);
-        match value.timestamp_subsec_nanos() {
-            0 => seconds,
-            _ => format!("{}Z", local_date_time::format(&value.naive_utc())),
-        }
+        format!("{}Z", local_date_time::format(&value.naive_utc()))
     }
 
     pub fn serialize<S: Serializer>(value: &DateTime<Utc>, serializer: S) -> Result<S::Ok, S::Error> {
@@ -633,15 +625,22 @@ pub mod zoned_date_time {
             let value = value.with_timezone(zone);
             let offset = value.format("%:z").to_string();
             let offset = if offset == "+00:00" { "Z" } else { &offset };
-            let seconds = value.format("%Y-%m-%dT%H:%M:%S");
-            match value.timestamp_subsec_nanos() {
-                0 => format!("{seconds}{offset}"),
-                _ => format!("{}{offset}", local_date_time::format(&value.naive_local())),
-            }
+            format!("{}{offset}", local_date_time::format(&value.naive_local()))
         }
 
         pub fn serialize<S: Serializer>(value: &DateTime<Utc>, serializer: S) -> Result<S::Ok, S::Error> {
             serializer.serialize_str(&format(value, &Local))
+        }
+
+        pub mod option {
+            use super::*;
+
+            pub fn serialize<S: Serializer>(value: &Option<DateTime<Utc>>, serializer: S) -> Result<S::Ok, S::Error> {
+                match value {
+                    Some(value) => super::serialize(value, serializer),
+                    None => serializer.serialize_none(),
+                }
+            }
         }
     }
 
@@ -972,6 +971,7 @@ mod tests {
         let new_york = chrono_tz::America::New_York;
         assert_eq!(format(515_000_000, new_york), "2026-12-25T05:24:52.515-05:00");
         assert_eq!(format(0, new_york), "2026-12-25T05:24:52-05:00");
+        assert_eq!(format(100_000_000, new_york), "2026-12-25T05:24:52.1-05:00");
         assert_eq!(format(0, chrono_tz::UTC), "2026-12-25T10:24:52Z");
     }
 

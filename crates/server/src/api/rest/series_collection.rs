@@ -1,5 +1,7 @@
 //! Ports `SeriesCollectionController.kt`.
 use super::dto::{CollectionCreationDto, CollectionUpdateDto, ThumbnailSeriesCollectionDto};
+use super::series::{any_of, boolean};
+use crate::api::search::{page_request_or, page_request_sorted, search_entities_ids, sort_by};
 use crate::state::AppState;
 use crate::web::error::ApiError;
 use crate::web::json::{PageJson, ValidJson};
@@ -19,8 +21,7 @@ use komga_core::event::DomainEvent;
 use komga_core::model::{Dimension, KomgaUser, SeriesCollection, Thumbnail, ThumbnailType, UserRole};
 use komga_core::page::Pageable;
 use komga_core::search::{
-    AuthorMatch, BooleanOp, DateOp, Equality, EqualityNullable, NumericNullable, SearchContext, SeriesCondition,
-    SeriesSearch,
+    AuthorMatch, DateOp, Equality, EqualityNullable, NumericNullable, SearchContext, SeriesCondition, SeriesSearch,
 };
 use komga_core::task::LuceneEntity;
 use komga_db::dao::thumbnail::{self, ThumbnailOwner};
@@ -59,35 +60,9 @@ pub fn router() -> Router<AppState> {
 
 /// The page of the request, by relevance or by name when it is not sorted.
 pub(super) fn page_request(params: &Params, search_term: Option<&str>) -> Result<Pageable, ApiError> {
-    let unpaged = params.bool("unpaged", false)?;
-    let mut pageable = params.pageable();
-    if unpaged {
-        pageable.page = None;
-    }
-    if pageable.sort.is_empty() {
-        let is_search = search_term.is_some_and(|s| !s.trim().is_empty());
-        pageable = pageable.sorted(if is_search { "relevance" } else { "name" }, true);
-    }
-    Ok(pageable)
-}
-
-/// The page of the request, with a sort that clients can't choose.
-pub(super) fn page_request_sorted_by(params: &Params, property: &str) -> Result<Pageable, ApiError> {
-    let page = match params.bool("unpaged", false)? {
-        true => None,
-        false => params.pageable().page,
-    };
-    Ok(Pageable { page, sort: vec![] }.sorted(property, true))
-}
-
-/// `None` when there is nothing to search.
-pub(super) async fn search_entities_ids(
-    state: &AppState,
-    search_term: Option<String>,
-    entity: LuceneEntity,
-) -> Result<Option<Vec<String>>, ApiError> {
-    let index = state.services.search_index.clone();
-    Ok(blocking(move || Ok(index.search_entities_ids(search_term.as_deref(), entity))).await?)
+    let is_search = search_term.is_some_and(|s| !s.trim().is_empty());
+    let default_sort = sort_by(if is_search { "relevance" } else { "name" }, true);
+    Ok(page_request_or(params, params.bool("unpaged", false)?, default_sort))
 }
 
 async fn get_collections(
@@ -100,7 +75,7 @@ async fn get_collections(
     let library_ids = principal
         .user
         .authorized_library_ids(params.list("library_id").as_deref());
-    let found = search_entities_ids(&state, search_term, LuceneEntity::Collection).await?;
+    let found = search_entities_ids(&state, search_term.as_deref(), LuceneEntity::Collection).await?;
     let page = series_collection::find_all(
         &mut state.db.read().await?,
         &SearchContext::new(&principal.user),
@@ -291,19 +266,6 @@ async fn delete_collection_by_id(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Any of the values, or `None` without values.
-fn any_of<T>(values: Option<Vec<T>>, to_condition: impl Fn(T) -> SeriesCondition) -> Option<SeriesCondition> {
-    let values = values.filter(|v| !v.is_empty())?;
-    Some(SeriesCondition::AnyOf(values.into_iter().map(to_condition).collect()))
-}
-
-pub(super) fn boolean(value: bool) -> BooleanOp {
-    match value {
-        true => BooleanOp::IsTrue,
-        false => BooleanOp::IsFalse,
-    }
-}
-
 /// Noon of the last day before the year, and of the first day after it.
 fn released_in(year: i32) -> SeriesCondition {
     // dates have limits, and nothing is released outside of these
@@ -337,7 +299,7 @@ async fn get_series_by_collection_id(
         true => "collection.number",
         false => "metadata.titleSort",
     };
-    let page_request = page_request_sorted_by(&params, sort)?;
+    let page_request = page_request_sorted(&params, params.bool("unpaged", false)?, sort, true);
     let is = |value| Equality::Is { value };
     let is_nullable = |value| EqualityNullable::Is { value };
     // those which are not numbers are ignored

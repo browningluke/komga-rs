@@ -1,7 +1,7 @@
 //! Ports `Constants.kt`, `OpdsLinkRel.kt`, and `WepPub.kt` of the package `interfaces.api.dto`.
 use crate::web::json::zoned_date_time;
 use chrono::{DateTime, NaiveDate, Utc};
-use serde::{Serialize, Serializer};
+use serde::Serialize;
 use serde_json::{Map, Value};
 
 pub const MEDIATYPE_OPDS_JSON_VALUE: &str = "application/opds+json";
@@ -99,7 +99,10 @@ pub struct WPMetadataDto {
     pub sort_as: Option<String>,
     #[serde(skip_serializing_if = "none_or_empty")]
     pub subtitle: Option<String>,
-    #[serde(serialize_with = "local_date", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        serialize_with = "zoned_date_time::local::option::serialize",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub modified: Option<DateTime<Utc>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub published: Option<NaiveDate>,
@@ -140,13 +143,6 @@ pub struct WPMetadataDto {
     // only for EPUB
     #[serde(skip_serializing_if = "Map::is_empty")]
     pub rendition: Map<String, Value>,
-}
-
-fn local_date<S: Serializer>(value: &Option<DateTime<Utc>>, serializer: S) -> Result<S::Ok, S::Error> {
-    match value {
-        Some(value) => zoned_date_time::local::serialize(value, serializer),
-        None => serializer.serialize_none(),
-    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]

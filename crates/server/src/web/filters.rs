@@ -328,13 +328,7 @@ pub fn vary(headers: &mut HeaderMap) {
 }
 
 fn security_headers(headers: &mut HeaderMap, chain: FilterChain, info: &Values) {
-    for name in [
-        "Origin",
-        "Access-Control-Request-Method",
-        "Access-Control-Request-Headers",
-    ] {
-        headers.append(header::VARY, HeaderValue::from_static(name));
-    }
+    vary(headers);
     let frame_options = match chain {
         // for the EPUB reader
         FilterChain::Main => "SAMEORIGIN",
@@ -354,10 +348,7 @@ fn log_request(method: &Method, target: &str, headers: &HeaderMap, info: &Values
         .iter()
         .map(|(name, value)| match name.as_str() {
             "authorization" | "cookie" | "x-auth-token" | "x-api-key" | "x-auth-user" | "x-auth-key"
-            | "x-kobo-userkey" => {
-                format!("{name}:\"masked\"")
-            }
-            "x-komga-password" => format!("{name}:\"masked\""),
+            | "x-kobo-userkey" | "x-komga-password" => format!("{name}:\"masked\""),
             _ => format!("{name}:{value:?}"),
         })
         .collect();

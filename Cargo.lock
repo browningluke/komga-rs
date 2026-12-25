@@ -1669,7 +1669,6 @@ name = "komga-db"
 version = "1.30.3"
 dependencies = [
  "chrono",
- "crc32fast",
  "flate2",
  "futures",
  "icu_collator",
@@ -1685,7 +1684,6 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.24",
  "tokio",
- "tokio-stream",
  "tracing",
  "xxhash-rust",
 ]
@@ -1726,6 +1724,7 @@ dependencies = [
 name = "komga-search"
 version = "1.30.3"
 dependencies = [
+ "chrono",
  "icu_properties",
  "komga-core",
  "levenshtein_automata",
@@ -1807,11 +1806,9 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
- "tikv-jemallocator",
  "tokio",
  "tokio-util",
  "tracing",
- "tracing-subscriber",
  "uuid",
 ]
 
@@ -3721,7 +3718,6 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
- "tokio-util",
 ]
 
 [[package]]

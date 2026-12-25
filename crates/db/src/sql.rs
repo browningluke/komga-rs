@@ -1,9 +1,10 @@
 //! Helpers to build statements. Ports `infrastructure/jooq/Utils.kt`.
 use crate::{Dialect, TempTable};
-use chrono::{NaiveDateTime, Timelike};
+use chrono::NaiveDateTime;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
+use komga_core::language::to_millis;
 use komga_core::model::{AllowExclude, ContentRestrictions};
 use komga_core::page::SortOrder;
 use sea_query::{
@@ -192,9 +193,8 @@ pub fn count_all() -> SimpleExpr {
 
 /// The date of a file, which the original stores in milliseconds with SQLite, and in microseconds with PostgreSQL.
 pub fn file_date(date: NaiveDateTime, dialect: Dialect) -> Expr {
-    let truncated = date.with_nanosecond(date.nanosecond() / 1_000_000 * 1_000_000);
     match dialect {
-        Dialect::Sqlite => truncated.unwrap_or(date).into(),
+        Dialect::Sqlite => to_millis(date).into(),
         Dialect::Postgres => date.into(),
     }
 }

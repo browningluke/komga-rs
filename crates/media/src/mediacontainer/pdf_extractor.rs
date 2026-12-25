@@ -3,23 +3,16 @@ use crate::image::{self, ImageType, MAX_PIXELS};
 use komga_core::model::{Dimension, MediaContainerEntry, MediaType, TypedBytes};
 use komga_core::{Error, Result};
 use pdfium_render::prelude::*;
-use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 /// Pixels of the shortest edge of rendered pages.
 const RESOLUTION: f32 = 3200.0;
 
-const DEFAULT_LIBRARY: &str = "/usr/local/lib/libpdfium.so";
-
-static LIBRARY: OnceLock<PathBuf> = OnceLock::new();
+const LIBRARY: &str = "/usr/local/lib/libpdfium.so";
 
 /// PDFium is not thread safe. Holding the lock for a whole operation also means that at most one page is in memory.
 static PDFIUM: Mutex<Option<Pdfium>> = Mutex::new(None);
-
-/// Changes where the library is loaded from. Has no effect after the first use.
-pub fn set_library_path(path: PathBuf) {
-    let _ = LIBRARY.set(path);
-}
 
 pub fn get_pages(path: &Path, analyze_dimensions: bool) -> Result<Vec<MediaContainerEntry>> {
     with_document(path, |_, document| {
@@ -123,9 +116,8 @@ fn with_document<T>(path: &Path, f: impl FnOnce(&Pdfium, &PdfDocument) -> Result
     std::fs::File::open(path)?;
     let mut pdfium = PDFIUM.lock().unwrap_or_else(PoisonError::into_inner);
     if pdfium.is_none() {
-        let library = LIBRARY.get_or_init(|| DEFAULT_LIBRARY.into());
-        let bindings = Pdfium::bind_to_library(library)
-            .map_err(|e| Error::Configuration(format!("Could not load {}: {e}", library.display())))?;
+        let bindings = Pdfium::bind_to_library(LIBRARY)
+            .map_err(|e| Error::Configuration(format!("Could not load {LIBRARY}: {e}")))?;
         *pdfium = Some(Pdfium::new(bindings));
     }
     let Some(pdfium) = pdfium.as_ref() else {
@@ -182,6 +174,7 @@ fn round(value: f32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     fn fixture() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/pdf/komga.pdf")

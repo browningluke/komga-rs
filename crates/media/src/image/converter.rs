@@ -6,6 +6,7 @@ use super::{Error, ImageType};
 use crate::hash::compute_hash;
 use crate::mediacontainer::content_detector::detect_media_type;
 use fast_image_resize::{FilterType, ResizeAlg, ResizeOptions, Resizer};
+use image::metadata::Orientation;
 use image::{DynamicImage, ImageFormat, Rgb};
 use komga_core::Result;
 use std::io::Cursor;
@@ -94,7 +95,8 @@ fn resize(data: &[u8], format: ImageType, size: u32) -> Result<Option<DynamicIma
         image = resized;
     }
     if media_type == ImageType::Jpeg.media_type() {
-        image = apply_orientation(image, JpegInfo::parse(data)?.orientation);
+        let orientation = Orientation::from_exif(JpegInfo::parse(data)?.orientation);
+        image.apply_orientation(orientation.unwrap_or(Orientation::NoTransforms));
     }
     Ok(Some(image))
 }
@@ -107,19 +109,6 @@ fn fit(width: u32, height: u32, size: u32) -> (u32, u32) {
         (size, edge(f64::from(size) / ratio))
     } else {
         (edge(f64::from(size) * ratio), size)
-    }
-}
-
-fn apply_orientation(image: DynamicImage, orientation: u8) -> DynamicImage {
-    match orientation {
-        2 => image.fliph(),
-        3 => image.rotate180(),
-        4 => image.flipv(),
-        5 => image.rotate90().fliph(),
-        6 => image.rotate90(),
-        7 => image.rotate270().fliph(),
-        8 => image.rotate270(),
-        _ => image,
     }
 }
 

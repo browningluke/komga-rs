@@ -3,6 +3,7 @@
 //! The SQLite files are never modified, and everything is a single PostgreSQL transaction: nothing changes unless every
 //! value was copied. Rows are streamed in both directions.
 use crate::connection::{DbError, Result};
+use futures::StreamExt;
 use regex::Regex;
 use sqlx::postgres::{PgConnectOptions, PgRow};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteRow, SqliteValueRef};
@@ -15,7 +16,6 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::Instant;
 use tempfile::TempDir;
-use tokio_stream::StreamExt;
 use xxhash_rust::xxh3::xxh3_128;
 
 /// If any of those contain data, the target is in use.

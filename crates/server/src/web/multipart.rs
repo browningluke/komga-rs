@@ -18,7 +18,6 @@ pub struct Upload {
 #[derive(Clone, Debug)]
 pub struct UploadedFile {
     pub name: String,
-    pub content_type: Option<String>,
     pub bytes: Bytes,
 }
 
@@ -67,7 +66,6 @@ impl FromRequest<AppState> for Upload {
         while let Some(mut field) = form.next_field().await.map_err(from_axum)? {
             let name = field.name().unwrap_or_default().to_string();
             let file_name = field.file_name().map(String::from);
-            let content_type = field.content_type().map(String::from);
             let limit = match file_name {
                 Some(_) => remaining.min(limits.max_file_size.unwrap_or(u64::MAX)),
                 None => remaining,
@@ -82,11 +80,9 @@ impl FromRequest<AppState> for Upload {
             remaining -= bytes.len() as u64;
             match file_name {
                 Some(file_name) => {
-                    let bytes = bytes.into();
                     let file = UploadedFile {
                         name: file_name,
-                        content_type,
-                        bytes,
+                        bytes: bytes.into(),
                     };
                     upload.files.push((name, file));
                 }

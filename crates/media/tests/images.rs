@@ -139,6 +139,45 @@ fn resizing_applies_the_exif_orientation() {
     );
 }
 
+/// The meaning of the 8 values of EXIF: where each pixel of the file is shown.
+#[test]
+fn resizing_applies_all_orientations() {
+    let jpeg = fixture("exif6.jpg");
+    // the tag, its type, the number of values, and the value
+    let entry = [0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6];
+    let at = jpeg.windows(entry.len()).position(|w| w == entry).unwrap() + entry.len() - 1;
+    let resized = |orientation: u8| {
+        let mut jpeg = jpeg.clone();
+        jpeg[at] = orientation;
+        // PNG, so that pixels stay the same
+        let png = resize_image(jpeg, Png, 30).unwrap();
+        image::load_from_memory(&png).unwrap().to_rgb8()
+    };
+    let stored = resized(1);
+    let (w, h) = stored.dimensions();
+    for orientation in 1..=8 {
+        let shown = resized(orientation);
+        assert_eq!(shown.dimensions(), if orientation < 5 { (w, h) } else { (h, w) });
+        for (x, y, pixel) in stored.enumerate_pixels() {
+            let (right, bottom) = (w - 1 - x, h - 1 - y);
+            let (x, y) = match orientation {
+                1 => (x, y),
+                2 => (right, y),
+                3 => (right, bottom),
+                4 => (x, bottom),
+                5 => (y, x),
+                6 => (bottom, x),
+                7 => (bottom, right),
+                _ => (y, right),
+            };
+            assert_eq!(shown.get_pixel(x, y), pixel, "orientation {orientation}");
+        }
+    }
+    // otherwise some of these would look the same
+    let corners = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)].map(|(x, y)| stored.get_pixel(x, y).0);
+    assert!((1..4).all(|i| !corners[..i].contains(&corners[i])), "{corners:?}");
+}
+
 #[test]
 fn transparency_is_white_when_converted_and_black_in_thumbnails() {
     let corner = |jpeg: &[u8]| image::load_from_memory(jpeg).unwrap().to_rgb8().get_pixel(0, 0).0;

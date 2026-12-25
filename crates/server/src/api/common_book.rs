@@ -26,6 +26,7 @@ use komga_db::dao::{book, book_dto, media, read_progress, series_metadata};
 use komga_media::image::ImageType;
 use komga_media::mediacontainer::content_detector::media_type_to_extension;
 use komga_service::book_lifecycle;
+use komga_service::path::extension;
 use std::collections::HashMap;
 
 /// For images: any `Accept` header is fine, except for an invalid one.
@@ -295,7 +296,7 @@ async fn get_book_epub_resource(
     let book_id = path.remove("bookId").unwrap_or_default();
     let resource = path.remove("resource").unwrap_or_default();
     let file_name = resource.rsplit('/').next().unwrap_or_default();
-    let extension = file_name.rsplit_once('.').map_or("", |(_, extension)| extension);
+    let extension = extension(file_name);
     let is_font = FONT_EXTENSIONS.contains(&extension.to_lowercase().as_str());
     if !is_font && principal.is_none() {
         return Err(StatusCode::UNAUTHORIZED.into());

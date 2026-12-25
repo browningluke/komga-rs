@@ -30,6 +30,7 @@ use komga_db::Conn;
 use komga_db::dao::{book_dto, library, media, read_list, referential, series_collection, series_dto};
 use komga_media::image::ImageType;
 use komga_service::book_lifecycle;
+use komga_service::path::extension;
 
 const XML: &[&str] = &["application/atom+xml", "application/xml", "text/xml"];
 const PAGES: &[&str] = &["image/png", "image/gif", "image/jpeg"];
@@ -171,7 +172,7 @@ impl Feeds {
         });
 
         let file_name = book.url.rsplit(['/', '\\']).next().unwrap_or_default();
-        let extension = file_name.rsplit_once('.').map_or("", |(_, extension)| extension);
+        let extension = extension(file_name);
         let mut content = format!("{} - {}", extension.to_lowercase(), book.size);
         if !book.metadata.summary.trim().is_empty() {
             content.push_str("\n\n");

@@ -46,10 +46,15 @@ pub fn most_frequent<T: Hash + Eq>(values: impl IntoIterator<Item = T>) -> Optio
     counts.into_iter().find(|(_, n)| *n == max).map(|(v, _)| v)
 }
 
+/// Removes what is below a millisecond.
+pub fn to_millis(date: NaiveDateTime) -> NaiveDateTime {
+    let nanos = date.nanosecond() / 1_000_000 * 1_000_000;
+    date.with_nanosecond(nanos).unwrap_or(date)
+}
+
 /// Compares dates with a millisecond precision.
 pub fn date_not_equals(a: NaiveDateTime, b: NaiveDateTime) -> bool {
-    let millis = |d: NaiveDateTime| d.with_nanosecond(d.nanosecond() / 1_000_000 * 1_000_000);
-    millis(a) != millis(b)
+    to_millis(a) != to_millis(b)
 }
 
 /// Converts a date in the timezone of the server to UTC.

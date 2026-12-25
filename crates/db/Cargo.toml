@@ -8,7 +8,6 @@ publish.workspace = true
 [dependencies]
 komga-core.workspace = true
 chrono.workspace = true
-crc32fast.workspace = true
 flate2.workspace = true
 futures.workspace = true
 icu_collator.workspace = true
@@ -23,6 +22,5 @@ serde_json.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
-tokio-stream.workspace = true
 tracing.workspace = true
 xxhash-rust.workspace = true

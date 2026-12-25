@@ -3,11 +3,11 @@
 //! A new file is first written next to its destination, with a hidden name that scans ignore. It's checked and flushed
 //! to the disk, and only then renamed. So a book is always the old or the new one, never a part of it, and a temporary
 //! file is never the only copy of something.
-use crate::path::{name, name_without_extension, updated_time};
+use crate::file_system_scanner::path_to_book;
+use crate::path::updated_time;
 use crate::services::{Services, blocking};
 use komga_core::language::date_not_equals;
 use komga_core::model::Book;
-use komga_core::url::path_to_url;
 use komga_core::{Error, Result};
 use komga_db::{Conn, dao};
 use komga_media::hash::{compute_hash_file, compute_hash_reader};
@@ -66,12 +66,7 @@ pub(crate) fn copy_verified(source: &Path, destination: &Path) -> Result<()> {
 
 /// The book which a file will be, once it's at its destination.
 pub(crate) fn scan_as(file: &Path, destination: &Path) -> Result<Book> {
-    let metadata = file.metadata()?;
-    let file_name = name(destination);
-    let url = path_to_url(destination, false);
-    let mut book = Book::new(name_without_extension(&file_name), url, updated_time(&metadata)?);
-    book.file_size = metadata.len() as i64;
-    Ok(book)
+    Ok(path_to_book(destination, &file.metadata()?)?)
 }
 
 /// Compares the file with what the last scan found.
@@ -243,6 +238,7 @@ pub(crate) async fn place_and_commit(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::path::name;
 
     fn names(directory: &Path) -> Vec<String> {
         let mut names: Vec<_> = std::fs::read_dir(directory)

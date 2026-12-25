@@ -105,7 +105,7 @@ fn to_json(page: Page<SeriesDto>, principal: &KomgaPrincipal) -> Json<PageJson<S
 }
 
 /// Same as `AnyOfSeries(values.map { ... })`, or nothing without values.
-fn any_of<T>(values: Option<Vec<T>>, condition: impl Fn(T) -> SeriesCondition) -> Option<SeriesCondition> {
+pub(super) fn any_of<T>(values: Option<Vec<T>>, condition: impl Fn(T) -> SeriesCondition) -> Option<SeriesCondition> {
     let values = values.filter(|values| !values.is_empty())?;
     Some(SeriesCondition::AnyOf(values.into_iter().map(condition).collect()))
 }
@@ -118,7 +118,7 @@ fn library_id_is(value: String) -> SeriesCondition {
     SeriesCondition::LibraryId(Equality::Is { value })
 }
 
-fn boolean(value: bool) -> BooleanOp {
+pub(super) fn boolean(value: bool) -> BooleanOp {
     match value {
         true => BooleanOp::IsTrue,
         false => BooleanOp::IsFalse,
