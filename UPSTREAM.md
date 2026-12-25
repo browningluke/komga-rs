@@ -75,7 +75,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/model/Auditable.kt` | n/a: dates are fields of each entity |
 | `main/kotlin/org/gotson/komga/domain/model/AuthenticationActivity.kt` | `crates/core/src/model/user.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/Author.kt` | `crates/core/src/model/metadata.rs` |
-| `main/kotlin/org/gotson/komga/domain/model/BCP47TagValidator.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/model/BCP47TagValidator.kt` | `crates/core/src/bcp47.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/Book.kt` | `crates/core/src/model/book.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/BookAction.kt` | `crates/core/src/model/book.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/BookMetadata.kt` | `crates/core/src/model/metadata.rs` |
@@ -163,19 +163,19 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesCollectionRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/TransientBookRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/BookAnalyzer.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/BookAnalyzer.kt` | `crates/service/src/book_analyzer.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/BookConverter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookImporter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookMetadataLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookPageEditor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/FileSystemScanner.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/FileSystemScanner.kt` | `crates/service/src/file_system_scanner.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/KomgaUserLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/LibraryContentLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/LibraryLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/LocalArtworkLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/MetadataAggregator.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/MetadataApplier.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/MetadataAggregator.kt` | `crates/service/src/metadata_aggregator.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/MetadataApplier.kt` | `crates/service/src/metadata_applier.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/PageHashLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/ReadListLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/ReadListMatcher.kt` | TODO |
@@ -244,10 +244,10 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KepubConverter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboHeaders.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboProxy.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/kobo/KomgaSyncTokenGenerator.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/kobo/KomgaSyncTokenGenerator.kt` | `crates/service/src/kobo.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderHasher.kt` | `crates/media/src/koreader.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderProgressConverter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderUtils.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderProgressConverter.kt` | `crates/service/src/koreader.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderUtils.kt` | `crates/service/src/koreader.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/ContentDetector.kt` | `crates/media/src/mediacontainer/content_detector.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/DivinaExtractor.kt` | `crates/media/src/mediacontainer/divina.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/RarExtractor.kt` | `crates/media/src/mediacontainer/rar_extractor.rs` |
@@ -263,28 +263,28 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/ResourceContent.kt` | `crates/media/src/mediacontainer/epub/nav.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/pdf/PdfExtractor.kt` | `crates/media/src/mediacontainer/pdf_extractor.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/TikaConfiguration.kt` | `crates/media/src/mediacontainer/mime_types.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/barcode/IsbnBarcodeProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/barcode/IsbnConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/BookMetadataProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/ComicInfoProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/AgeRating.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/Book.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/ComicInfo.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/Manga.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/ReadingList.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/YesNo.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/ReadListProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/epub/EpubMetadataProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/localartwork/LocalArtworkProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/MetadataProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/AgeRating.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/MylarMetadata.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/Series.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/Status.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/MylarSeriesProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/oneshot/OneShotSeriesProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/SeriesMetadataFromBookProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/metadata/SeriesMetadataProvider.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/barcode/IsbnBarcodeProvider.kt` | `crates/service/src/metadata/barcode.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/barcode/IsbnConfiguration.kt` | `crates/core/src/isbn.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/BookMetadataProvider.kt` | `crates/service/src/metadata/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/ComicInfoProvider.kt` | `crates/service/src/metadata/comicrack/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/AgeRating.kt` | `crates/service/src/metadata/comicrack/dto.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/Book.kt` | `crates/service/src/metadata/comicrack/dto.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/ComicInfo.kt` | `crates/service/src/metadata/comicrack/dto.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/Manga.kt` | `crates/service/src/metadata/comicrack/dto.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/ReadingList.kt` | `crates/service/src/metadata/comicrack/dto.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/dto/YesNo.kt` | `crates/service/src/metadata/comicrack/dto.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/comicrack/ReadListProvider.kt` | `crates/service/src/metadata/comicrack/read_list.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/epub/EpubMetadataProvider.kt` | `crates/service/src/metadata/epub.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/localartwork/LocalArtworkProvider.kt` | `crates/service/src/metadata/local_artwork.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/MetadataProvider.kt` | `crates/service/src/metadata/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/AgeRating.kt` | `crates/service/src/metadata/mylar.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/MylarMetadata.kt` | `crates/service/src/metadata/mylar.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/Series.kt` | `crates/service/src/metadata/mylar.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/dto/Status.kt` | `crates/service/src/metadata/mylar.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/mylar/MylarSeriesProvider.kt` | `crates/service/src/metadata/mylar.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/oneshot/OneShotSeriesProvider.kt` | `crates/service/src/metadata/oneshot.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/SeriesMetadataFromBookProvider.kt` | `crates/service/src/metadata/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/metadata/SeriesMetadataProvider.kt` | `crates/service/src/metadata/mod.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/openapi/AuthorsAsQueryParam.kt` | n/a: only for the generated API description, which is copied |
 | `main/kotlin/org/gotson/komga/infrastructure/openapi/InheritanceFlattenerConfiguration.kt` | n/a: only for the generated API description, which is copied |
 | `main/kotlin/org/gotson/komga/infrastructure/openapi/OpenApiConfiguration.kt` | `crates/server/src/mvc/openapi.rs`, `crates/server/assets/openapi.json` |
@@ -322,11 +322,11 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/session/SessionConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/session/SessionListener.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/session/SmartHttpSessionIdResolver.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarBookConsumer.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarSeriesConsumer.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarBookConsumer.kt` | `crates/service/src/file_system_scanner.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarSeriesConsumer.kt` | `crates/service/src/file_system_scanner.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/transaction/TransactionConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/unicode/Collators.kt` | `crates/db/src/udf.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/util/TempDirectoryChecker.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/util/TempDirectoryChecker.kt` | `crates/service/src/temp_directory_checker.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/util/ZipFileUtils.kt` | `crates/media/src/zip_file.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/validation/BCP47.kt` | `crates/server/src/web/validation.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/validation/Blank.kt` | `crates/server/src/web/validation.rs` |

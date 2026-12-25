@@ -28,6 +28,8 @@
 - PDF files which are cut before their trailer can't be opened. PDFBox can recover some of them.
 - ZIP archives with a file compressed with XZ can be read, without that file. Their analysis fails in Komga.
 - RAR 5 volumes: when the next volumes are in the same folder, their files can be listed in the first one.
+- Metadata files which are not valid can be read differently in rare cases: hexadecimal floats, years above 262142, `series.json` with more than 128 nested levels or half of a surrogate pair, and damaged XML declarations.
+- Descriptions of EPUB lose the text of `<title>`, `<textarea>`, and `<plaintext>` tags. Komga only removes the tags.
 - Messages of errors in JSON bodies don't have the names of Java classes and methods. The status and the format are the same.
 - Validation messages and the `Content-Language` header are always in English. Komga translates them with the `Accept-Language` header. Violations are in a fixed order.
 - Request bodies in YAML or XML are refused with status 415, only JSON is read. Error bodies in YAML are empty.
