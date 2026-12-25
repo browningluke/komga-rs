@@ -7,6 +7,7 @@ use crate::file_system_scanner::{self, ScanOptions};
 use crate::series_lifecycle::{add_books_in, create_series_in};
 use crate::services::{Services, blocking};
 use crate::{book_lifecycle, read_list_lifecycle, series_collection_lifecycle, series_lifecycle};
+use chrono::NaiveDateTime;
 use indexmap::IndexSet;
 use komga_core::event::DomainEvent;
 use komga_core::language::date_not_equals;
@@ -52,7 +53,7 @@ pub async fn scan_root_folder(s: &Services, library: &Library, scan_deep: bool) 
     let is_empty = scan.series.is_empty();
 
     // has to be done first, so that books which have moved are in the trash
-    let mut series_to_sort = delete_missing(s, library, &scan.series).await?;
+    let mut series_to_sort = delete_missing(s, library, &scan.series, &scan.unreadable).await?;
     let series_with_deleted_books = series_to_sort.clone();
 
     let mut trash = Trash::default();
@@ -93,6 +94,13 @@ pub async fn scan_root_folder(s: &Services, library: &Library, scan_deep: bool) 
     if library.empty_trash_after_scan && is_empty {
         tracing::warn!("No books were found, the trash is not emptied in case the files are only missing for now");
         cleanup_empty_sets(s).await?;
+    } else if library.empty_trash_after_scan && !scan.unreadable.is_empty() {
+        tracing::warn!(
+            "The trash is not emptied, because {} files or directories could not be read, like {}",
+            scan.unreadable.len(),
+            scan.unreadable[0]
+        );
+        cleanup_empty_sets(s).await?;
     } else if library.empty_trash_after_scan {
         empty_trash_locked(s, library).await?;
     } else {
@@ -116,15 +124,31 @@ async fn set_unavailable(s: &Services, library_id: &str, unavailable: bool) -> R
     Ok(())
 }
 
-/// Moves to the trash what is not on disk anymore. Returns the ids of the series which only lost some of their books.
-async fn delete_missing(s: &Services, library: &Library, scanned: &[(Series, Vec<Book>)]) -> Result<IndexSet<String>> {
+/// Whether something is, or is below, one of the paths which could not be read.
+fn is_unreadable(url: &str, unreadable: &[String]) -> bool {
+    let is_below = |path: &String| {
+        let rest = url.strip_prefix(path.trim_end_matches('/'));
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    unreadable.iter().any(is_below)
+}
+
+/// Moves to the trash what is not on disk anymore, except what could not be read. Returns the ids of the series which
+/// only lost some of their books.
+async fn delete_missing(
+    s: &Services,
+    library: &Library,
+    scanned: &[(Series, Vec<Book>)],
+    unreadable: &[String],
+) -> Result<IndexSet<String>> {
     if scanned.is_empty() {
         tracing::info!("Scan returned no series, soft deleting all existing series");
     }
     let urls: Vec<String> = scanned.iter().map(|(series, _)| series.url.clone()).collect();
-    let series =
+    let mut series =
         dao::series::find_all_not_deleted_by_library_id_and_url_not_in(&mut s.read().await?, &library.id, &urls)
             .await?;
+    series.retain(|s| !is_unreadable(&s.url, unreadable));
     if !series.is_empty() {
         tracing::info!("Soft deleting {} series not on disk anymore", series.len());
         series_lifecycle::soft_delete_many(s, series).await?;
@@ -132,8 +156,9 @@ async fn delete_missing(s: &Services, library: &Library, scanned: &[(Series, Vec
 
     let books = scanned.iter().flat_map(|(_, books)| books);
     let urls: Vec<String> = books.map(|b| b.url.clone()).collect();
-    let books =
+    let mut books =
         dao::book::find_all_not_deleted_by_library_id_and_url_not_in(&mut s.read().await?, &library.id, &urls).await?;
+    books.retain(|b| !is_unreadable(&b.url, unreadable));
     let series_ids = books.iter().map(|b| b.series_id.clone()).collect();
     if !books.is_empty() {
         tracing::info!("Soft deleting {} books not on disk anymore", books.len());
@@ -270,7 +295,17 @@ impl Changes {
     }
 }
 
-/// The deleted books of all libraries which have a hash.
+/// Whether a deleted book has the same content as a new one. Without a hash, it has to be at the same address with the
+/// same date. Their sizes are already the same.
+fn is_same_file(hash: &str, url: &str, date: NaiveDateTime, new: &Book) -> bool {
+    if hash.trim().is_empty() || new.file_hash.trim().is_empty() {
+        url == new.url && !date_not_equals(date, new.file_last_modified)
+    } else {
+        hash == new.file_hash
+    }
+}
+
+/// The deleted books of all libraries.
 #[derive(Default)]
 struct Trash {
     /// The value of `soft_deletions` when it was loaded.
@@ -288,19 +323,18 @@ impl Trash {
         }
         self.books_by_size.clear();
         for book in dao::book::find_all_deleted(&mut s.read().await?).await? {
-            if !book.file_hash.trim().is_empty() {
-                self.books_by_size.entry(book.file_size).or_default().push(book);
-            }
+            self.books_by_size.entry(book.file_size).or_default().push(book);
         }
         self.version = version;
         Ok(())
     }
 
-    /// Hashes the books which have the same size as a deleted one. The others can't match, and are not read.
+    /// Hashes the books which have the same size as a deleted one with a hash. The others are not read.
     async fn compute_hashes(&mut self, s: &Services, books: &mut [Book]) -> Result<()> {
         self.refresh(s).await?;
         for book in books {
-            if self.books_by_size.contains_key(&book.file_size) {
+            let mut same_size = self.books_by_size.get(&book.file_size).into_iter().flatten();
+            if same_size.any(|d| !d.file_hash.trim().is_empty()) {
                 book.file_hash = book_lifecycle::compute_hash(book.path()).await?;
             }
         }
@@ -309,7 +343,7 @@ impl Trash {
 
     fn find<'a>(&'a self, book: &'a Book) -> impl Iterator<Item = &'a DeletedBook> {
         let same_size = self.books_by_size.get(&book.file_size).into_iter().flatten();
-        same_size.filter(|d| !book.file_hash.is_empty() && d.file_hash == book.file_hash)
+        same_size.filter(|d| is_same_file(&d.file_hash, &d.url, d.file_last_modified, book))
     }
 
     fn remove(&mut self, book: &Book) {
@@ -330,9 +364,21 @@ impl Trash {
         let content = |books: &[Book]| -> HashSet<(i64, String)> {
             books.iter().map(|b| (b.file_size, b.file_hash.clone())).collect()
         };
+        let new_by_url: HashMap<&str, &Book> = books.iter().map(|b| (b.url.as_str(), b)).collect();
+        // when some have no hash
+        let is_at_same_address = |d: &Book| {
+            let new = new_by_url
+                .get(d.url.as_str())
+                .filter(|new| new.file_size == d.file_size);
+            new.is_some_and(|new| is_same_file(&d.file_hash, &d.url, d.file_last_modified, new))
+        };
         for id in candidates {
             let deleted = dao::book::find_all_by_series_id(c, id).await?;
-            if deleted.len() != books.len() || content(&deleted) != content(books) {
+            let is_same = match deleted.iter().any(|d| d.file_hash.trim().is_empty()) {
+                true => deleted.iter().all(is_at_same_address),
+                false => content(&deleted) == content(books),
+            };
+            if deleted.len() != books.len() || !is_same {
                 continue;
             }
             let series = dao::series::find_by_id_or_null(c, id).await?;
@@ -411,7 +457,8 @@ async fn try_restore_books(
         for id in candidates {
             let deleted = dao::book::find_by_id_or_null(c, &id).await?;
             // someone can have emptied the trash
-            let deleted = deleted.filter(|d| d.deleted_date.is_some() && d.file_hash == book.file_hash);
+            let is_same = |d: &Book| is_same_file(&d.file_hash, &d.url, d.file_last_modified, book);
+            let deleted = deleted.filter(|d| d.deleted_date.is_some() && is_same(d));
             if let Some(deleted) = deleted {
                 tracing::info!("Match found, restore book {} into {}", deleted.url, book.url);
                 restore_book(c, &deleted, book, changes).await?;

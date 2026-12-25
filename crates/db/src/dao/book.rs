@@ -244,6 +244,8 @@ pub struct DeletedBook {
     pub file_size: i64,
     /// Empty if it was never computed.
     pub file_hash: String,
+    pub url: String,
+    pub file_last_modified: NaiveDateTime,
     pub is_series_deleted: bool,
 }
 
@@ -256,6 +258,8 @@ pub async fn find_all_deleted(c: &mut Conn) -> Result<Vec<DeletedBook>> {
             ("book", "series_id"),
             ("book", "file_size"),
             ("book", "file_hash"),
+            ("book", "url"),
+            ("book", "file_last_modified"),
         ])
         .expr(col("series", "deleted_date").is_not_null())
         .from("book")
@@ -271,7 +275,9 @@ pub async fn find_all_deleted(c: &mut Conn) -> Result<Vec<DeletedBook>> {
             series_id: r.at(2)?,
             file_size: r.at(3)?,
             file_hash: r.at(4)?,
-            is_series_deleted: r.at(5)?,
+            url: r.at(5)?,
+            file_last_modified: r.at(6)?,
+            is_series_deleted: r.at(7)?,
         })
     };
     rows.iter().map(to_deleted).collect()

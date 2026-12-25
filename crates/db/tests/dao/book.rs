@@ -113,6 +113,8 @@ async fn find() {
         assert_eq!(sorted(empty), expected);
 
         assert_eq!(sorted(find_all_ids_not_deleted(c).await.unwrap()), expected);
+        // the precision depends on the database
+        let found = find_by_id_or_null(c, &deleted.id).await.unwrap().unwrap();
         assert_eq!(
             find_all_deleted(c).await.unwrap(),
             [DeletedBook {
@@ -121,6 +123,8 @@ async fn find() {
                 series_id: deleted.series_id.clone(),
                 file_size: 10,
                 file_hash: deleted.file_hash.clone(),
+                url: deleted.url.clone(),
+                file_last_modified: found.file_last_modified,
                 is_series_deleted: false,
             }]
         );

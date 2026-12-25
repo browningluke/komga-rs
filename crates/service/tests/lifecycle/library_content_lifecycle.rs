@@ -1149,3 +1149,103 @@ async fn given_a_copy_of_a_book_when_its_series_is_renamed_at_the_same_time_then
     })
     .await;
 }
+
+// Drives which fail
+
+async fn empty_trash_after_scan(s: &Services, library: &mut Library) {
+    library.empty_trash_after_scan = true;
+    edit(s, async |c| dao::library::update(c, library).await).await;
+}
+
+/// Without hashes, a file is the same if its address, size, and date are.
+#[tokio::test]
+async fn given_books_without_hash_when_the_drive_is_back_then_they_are_restored() {
+    on_library(async |s, mut library, root| {
+        empty_trash_after_scan(&s, &mut library).await;
+        let user = insert_user(&s, "user").await;
+        for name in ["series/book1", "series/book2", "other/book3"] {
+            write(&root.join(format!("{name}.cbz")), "same size");
+        }
+        scan(&s, &library).await;
+        for book in all_books(&s).await {
+            assert!(book.file_hash.is_empty());
+            book_lifecycle::mark_read_progress_completed(&s, &book.id, &user)
+                .await
+                .unwrap();
+        }
+        let mut metadata = {
+            let series = all_series(&s).await;
+            let id = &series.iter().find(|s| s.name == "series").unwrap().id;
+            dao::series_metadata::find_by_id(&mut conn(&s).await, id).await.unwrap()
+        };
+        metadata.summary = "written by a user".to_owned();
+        edit(&s, async |c| dao::series_metadata::update(c, &metadata).await).await;
+
+        let moved = root.with_file_name("moved");
+        rename(&root, &moved);
+        std::fs::create_dir(&root).unwrap();
+        scan(&s, &library).await;
+        assert_eq!(partition_books(&all_books(&s).await).0.len(), 0);
+        std::fs::remove_dir(&root).unwrap();
+        rename(&moved, &root);
+        // this one is not the same anymore
+        write(&root.join("other/book3.cbz"), "SAME SIZE");
+        scan(&s, &library).await;
+
+        assert_eq!(
+            partition_books(&all_books(&s).await),
+            (vec!["book1", "book2", "book3"], vec![])
+        );
+        let progress = dao::read_progress::find_all(&mut conn(&s).await).await.unwrap();
+        let expected = [book_named(&s, "book1").await.id, book_named(&s, "book2").await.id];
+        assert_eq!(sorted(progress.into_iter().map(|p| p.book_id)), sorted(expected));
+        let series = all_series(&s).await;
+        assert_eq!(partition_series(&series), (vec!["other", "series"], vec![]));
+        let restored = dao::series_metadata::find_by_id(&mut conn(&s).await, &series[1].id).await;
+        assert_eq!(restored.unwrap().summary, "written by a user");
+        // nothing was read for that
+        assert!(all_books(&s).await.iter().all(|b| b.file_hash.is_empty()));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn given_a_directory_which_can_not_be_read_when_scanning_then_its_books_are_kept() {
+    on_library(async |s, mut library, root| {
+        empty_trash_after_scan(&s, &mut library).await;
+        for name in ["local/book1", "local/book2", "nas/a/book3", "nas/book4", "nas2/book5"] {
+            write(&root.join(format!("{name}.cbz")), name);
+        }
+        scan(&s, &library).await;
+        let ids = async || sorted(all_books(&s).await.into_iter().map(|b| b.id));
+        let before = ids().await;
+
+        // a link which fails to open is like a drive which fails, also for root
+        let (nas, moved) = (root.join("nas"), root.with_file_name("moved"));
+        rename(&nas, &moved);
+        std::os::unix::fs::symlink("x".repeat(300), &nas).unwrap();
+        std::fs::remove_file(root.join("local/book2.cbz")).unwrap();
+        std::fs::remove_dir_all(root.join("nas2")).unwrap();
+        set_date(&root.join("local"), next_date());
+        scan(&s, &library).await;
+        // the trash is not emptied
+        assert_eq!(
+            partition_books(&all_books(&s).await),
+            (vec!["book1", "book3", "book4"], vec!["book2", "book5"])
+        );
+        assert_eq!(
+            partition_series(&all_series(&s).await),
+            (vec!["a", "local", "nas"], vec!["nas2"])
+        );
+
+        std::fs::remove_file(&nas).unwrap();
+        rename(&moved, &nas);
+        scan(&s, &library).await;
+        assert_eq!(
+            partition_books(&all_books(&s).await),
+            (vec!["book1", "book3", "book4"], vec![])
+        );
+        assert!(ids().await.iter().all(|id| before.contains(id)));
+    })
+    .await;
+}
