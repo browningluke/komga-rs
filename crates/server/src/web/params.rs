@@ -140,12 +140,19 @@ impl Params {
         }
     }
 
-    /// For `Boolean?`. An empty value is null, which also makes it the right one for
-    /// `@RequestParam(defaultValue = "...")`.
+    /// For `Boolean?`. An empty value is null.
     pub fn opt_bool(&self, name: &str) -> Result<Option<bool>, ApiError> {
         match self.values(name).first() {
             None | Some(&"") => Ok(None),
             Some(value) => parse_bool(name, "java.lang.Boolean", value).map(Some),
+        }
+    }
+
+    /// For `Boolean` with `defaultValue` in the annotation, which is also used for an empty value.
+    pub fn bool_or_default(&self, name: &str, default: bool) -> Result<bool, ApiError> {
+        match self.first(name) {
+            Some("") => Ok(default),
+            _ => self.bool(name, default),
         }
     }
 

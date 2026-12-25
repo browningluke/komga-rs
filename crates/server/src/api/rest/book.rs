@@ -23,6 +23,7 @@ use crate::web::params::{Params, path_int};
 use crate::web::request::RequestInfo;
 use crate::web::response::{check_not_modified, media_type_or_default, not_modified, not_modified_headers};
 use crate::web::security::KomgaPrincipal;
+use crate::web::validation::{Validate, Violations};
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -53,12 +54,18 @@ const POSITION_LIST: &[&str] = &[MEDIATYPE_POSITION_LIST_JSON_VALUE];
 pub fn router() -> Router<AppState> {
     let json = Router::new()
         .route("/api/v1/books", get(get_all_books_deprecated))
-        .route("/api/v1/books/list", post(get_books))
+        .route("/api/v1/books/list", post(get_books).get(unknown_book))
         .route("/api/v1/books/latest", get(get_books_latest))
         .route("/api/v1/books/ondeck", get(get_books_on_deck))
         .route("/api/v1/books/duplicates", get(get_books_duplicates))
-        .route("/api/v1/books/metadata", patch(update_book_metadata_by_batch))
-        .route("/api/v1/books/thumbnails", put(books_regenerate_thumbnails))
+        .route(
+            "/api/v1/books/metadata",
+            patch(update_book_metadata_by_batch).get(unknown_book),
+        )
+        .route(
+            "/api/v1/books/thumbnails",
+            put(books_regenerate_thumbnails).get(unknown_book),
+        )
         .route("/api/v1/books/{bookId}", get(get_book_by_id))
         .route("/api/v1/books/{bookId}/previous", get(get_book_sibling_previous))
         .route("/api/v1/books/{bookId}/next", get(get_book_sibling_next))
@@ -243,6 +250,11 @@ async fn get_book_by_id(
     to_response(book, &principal)
 }
 
+/// For the paths which only have other methods: in the original, their name is then the id of a book.
+async fn unknown_book() -> ApiError {
+    StatusCode::NOT_FOUND.into()
+}
+
 async fn get_book_sibling_previous(
     State(state): State<AppState>,
     principal: KomgaPrincipal,
@@ -409,8 +421,8 @@ async fn get_book_page_by_number(
 ) -> Result<Response, ApiError> {
     let page_number = path_int("pageNumber", &page_number)?;
     let convert_to = params.text("convert");
-    let zero_based = params.opt_bool("zero_based")?.unwrap_or(false);
-    let content_negotiation = params.opt_bool("contentNegotiation")?.unwrap_or(true);
+    let zero_based = params.bool_or_default("zero_based", false)?;
+    let content_negotiation = params.bool_or_default("contentNegotiation", true)?;
     principal.require(UserRole::PageStreaming)?;
     let page_number = if zero_based {
         page_number.wrapping_add(1)
@@ -579,6 +591,12 @@ async fn update_book_metadata_by_batch(
     principal: KomgaPrincipal,
     JsonBody(new_metadatas): JsonBody<JsonMap<BookMetadataUpdateDto>>,
 ) -> Result<StatusCode, ApiError> {
+    let mut violations = Violations::default();
+    new_metadatas.values().for_each(|m| m.validate(&mut violations));
+    if violations.into_result().is_err() {
+        // unlike for a single book, the original doesn't list what is wrong
+        return Err(ApiError::bad_request("Validation failed"));
+    }
     principal.require(UserRole::Admin)?;
     let mut updated_books = vec![];
     let mut c = state.db.begin().await?;

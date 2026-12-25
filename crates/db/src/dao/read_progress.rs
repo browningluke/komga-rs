@@ -201,7 +201,7 @@ fn to_domain(r: &Row) -> Result<ReadProgress> {
         user_id: r.get("user_id")?,
         page: r.get("page")?,
         completed: r.get("completed")?,
-        read_date: r.get("read_date")?,
+        read_date: r.as_read(r.get("read_date")?),
         device_id: r.get("device_id")?,
         device_name: r.get("device_name")?,
         locator: r.get::<Option<&[u8]>>("locator")?.and_then(sql::deserialize_json_gz),

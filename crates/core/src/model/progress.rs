@@ -100,14 +100,16 @@ impl ReadProgress {
 }
 
 impl From<ReadProgress> for R2Progression {
+    /// The original can't read a locator which was stored without an address or a type, like the ones of comics.
     fn from(p: ReadProgress) -> Self {
+        let is_complete = |l: &R2Locator| !l.href.is_empty() && !l.media_type.is_empty();
         R2Progression {
             modified: p.read_date.and_utc().fixed_offset(),
             device: R2Device {
                 id: p.device_id,
                 name: p.device_name,
             },
-            locator: p.locator.unwrap_or_default(),
+            locator: p.locator.filter(is_complete).unwrap_or_default(),
         }
     }
 }

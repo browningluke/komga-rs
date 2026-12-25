@@ -1,4 +1,5 @@
 use crate::{sql, udf};
+use chrono::{NaiveDateTime, Timelike};
 use futures::future::BoxFuture;
 use komga_core::page::{Page, Pageable};
 use sea_query::{Expr, OnConflict, PostgresQueryBuilder, Query, SelectStatement, SqliteQueryBuilder};
@@ -432,6 +433,16 @@ impl Row {
         self.get::<Option<&str>>(column)?
             .map(|s| s.parse().map_err(|e| DbError::InvalidData(format!("{column}: {e}"))))
             .transpose()
+    }
+
+    /// A date of this row as the original reads it: from SQLite, it only has milliseconds. To use where the fraction
+    /// can be seen.
+    pub fn as_read(&self, date: NaiveDateTime) -> NaiveDateTime {
+        let truncated = match self {
+            Row::Sqlite(_) => date.with_nanosecond(date.nanosecond() / 1_000_000 * 1_000_000),
+            Row::Postgres(_) => None,
+        };
+        truncated.unwrap_or(date)
     }
 
     /// Gets a column by position.

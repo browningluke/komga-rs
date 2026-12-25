@@ -41,7 +41,7 @@ use komga_service::{book_lifecycle, series_lifecycle};
 pub fn router() -> Router<AppState> {
     let json = Router::new()
         .route("/api/v1/series", get(get_series_deprecated))
-        .route("/api/v1/series/list", post(get_series))
+        .route("/api/v1/series/list", post(get_series).get(unknown_series))
         .route(
             "/api/v1/series/alphabetical-groups",
             get(get_series_alphabetical_groups_deprecated),
@@ -305,6 +305,11 @@ async fn get_series_by_id(
     let series = series.ok_or(StatusCode::NOT_FOUND)?;
     check_content_restriction_series_dto(&principal.user, &series)?;
     Ok(Json(series.restrict_url(!principal.user.is_admin())))
+}
+
+/// For the path which only has another method: in the original, its name is then the id of a series.
+async fn unknown_series() -> ApiError {
+    StatusCode::NOT_FOUND.into()
 }
 
 async fn get_series_thumbnail(

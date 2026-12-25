@@ -1,5 +1,6 @@
 //! Ports the tests of the controllers, and of the security.
 mod authentication;
+mod book;
 mod claim;
 mod client_settings;
 mod content_restriction_checker;
@@ -12,6 +13,7 @@ mod page_hash;
 mod read_list;
 mod referential;
 mod series_collection;
+mod series;
 mod settings;
 mod small_controllers;
 mod transient_books;

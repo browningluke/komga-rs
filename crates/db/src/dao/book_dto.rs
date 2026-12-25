@@ -356,7 +356,7 @@ fn to_dto(row: &Row) -> Result<BookDto> {
     let url = url_to_file_path(r.next()?);
     let number = r.next()?;
     let created = r.next()?;
-    let last_modified = r.next()?;
+    let last_modified = row.as_read(r.next()?);
     let file_last_modified = to_utc(r.next()?);
     let size_bytes = r.next()?;
     let deleted = r.next::<Option<chrono::NaiveDateTime>>()?.is_some();

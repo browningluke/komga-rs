@@ -441,7 +441,8 @@ pub async fn get_book_page(
 /// Estimates the bytes needed to read a page, and to decode it. Numbers start at 1.
 fn page_cost(media: &Media, number: i32, is_decoded: bool) -> u64 {
     const UNKNOWN: u64 = 64 << 20;
-    let page = usize::try_from(number - 1).ok().and_then(|i| media.pages.get(i));
+    let index = number.checked_sub(1).and_then(|i| usize::try_from(i).ok());
+    let page = index.and_then(|i| media.pages.get(i));
     // this fails before anything is read
     let Some(page) = page else { return 0 };
     let is_pdf = media.profile() == Some(MediaProfile::Pdf);

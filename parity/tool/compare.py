@@ -44,7 +44,7 @@ NORMALIZED = {
     "child lists on PostgreSQL": "tags, genres, authors and so on are read without an order: SQLite gives the order of insertion, PostgreSQL any order. Strict on SQLite",
     "500 once": "the original sometimes fails to stream a file: when only one side answers 500, both are asked again, and it is noted",
     "header Last-Modified of static files": "the date when the image was built; that there is one, and its format, is compared",
-    "JSON parse errors": "after `JSON parse error: `, the message has names of Java classes and methods; that both servers have this prefix is compared, and everything else in the error",
+    "JSON parse errors": "after `JSON parse error: ` and `Required request body is missing`, the message has names of Java classes and methods; that both servers have this prefix is compared, and everything else in the error",
     "repeated header": "the original sometimes writes security headers twice on streamed responses, by chance",
 }
 
@@ -58,7 +58,7 @@ IGNORED_HEADERS = {"date", "keep-alive", "connection", "transfer-encoding"}
 SETS = {"vary", "allow", "access-control-allow-methods", "access-control-allow-headers", "access-control-expose-headers", "accept"}
 TSID = re.compile(r"0[0-9A-HJKMNP-TV-Z]{12}")
 DATE = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d{1,9})?)?(Z|[+-]\d\d:?\d\d)?")
-JSON_PARSE_ERROR = "JSON parse error: "
+BODY_ERRORS = ("JSON parse error: ", "Required request body is missing")
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
@@ -178,7 +178,7 @@ class Comparator:
             return self.binary(a, b, where)
         if isinstance(a, Number) or not isinstance(a, str):
             return [] if a == b else [Diff("value", where, a, b)]
-        if where in ("$.message", "$.detail") and a.startswith(JSON_PARSE_ERROR) and b.startswith(JSON_PARSE_ERROR):
+        if where in ("$.message", "$.detail") and any(a.startswith(e) and b.startswith(e) for e in BODY_ERRORS):
             return []
         return [] if self.text(a, b) else [Diff("value", where, a, b)]
 
