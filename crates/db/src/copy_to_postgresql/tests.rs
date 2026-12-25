@@ -103,6 +103,17 @@ fn checksums() {
 struct Fixture {
     directory: TempDir,
     options: Options,
+    /// The database where others are created.
+    server: PgConnectOptions,
+}
+
+async fn administer(server: &PgConnectOptions, sql: &str) {
+    let mut c = server.connect().await.unwrap();
+    sqlx::raw_sql(AssertSqlSafe(sql.to_string()))
+        .execute(&mut c)
+        .await
+        .unwrap();
+    c.close().await.unwrap();
 }
 
 const TARGETS: [&str; 3] = ["", "_tasks", "_sessions_rs"];
@@ -117,14 +128,22 @@ impl Fixture {
         {
             let directory = tempfile::tempdir().unwrap();
             let name = directory.path().file_name().unwrap().to_str().unwrap().to_lowercase();
+            let name = format!("copy_{}", name.replace(|c: char| !c.is_ascii_alphanumeric(), ""));
+            // a database of its own, because the copy refuses to run when a server is connected to the same one
+            let server: PgConnectOptions = url.parse().unwrap();
+            administer(&server, &format!("create database {name}")).await;
             let options = Options {
                 sqlite_dir: directory.path().into(),
-                postgres: url.parse().unwrap(),
-                schema: format!("copy_{}", name.replace(|c: char| !c.is_ascii_alphanumeric(), "")),
+                postgres: server.clone().database(&name),
+                schema: name,
                 dry_run: false,
                 skip_orphans: false,
             };
-            let fixture = Fixture { directory, options };
+            let fixture = Fixture {
+                directory,
+                options,
+                server,
+            };
             for (i, suffix) in TARGETS.iter().enumerate() {
                 let file = ["database.sqlite", "tasks.sqlite", "sessions-rs.sqlite"][i];
                 for db in [fixture.sqlite(file).await, fixture.postgres(suffix).await] {
@@ -203,14 +222,8 @@ impl Fixture {
     }
 
     async fn drop(self) {
-        let db = self.postgres("").await;
-        let mut c = db.write().await.unwrap();
-        for suffix in TARGETS {
-            let schema = format!("{}{suffix}", self.options.schema);
-            c.execute_script(&format!("drop schema \"{schema}\" cascade"))
-                .await
-                .unwrap();
-        }
+        let database = &self.options.schema;
+        administer(&self.server, &format!("drop database {database} with (force)")).await;
     }
 }
 
