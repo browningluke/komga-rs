@@ -1,0 +1,38 @@
+# Problems in the browser which also happen with the original server, for a known reason. They don't fail a test.
+# `match` is a regular expression for the whole text of a problem, `ui` is optional.
+
+[[known]]
+match = 'failed: \w+ \S+ net::ERR_ABORTED'
+reason = "The browser cancels requests which are not needed anymore, when leaving a page or typing another text."
+
+[[known]]
+match = '404 GET /api/v2/users/\w+/authentication-activity/latest.*'
+reason = "The answer for users and API keys which were never used."
+
+[[known]]
+match = '404 GET /api/v1/(readlists/\w+/)?books/\w+/(previous|next)'
+reason = "The answer for the first and the last book of a series or a read list."
+
+[[known]]
+match = '404 GET /api/v1/(series|books|readlists|collections)/\w+/thumbnail(\?.*)?'
+reason = "Broken files have no poster. The interfaces show a placeholder."
+
+[[known]]
+match = '401 (GET|POST) /api/v1/(books|series)/((list|ondeck|updated)\?.*|\w+/thumbnail)'
+ui = "next"
+reason = "After the logout, the overview is loaded again without a user."
+
+[[known]]
+match = 'console: .*error app Failed to verify user session after 401:.*'
+ui = "next"
+reason = "The same: the interface logs that the user is gone."
+
+[[known]]
+match = '400 POST /api/v1/series/list\?unpaged=true&sort=metadata\.titleSort%2Casc'
+ui = "next"
+reason = "The page of a series asks for the other ones of a collection before knowing the collection, so the condition has no value."
+
+[[known]]
+match = 'page error: Navigation cancelled from "/welcome" to "/dashboard" with a new navigation\.'
+ui = "classic"
+reason = "The welcome page goes to the home page each time the list of libraries changes. The second time, it cancels the first."

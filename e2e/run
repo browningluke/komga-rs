@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Tests the web interfaces of a server in a headless browser: ./dev e2e [options]
+#   --image IMAGE         default: komga-rs
+#   --command CMD         replaces the arguments of the image
+#   --ui classic|next     only one of the interfaces. Default: both
+#   --filter TEXT         only scenarios with TEXT in the name. Can be repeated
+#   --base PATH|both      the context path of the server. Default: both without and with /komga,
+#                         only without for --ui and --filter
+#   --repeat N            run everything N times
+#   --list                only list the scenarios
+#   --keep                keep the servers running at the end
+# Screenshots and logs of failures are in e2e/out. The exit code is 1 when there are failures.
+set -euo pipefail
+cd "$(dirname "$0")"
+image=komga-rs command='' base='' repeat=1 list='' keep='' args=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --image) image=$2; shift ;;
+    --command) command=$2; shift ;;
+    --ui|--filter) args+=("$1" "$2"); base=${base:-/}; shift ;;
+    --base) base=$2; shift ;;
+    --repeat) repeat=$2; shift ;;
+    --list) list=1 ;;
+    --keep) keep=1 ;;
+    *) sed -n '2,13p' run; exit 2 ;;
+  esac
+  shift
+done
+case ${base:=both} in both) bases=(/ /komga) ;; *) bases=("$base") ;; esac
+
+db=sqlite pg=18 here=$PWD/../parity
+. "$here/lib.sh"
+
+# The browser and the servers fit in 2 GB
+browser() {
+  docker run --rm --init "${label[@]}" --name "$run-browser" --network $network --memory 870m --shm-size 256m -v "$PWD:/e2e:ro" -v "$here/tool:/parity/tool:ro" \
+    -v "$PWD/out:/out" -v "$library:/library:ro" komga-rs-e2e python -m runner ${args[@]+"${args[@]}"} "$@"
+}
+
+docker build -q --label komga-rs -t komga-rs-e2e . >/dev/null
+mkdir -p out
+[ -z "$list" ] || { browser --list; exit; }
+ensure
+make_snapshot
+needed=$(browser --servers)
+java_options="-XX:MaxRAMPercentage=55 -XX:TieredStopAtLevel=1"
+# server NAME: a new one, without data or with the snapshot
+server() {
+  if [ "$1" = data ]; then restore data; memory=750m; else work_volume "$run-$1"; memory=420m; fi
+  start_server "$1" "$image" "$command${path:+ --server.servlet.context-path=$path}" "$readonly_books"
+}
+finished() {
+  docker logs "$run-$1" >"out/$1.log" 2>&1
+  [ -n "$keep" ] || { docker rm -fv "$run-$1"; docker volume rm "$run-$1"; } >/dev/null
+}
+status=0
+rm -rf out/failures
+for ((i = 1; i <= repeat; i++)); do
+  for base in "${bases[@]}"; do
+    path=${base%/}
+    case $needed in *data*) server data ;; esac
+    # one after the other, because the interface which is served at / is a setting of the server
+    for ui in classic next; do
+      case $needed in *"$ui"*) ;; *) continue ;; esac
+      case $needed in *new-$ui*) server new-$ui ;; esac
+      browser --run "$run" --base "$path" --ui $ui || status=1
+      case $needed in *new-$ui*) finished new-$ui ;; esac
+    done
+    case $needed in *data*) finished data ;; esac
+  done
+done
+exit $status

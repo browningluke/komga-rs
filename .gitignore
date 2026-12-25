@@ -4,6 +4,8 @@ target-interop/
 node_modules/
 .DS_Store
 parity/out/
+e2e/out/
+bench/out/
 __pycache__/
 *.orig
 *.rej
