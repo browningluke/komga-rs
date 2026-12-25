@@ -29,6 +29,7 @@ pub struct ZipEntry {
     pub name: String,
     pub size: u64,
     pub compressed_size: u64,
+    crc: u32,
     method: u16,
     is_encrypted: bool,
     header_offset: u64,
@@ -92,6 +93,15 @@ impl ZipFile {
         // the size is not trusted for more than a first guess
         let mut bytes = Vec::with_capacity(entry.size.min(64 * 1024 * 1024) as usize);
         read_limited(&mut self.reader(entry)?, &mut bytes)?;
+        Ok(bytes)
+    }
+
+    /// Fails if the content is damaged, which [`ZipFile::read`] doesn't notice.
+    pub fn read_verified(&self, entry: &ZipEntry) -> io::Result<Vec<u8>> {
+        let bytes = self.read(entry)?;
+        if bytes.len() as u64 != entry.size || crc32(&bytes) != entry.crc {
+            return Err(invalid(format!("entry {} is damaged", entry.name)));
+        }
         Ok(bytes)
     }
 
@@ -212,6 +222,7 @@ fn read_entry(reader: &mut impl Read, shift: u64, directory_start: u64) -> io::R
     let mut entry = ZipEntry {
         name,
         method: u16_at(&header, 6),
+        crc: u32_at(&header, 12),
         compressed_size: u32_at(&header, 16).into(),
         size: u32_at(&header, 20).into(),
         header_offset: u64::from(u32_at(&header, 38)) + shift,

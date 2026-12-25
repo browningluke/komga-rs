@@ -52,6 +52,13 @@ pub fn get_entries(path: &Path, analyze_dimensions: bool) -> Result<Vec<MediaCon
     Ok(entries)
 }
 
+pub fn get_entry_names(path: &Path) -> Result<Vec<String>> {
+    let headers = read_headers(path)?;
+    let names = Names::read(path)?;
+    let files = headers.iter().enumerate().filter(|(_, header)| !header.is_directory());
+    Ok(files.map(|(index, header)| names.get(index, header)).collect())
+}
+
 pub fn get_entry_stream(path: &Path, entry_name: &str) -> Result<Vec<u8>> {
     let names = Names::read(path)?;
     let mut rar = open(path)?;

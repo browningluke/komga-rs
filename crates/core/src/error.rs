@@ -19,6 +19,9 @@ pub enum Error {
     UserEmailAlreadyExists { message: String, code: String },
     #[error("{message}")]
     ComicRackList { message: String, code: String },
+    /// Ports `withCode`, for errors which are not one of the others.
+    #[error("{message}")]
+    Coded { message: String, code: String },
     #[error("{0}")]
     BookConversion(String),
     #[error("{0}")]
@@ -51,7 +54,8 @@ impl Error {
             | Error::DuplicateName { code, .. }
             | Error::PathContainedInPath { code, .. }
             | Error::UserEmailAlreadyExists { code, .. }
-            | Error::ComicRackList { code, .. } => code,
+            | Error::ComicRackList { code, .. }
+            | Error::Coded { code, .. } => code,
             _ => "",
         }
     }

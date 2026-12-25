@@ -28,6 +28,14 @@ impl DivinaExtractor {
         }
     }
 
+    /// All files in the order of the archive, including the ones which can't be read.
+    pub fn get_entry_names(self, path: &Path) -> Result<Vec<String>> {
+        match self {
+            DivinaExtractor::Zip => zip_extractor::get_entry_names(path),
+            DivinaExtractor::Rar => rar_extractor::get_entry_names(path),
+        }
+    }
+
     pub fn get_entry_stream(self, path: &Path, entry_name: &str) -> Result<Vec<u8>> {
         match self {
             DivinaExtractor::Zip => get_zip_entry_bytes(path, entry_name),

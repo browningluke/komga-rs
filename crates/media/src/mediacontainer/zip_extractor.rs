@@ -28,6 +28,11 @@ pub fn get_entries(path: &Path, analyze_dimensions: bool) -> Result<Vec<MediaCon
     Ok(entries)
 }
 
+pub fn get_entry_names(path: &Path) -> Result<Vec<String>> {
+    let files = ZipFile::open(path)?.entries.into_iter().filter(|e| !e.is_directory());
+    Ok(files.map(|e| e.name).collect())
+}
+
 /// Reads as little as possible of the entry.
 fn analyze(zip: &ZipFile, entry: &ZipEntry, dimensions: bool) -> io::Result<(&'static str, Option<Dimension>)> {
     let mut reader = zip.reader(entry)?;
