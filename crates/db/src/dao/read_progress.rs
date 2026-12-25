@@ -120,14 +120,14 @@ pub async fn delete_by_book_ids_and_user_id(c: &mut Conn, book_ids: &[String], u
 }
 
 async fn delete_by_book_ids_of(c: &mut Conn, book_ids: &[String], user_id: Option<&str>) -> Result<()> {
-    let temp = TempTable::new(c, book_ids).await?;
+    let temp = TempTable::new(c.dialect(), book_ids);
     let mut delete = sql::delete("read_progress");
     delete
         .and_where(Expr::col("book_id").in_subquery(temp.select()))
         .and_where_option(user_id.map(|u| Expr::col("user_id").eq(u)));
     c.execute(&delete).await?;
     aggregate_books(c, &temp, user_id).await?;
-    temp.close(c).await
+    Ok(())
 }
 
 /// Only deletes the counts, the progress of the books must be deleted separately.
@@ -144,9 +144,9 @@ async fn aggregate_series_progress(
     book_ids: impl IntoIterator<Item = &str>,
     user_id: Option<&str>,
 ) -> Result<()> {
-    let temp = TempTable::new(c, book_ids).await?;
+    let temp = TempTable::new(c.dialect(), book_ids);
     aggregate_books(c, &temp, user_id).await?;
-    temp.close(c).await
+    Ok(())
 }
 
 /// Counts again the books which are read or in progress, for the series of the books.

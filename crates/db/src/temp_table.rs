@@ -1,54 +1,49 @@
 //! Ports `TempTable.kt`.
-use crate::connection::{Conn, Dialect, Result};
-use komga_core::tsid;
-use sea_query::{Alias, Expr, Func, Query, SelectStatement};
+use crate::connection::Dialect;
+use sea_query::{Expr, Func, Query, SelectStatement};
 
-/// Values which are too many to be bound to a statement, to be used with a sub-select instead.
+/// Values which are too many to be bound to a statement one by one, to be used with a sub-select instead.
 ///
-/// SQLite uses a temporary table, which must be dropped with [`TempTable::close`]. If there is an error before, the
-/// table disappears with the transaction. PostgreSQL binds an array.
+/// They are bound as a single value: an array for PostgreSQL, and JSON for SQLite. The original creates a temporary
+/// table for SQLite, which would stay on the connection when a request is cancelled.
 pub enum TempTable {
-    Table(String),
+    Json(String),
     Array(Vec<String>),
 }
 
 impl TempTable {
-    pub async fn new<S: Into<String>>(c: &mut Conn, values: impl IntoIterator<Item = S>) -> Result<Self> {
-        let values = values.into_iter().map(Into::into);
-        if c.dialect() == Dialect::Postgres {
-            return Ok(TempTable::Array(values.collect()));
+    pub fn new<S: Into<String>>(dialect: Dialect, values: impl IntoIterator<Item = S>) -> Self {
+        let values: Vec<String> = values.into_iter().map(Into::into).collect();
+        match dialect {
+            Dialect::Sqlite => TempTable::Json(serde_json::Value::from(values).to_string()),
+            Dialect::Postgres => TempTable::Array(values),
         }
-        let name = format!("temp_{}", tsid::new_id());
-        c.execute_script(&format!(
-            "create temporary table {name} (string varchar not null primary key)"
-        ))
-        .await?;
-        let mut values = values.peekable();
-        while values.peek().is_some() {
-            let mut insert = Query::insert();
-            insert.into_table(Alias::new(&name)).columns(["string"]);
-            for value in values.by_ref().take(crate::connection::MAX_BINDS) {
-                insert.values_panic([value.into()]);
-            }
-            insert.on_conflict(sea_query::OnConflict::new().do_nothing().to_owned());
-            c.execute(&insert).await?;
-        }
-        Ok(TempTable::Table(name))
     }
 
     pub fn select(&self) -> SelectStatement {
         let mut q = Query::select();
         match self {
-            TempTable::Table(name) => q.column("string").from(Alias::new(name)),
+            TempTable::Json(json) => q
+                .column("value")
+                .from_function(Func::cust("json_each").arg(json.as_str()), "strings"),
             TempTable::Array(values) => q.expr(Func::cust("unnest").arg(Expr::val(values.clone()))),
         };
         q
     }
 
-    pub async fn close(self, c: &mut Conn) -> Result<()> {
-        if let TempTable::Table(name) = self {
-            c.execute_script(&format!("drop table if exists {name}")).await?;
-        }
-        Ok(())
+    /// The values as `string`, with their position as `rank`.
+    pub fn select_ranked(&self) -> SelectStatement {
+        let mut q = Query::select();
+        match self {
+            TempTable::Json(json) => q
+                .expr_as(Expr::col("value"), "string")
+                .expr_as(Expr::col("key"), "rank")
+                .from_function(Func::cust("json_each").arg(json.as_str()), "strings"),
+            TempTable::Array(values) => q
+                .expr_as(Expr::col("strings"), "string")
+                .expr_as(Expr::cust("row_number() over ()"), "rank")
+                .from_function(Func::cust("unnest").arg(Expr::val(values.clone())), "strings"),
+        };
+        q
     }
 }

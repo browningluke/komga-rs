@@ -1,10 +1,14 @@
 //! Ports `SeriesDao.kt`.
 use super::{count_by_library, delete_all as delete_all_from, delete_eq, delete_in};
 use crate::connection::{Conn, Result, Row};
+use crate::required_join::join_series;
+use crate::series_search_helper;
 use crate::sql::{self, Fields, col};
 use crate::temp_table::TempTable;
 use komga_core::model::{Series, now};
-use sea_query::{Asterisk, Expr, ExprTrait, Order, Query, SelectStatement};
+use komga_core::page::{Page, Pageable};
+use komga_core::search::{SearchContext, SeriesCondition};
+use sea_query::{Asterisk, Expr, ExprTrait, JoinType, Order, Query, SelectStatement};
 use std::collections::HashMap;
 
 async fn fetch(c: &mut Conn, query: &SelectStatement) -> Result<Vec<Series>> {
@@ -34,14 +38,13 @@ pub async fn find_all_not_deleted_by_library_id_and_url_not_in(
     library_id: &str,
     urls: &[String],
 ) -> Result<Vec<Series>> {
-    let temp = TempTable::new(c, urls).await?;
+    let temp = TempTable::new(c.dialect(), urls);
     let query = sql::select_all("series")
         .and_where(Expr::col("library_id").eq(library_id))
         .and_where(Expr::col("deleted_date").is_null())
         .and_where(Expr::col("url").not_in_subquery(temp.select()))
         .take();
     let series = fetch(c, &query).await?;
-    temp.close(c).await?;
     Ok(series)
 }
 
@@ -73,6 +76,21 @@ pub async fn find_all_by_title_containing(c: &mut Conn, title: &str) -> Result<V
         .and_where(matches)
         .take();
     fetch(c, &query).await
+}
+
+/// Series which match a condition, and that the user can see. Like in the original, the requested sort is ignored.
+pub async fn find_all_by_condition(
+    c: &mut Conn,
+    search_condition: Option<&SeriesCondition>,
+    context: &SearchContext,
+    pageable: &Pageable,
+) -> Result<Page<Series>> {
+    let (condition, joins) = series_search_helper::to_condition(search_condition, context, c.dialect());
+    let mut query = Query::select().column(("series", Asterisk)).from("series").take();
+    join_series(&mut query, &joins, JoinType::InnerJoin);
+    query.cond_where(condition);
+    sql::tie_breaker(&mut query, c.dialect(), col("series", "id"));
+    c.fetch_page(query, pageable, false, to_domain).await
 }
 
 pub async fn get_library_id(c: &mut Conn, series_id: &str) -> Result<Option<String>> {

@@ -278,8 +278,7 @@ impl Conn {
 
     /// Number of rows of a query.
     pub async fn count(&mut self, query: SelectStatement) -> Result<i64> {
-        let count = Query::select().expr(sql::count_all()).from_subquery(query, "q").take();
-        self.fetch_one(&count).await?.at(0)
+        self.fetch_one(&count_rows(query)).await?.at(0)
     }
 
     pub async fn exists(&mut self, query: SelectStatement) -> Result<bool> {
@@ -321,24 +320,36 @@ impl Conn {
     /// Fetches a page of a query, which must be sorted already. `sorted` is whether the requested sort was applied.
     pub async fn fetch_page<T>(
         &mut self,
-        mut query: SelectStatement,
+        query: SelectStatement,
         pageable: &Pageable,
         sorted: bool,
         map: impl FnMut(&Row) -> Result<T>,
     ) -> Result<Page<T>> {
-        let mut total = None;
-        if let Some((limit, offset)) = pageable.limit_offset() {
-            let mut unsorted = query.clone();
-            unsorted.clear_order_by();
-            total = Some(self.count(unsorted).await? as u64);
-            query.limit(limit).offset(offset);
-        }
-        let items: Vec<T> = match pageable.page {
-            Some((_, 0)) => vec![],
-            _ => self.fetch_all(&query).await?.iter().map(map).collect::<Result<_>>()?,
-        };
+        let mut unsorted = query.clone();
+        unsorted.clear_order_by();
+        let (rows, total) = self.fetch_page_rows(query, &count_rows(unsorted), pageable).await?;
+        let items: Vec<T> = rows.iter().map(map).collect::<Result<_>>()?;
         let total = total.unwrap_or(items.len() as u64);
         Ok(Page::new(items, pageable, total, sorted))
+    }
+
+    /// Rows of a page, and the result of `count`, which is only executed when there are pages.
+    pub async fn fetch_page_rows(
+        &mut self,
+        mut query: SelectStatement,
+        count: &SelectStatement,
+        pageable: &Pageable,
+    ) -> Result<(Vec<Row>, Option<u64>)> {
+        let Some((limit, offset)) = pageable.limit_offset() else {
+            return Ok((self.fetch_all(&query).await?, None));
+        };
+        let total = self.fetch_one(count).await?.at::<i64>(0)? as u64;
+        let rows = if limit == 0 {
+            vec![]
+        } else {
+            self.fetch_all(query.limit(limit).offset(offset)).await?
+        };
+        Ok((rows, Some(total)))
     }
 
     /// Executes a script which can have multiple statements. Never use it with values from users.
@@ -358,6 +369,10 @@ impl Conn {
         }
         Ok(())
     }
+}
+
+fn count_rows(query: SelectStatement) -> SelectStatement {
+    Query::select().expr(sql::count_all()).from_subquery(query, "q").take()
 }
 
 pub enum Row {
@@ -405,5 +420,25 @@ impl Row {
             Row::Sqlite(r) => r.try_get(index)?,
             Row::Postgres(r) => r.try_get(index)?,
         })
+    }
+}
+
+/// Reads the columns of a row in their order, for queries on many tables which have columns with the same name.
+pub(crate) struct Columns<'r> {
+    row: &'r Row,
+    index: usize,
+}
+
+impl<'r> Columns<'r> {
+    pub fn new(row: &'r Row) -> Self {
+        Columns { row, index: 0 }
+    }
+
+    pub fn next<T>(&mut self) -> Result<T>
+    where
+        T: sqlx::Decode<'r, Sqlite> + sqlx::Type<Sqlite> + sqlx::Decode<'r, Postgres> + sqlx::Type<Postgres>,
+    {
+        self.index += 1;
+        self.row.at(self.index - 1)
     }
 }

@@ -1,13 +1,13 @@
 //! Helpers to build statements. Ports `infrastructure/jooq/Utils.kt`.
-use crate::Dialect;
+use crate::{Dialect, TempTable};
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use komga_core::model::{AllowExclude, ContentRestrictions};
 use komga_core::page::SortOrder;
 use sea_query::{
-    Alias, Asterisk, Condition, DeleteStatement, Expr, ExprTrait, Func, InsertStatement, LikeExpr, NullOrdering,
-    OnConflict, Order, Query, QueryBuilder, SelectStatement, SimpleExpr, UpdateStatement, Values,
+    Alias, Asterisk, Condition, DeleteStatement, Expr, ExprTrait, Func, InsertStatement, JoinType, LikeExpr,
+    NullOrdering, OnConflict, Order, Query, QueryBuilder, SelectStatement, SimpleExpr, UpdateStatement, Values,
 };
 use sea_query_sqlx::{SqlxBinder, SqlxValues};
 use serde::Serialize;
@@ -83,6 +83,28 @@ pub fn no_case(e: impl Into<SimpleExpr>, dialect: Dialect) -> SimpleExpr {
     Expr::cust_with_exprs(sql, [e.into()])
 }
 
+/// Ignores case and accents, for equality.
+pub fn unicode_1(e: impl Into<SimpleExpr>, dialect: Dialect) -> SimpleExpr {
+    let sql = match dialect {
+        Dialect::Sqlite => "? COLLATE COLLATION_UNICODE_1",
+        Dialect::Postgres => "$1 COLLATE collation_unicode_1",
+    };
+    Expr::cust_with_exprs(sql, [e.into()])
+}
+
+pub fn equal_unicode_1(e: impl Into<SimpleExpr>, value: &str, dialect: Dialect) -> SimpleExpr {
+    unicode_1(e, dialect).eq(value)
+}
+
+/// Ignores the case. The syntax is the one of the `regex` crate for SQLite.
+pub fn like_regex(e: impl Into<SimpleExpr>, regex: &str, dialect: Dialect) -> SimpleExpr {
+    let sql = match dialect {
+        Dialect::Sqlite => "? REGEXP ?",
+        Dialect::Postgres => "$1 ~* $2",
+    };
+    Expr::cust_with_exprs(sql, [e.into(), Expr::val(regex)])
+}
+
 /// For PostgreSQL the collation is declared on the columns.
 pub fn unicode_3(e: impl Into<SimpleExpr>, dialect: Dialect) -> SimpleExpr {
     match dialect {
@@ -102,14 +124,25 @@ pub fn equal_ignore_case(e: impl Into<SimpleExpr>, value: &str) -> SimpleExpr {
 
 /// Same as `containsIgnoreCase` from jOOQ. SQLite only ignores the case of ASCII characters.
 pub fn contains_ignore_case(e: impl Into<SimpleExpr>, value: &str, dialect: Dialect) -> SimpleExpr {
-    let mut pattern = String::from("%");
+    like_ignore_case(e, "%", value, "%", dialect)
+}
+
+/// `before` and `after` are patterns, `value` is escaped.
+pub fn like_ignore_case(
+    e: impl Into<SimpleExpr>,
+    before: &str,
+    value: &str,
+    after: &str,
+    dialect: Dialect,
+) -> SimpleExpr {
+    let mut pattern = String::from(before);
     for c in value.chars() {
         if matches!(c, '!' | '%' | '_') {
             pattern.push('!');
         }
         pattern.push(c);
     }
-    pattern.push('%');
+    pattern.push_str(after);
     match dialect {
         Dialect::Sqlite => e.into().like(LikeExpr::new(pattern).escape('!')),
         Dialect::Postgres => Expr::cust_with_exprs("$1 ILIKE $2 ESCAPE '!'", [e.into(), Expr::val(pattern)]),
@@ -136,6 +169,13 @@ pub fn sort_by(q: &mut SelectStatement, sort: &[SortOrder], field: impl Fn(&str)
         }
     }
     sorted
+}
+
+/// Sorts by the position in `ids`, which must have all the ids of the query.
+pub fn order_by_relevance(q: &mut SelectStatement, ids: &TempTable, id: Expr, order: Order) {
+    let on = id.eq(col("relevance", "string"));
+    q.join_subquery(JoinType::LeftJoin, ids.select_ranked(), "relevance", on)
+        .order_by_expr(col("relevance", "rank"), order);
 }
 
 /// PostgreSQL returns ties in any order, which can change between pages. SQLite keeps its order.

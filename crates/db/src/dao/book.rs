@@ -1,10 +1,14 @@
 //! Ports `BookDao.kt`.
 use super::{count_by_library, delete_all as delete_all_from, delete_eq, delete_in};
+use crate::book_search_helper;
 use crate::connection::{Conn, Result, Row};
+use crate::required_join::join_books;
 use crate::sql::{self, col};
 use crate::temp_table::TempTable;
 use komga_core::model::{Book, now};
-use sea_query::{Asterisk, Condition, Expr, ExprTrait, Func, Order, Query, SelectStatement};
+use komga_core::page::{Page, Pageable};
+use komga_core::search::{BookCondition, SearchContext};
+use sea_query::{Asterisk, Condition, Expr, ExprTrait, Func, JoinType, Order, Query, SelectStatement};
 use std::collections::HashMap;
 
 async fn fetch(c: &mut Conn, query: &SelectStatement) -> Result<Vec<Book>> {
@@ -48,9 +52,8 @@ pub async fn find_all_by_series_id(c: &mut Conn, series_id: &str) -> Result<Vec<
 }
 
 pub async fn find_all_by_series_ids(c: &mut Conn, series_ids: &[String]) -> Result<Vec<Book>> {
-    let temp = TempTable::new(c, series_ids).await?;
+    let temp = TempTable::new(c.dialect(), series_ids);
     let books = find_where(c, Expr::col("series_id").in_subquery(temp.select())).await?;
-    temp.close(c).await?;
     Ok(books)
 }
 
@@ -59,13 +62,12 @@ pub async fn find_all_not_deleted_by_library_id_and_url_not_in(
     library_id: &str,
     urls: &[String],
 ) -> Result<Vec<Book>> {
-    let temp = TempTable::new(c, urls).await?;
+    let temp = TempTable::new(c.dialect(), urls);
     let condition = Expr::col("library_id")
         .eq(library_id)
         .and(Expr::col("deleted_date").is_null())
         .and(Expr::col("url").not_in_subquery(temp.select()));
     let books = find_where(c, condition).await?;
-    temp.close(c).await?;
     Ok(books)
 }
 
@@ -76,6 +78,29 @@ pub async fn find_all_deleted_by_file_size(c: &mut Conn, file_size: i64) -> Resu
 
 pub async fn find_all(c: &mut Conn) -> Result<Vec<Book>> {
     fetch(c, &sql::select_all("book")).await
+}
+
+/// Books which match a condition, and that the user can see.
+pub async fn find_all_by_condition(
+    c: &mut Conn,
+    search_condition: Option<&BookCondition>,
+    context: &SearchContext,
+    pageable: &Pageable,
+) -> Result<Page<Book>> {
+    let (condition, joins) = book_search_helper::to_condition(search_condition, context, c.dialect());
+    let mut query = Query::select().column(("book", Asterisk)).from("book").take();
+    join_books(&mut query, &joins, JoinType::InnerJoin);
+    query.cond_where(condition);
+    let sorted = sql::sort_by(&mut query, &pageable.sort, |p| {
+        Some(match p {
+            "createdDate" => col("book", "created_date"),
+            "seriesId" => col("book", "series_id"),
+            "number" => col("book", "number"),
+            _ => return None,
+        })
+    });
+    sql::tie_breaker(&mut query, c.dialect(), col("book", "id"));
+    c.fetch_page(query, pageable, sorted, to_domain).await
 }
 
 pub async fn get_library_id_or_null(c: &mut Conn, book_id: &str) -> Result<Option<String>> {

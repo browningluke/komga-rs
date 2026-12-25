@@ -32,13 +32,13 @@ pub async fn save(c: &mut Conn, library_id: &str, sidecar: &Sidecar) -> Result<(
 }
 
 pub async fn delete_by_library_id_and_urls(c: &mut Conn, library_id: &str, urls: &[String]) -> Result<()> {
-    let temp = TempTable::new(c, urls).await?;
+    let temp = TempTable::new(c.dialect(), urls);
     let mut delete = sql::delete("sidecar");
     delete
         .and_where(Expr::col("library_id").eq(library_id))
         .and_where(Expr::col("url").in_subquery(temp.select()));
     c.execute(&delete).await?;
-    temp.close(c).await
+    Ok(())
 }
 
 pub async fn delete_by_library_id(c: &mut Conn, library_id: &str) -> Result<()> {
