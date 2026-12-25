@@ -1,0 +1,93 @@
+# collections and read lists
+
+[[step]]
+do = "POST /api/v1/collections"
+body = '{"name":"New shelf","ordered":true,"seriesIds":["{series.zebra}","{series.harbor}","{series.kettle}"]}'
+save = { shelf = "id" }
+
+[[step]]
+do = "GET /api/v1/collections/{var.shelf}<<|/series|/thumbnail>>"
+users = ["admin", "library"]
+
+[[step]]
+do = "PATCH /api/v1/collections/{var.shelf}"
+bodies = ['{"name":"Renamed shelf"}', '{"ordered":false}', '{"seriesIds":["{series.eclair}","{series.harbor}"]}', '{}']
+
+[[step]]
+do = "PATCH /api/v1/collections/{var.shelf}"
+bodies = ['{"name":"Ordered shelf"}', '{"name":""}', '{"seriesIds":[]}', '{"seriesIds":["{series.eclair}","{series.eclair}"]}']
+status = 400
+
+[[step]]
+do = "PATCH /api/v1/collections/nope"
+body = '{"name":"x"}'
+status = 404
+
+[[step]]
+do = "POST /api/v1/collections"
+body = '{"name":"With unknown series","ordered":true,"seriesIds":["{series.zebra}","nope"]}'
+status = 500
+
+[[step]]
+do = "DELETE /api/v1/collections/<<{collection.private}|nope>>"
+status = [204, 404]
+
+[[step]]
+do = "GET /api/v1/collections"
+
+[[step]]
+do = "POST /api/v1/readlists"
+body = '{"name":"New list","summary":"Some *text*","bookIds":["{book.harbor3}","{book.epub1}","{book.kettle1}","{book.vault1}"]}'
+save = { list = "id" }
+
+[[step]]
+do = "POST /api/v1/readlists"
+body = '{"name":"No summary","ordered":false,"bookIds":["{book.pdf}"]}'
+
+[[step]]
+do = "GET /api/v1/readlists/{var.list}<<|/books|/thumbnail>>"
+users = ["admin", "library"]
+
+[[step]]
+do = "PATCH /api/v1/readlists/{var.list}"
+bodies = ['{"name":"Renamed list","summary":""}', '{"ordered":false}', '{"bookIds":["{book.epub1}","{book.harbor1}"]}', '{"summary":null}']
+
+[[step]]
+do = "PATCH /api/v1/readlists/{var.list}"
+bodies = ['{"name":"evening list"}', '{"bookIds":[]}']
+status = 400
+
+[[step]]
+do = "DELETE /api/v1/readlists/{readlist.errors}"
+
+[[step]]
+do = "PUT /api/v1/readlists/{readlist.evening}/read-progress/tachiyomi"
+user = "user"
+bodies = ['{"lastBookRead":2}', '{"lastBookRead":0}', '{"lastBookRead":99}']
+
+[[step]]
+do = "GET /api/v1/readlists/{readlist.evening}/read-progress/tachiyomi"
+user = "user"
+
+[[step]]
+do = "POST /api/v1/readlists/match/comicrack"
+files = { file = "Reading order.cbl" }
+
+[[step]]
+do = "POST /api/v1/readlists/match/comicrack"
+files = { file = "taken.cbl" }
+
+[[step]]
+do = "POST /api/v1/readlists/match/comicrack"
+files = { file = "no name.cbl" }
+status = 400
+
+[[step]]
+do = "POST /api/v1/readlists/match/comicrack"
+files = { file = "empty.cbl" }
+status = 400
+
+[[step]]
+do = "POST /api/v1/readlists/match/comicrack"
+files = { file = "broken.cbl" }
+status = 400

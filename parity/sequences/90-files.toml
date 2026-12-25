@@ -1,0 +1,75 @@
+# files which change, scans, trash, libraries
+[[step]]
+remove = "comics/Pebble Road/Pebble Road #10.cbz"
+
+[[step]]
+remove = "comics/Names/Zebra"
+
+[[step]]
+copy = ["comics/Pebble Road/Pebble Road #1.cbz", "comics/Pebble Road/Pebble Road #12.cbz"]
+
+[[step]]
+copy = ["comics/Pebble Road/Pebble Road #1.cbz", "comics/Added/Added 1.cbz"]
+
+[[step]]
+do = "POST /api/v1/libraries/{lib.comics}/scan"
+settle = 2.0
+
+[[step]]
+do = "GET /api/v1/series?deleted=true"
+
+[[step]]
+do = "POST /api/v1/libraries/{lib.comics}/scan?deep=true"
+settle = 2.0
+
+[[step]]
+do = "POST /api/v1/libraries/{lib.comics}/empty-trash"
+settle = 2.0
+
+[[step]]
+do = "DELETE /api/v1/books/<<{book.harbor5}|{book.oneshot}|nope>>/file"
+status = 202
+settle = 1.0
+
+[[step]]
+do = "DELETE /api/v1/series/{series.eclair}/file"
+settle = 1.0
+
+[[step]]
+do = "POST /api/v1/libraries"
+body = '{"name":"Incoming","root":"/books/incoming","convertToCbz":true,"repairExtensions":true,"scanDirectoryExclusions":["b","a"],"scanInterval":"HOURLY","oneshotsDirectory":""}'
+save = { library = "id" }
+settle = 2.0
+
+[[step]]
+do = "PATCH /api/v1/libraries/{var.library}"
+bodies = [
+  '{"name":"Renamed","scanInterval":"DAILY","scanDirectoryExclusions":null,"oneshotsDirectory":"x"}', '{"importComicInfoBook":false,"importEpubBook":false,"importMylarSeries":false,"importLocalArtwork":false,"importBarcodeIsbn":false,"hashFiles":false,"analyzeDimensions":false}',
+  '{"oneshotsDirectory":null,"seriesCover":"LAST","emptyTrashAfterScan":true}', '{}',
+]
+settle = 1.0
+
+[[step]]
+do = "PUT /api/v1/libraries/{var.library}"
+body = '{"scanCbx":false,"scanPdf":false}'
+settle = 1.0
+
+[[step]]
+do = "PATCH /api/v1/libraries/{lib.comics}"
+body = '{"convertToCbz":true,"repairExtensions":true,"hashPages":true}'
+settle = 1.0
+
+[[step]]
+do = "POST /api/v1/libraries/{lib.comics}/scan?deep=true"
+settle = 3.0
+
+[[step]]
+do = "GET /api/v1/libraries"
+
+[[step]]
+do = "DELETE /api/v1/libraries/<<{var.library}|{lib.private}>>"
+settle = 1.0
+
+[[step]]
+do = "GET /api/v1/history?unpaged=true&size=500"
+unordered = ["$.content"]

@@ -1,0 +1,45 @@
+[[step]]
+do = "PATCH /api/v1/settings"
+bodies = [
+  '{"deleteEmptyCollections":false,"deleteEmptyReadLists":false,"rememberMeDurationDays":30,"thumbnailSize":"MEDIUM","taskPoolSize":1,"serverPort":1234,"serverContextPath":"/sub","koboProxy":false,"koboPort":443,"nextUiAsDefault":true}',
+  '{"serverPort":null,"serverContextPath":null,"koboPort":null,"kepubifyPath":"/nope"}', '{"kepubifyPath":null,"thumbnailSize":"DEFAULT"}', '{"renewRememberMeKey":true}', '{}',
+]
+
+[[step]]
+do = "GET /api/v1/settings"
+
+[[step]]
+do = "GET /"
+user = "anon"
+
+[[step]]
+do = "PATCH /api/v1/settings"
+body = '{"nextUiAsDefault":false,"deleteEmptyCollections":true,"deleteEmptyReadLists":true}'
+
+[[step]]
+do = "PATCH /api/v1/client-settings/global"
+bodies = ['{"new.key":{"value":"v","allowUnauthorized":true}}', '{"new.key":{"value":"w","allowUnauthorized":false},"webui.theme":{"value":"light","allowUnauthorized":true}}']
+status = 204
+
+[[step]]
+do = "PATCH /api/v1/client-settings/user"
+user = "user"
+body = '{"reader.mode":{"value":"x"},"other":{"value":"[1,2]"}}'
+
+[[step]]
+do = "GET /api/v1/client-settings/<<global|user>>/list"
+users = ["admin", "user", "anon"]
+status = [200, 401]
+
+[[step]]
+do = "DELETE /api/v1/client-settings/global"
+body = '["new.key","nope"]'
+
+[[step]]
+do = "DELETE /api/v1/client-settings/user"
+user = "user"
+body = '["reader.mode"]'
+
+[[step]]
+do = "PUT /api/v1/announcements"
+body = '["https://example.org/read","https://example.org/new"]'

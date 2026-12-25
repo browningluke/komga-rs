@@ -1,0 +1,70 @@
+[[step]]
+do = "PATCH /api/v1/books/{book.harbor3}/read-progress"
+user = "user"
+bodies = ['{"page":1}', '{"page":3}', '{"page":4}', '{"page":2,"completed":true}', '{"completed":true}', '{"page":1,"completed":false}']
+
+[[step]]
+do = "GET /api/v1/books/{book.harbor3}<<|/progression>>"
+user = "user"
+
+[[step]]
+do = "PATCH /api/v1/books/<<{book.epub1}|{book.epubdivina}|{book.pdf}|{book.oneshot}>>/read-progress"
+user = "user"
+bodies = ['{"page":2}', '{"completed":true}']
+status = [204, 400]
+
+[[step]]
+do = "GET /api/v1/books/<<{book.epub1}|{book.epubdivina}|{book.pdf}>>/progression"
+user = "user"
+
+[[step]]
+do = "DELETE /api/v1/books/<<{book.harbor3}|{book.harbor5}>>/read-progress"
+user = "user"
+
+[[step]]
+do = "PATCH /api/v1/books/{book.truncated}/read-progress"
+user = "user"
+body = '{"page":1}'
+status = 400
+
+[[step]]
+do = "<<POST|DELETE>> /api/v1/series/<<{series.pebble}|{series.broken}>>/read-progress"
+user = "user"
+
+[[step]]
+do = "PUT /api/v2/series/{series.harbor}/read-progress/tachiyomi"
+user = "library"
+bodies = ['{"lastBookNumberSortRead":3}', '{"lastBookNumberSortRead":1.5}', '{"lastBookNumberSortRead":0}', '{"lastBookNumberSortRead":100}']
+
+[[step]]
+do = "GET /api/v2/series/{series.harbor}/read-progress/tachiyomi"
+user = "library"
+
+[[step]]
+do = "PUT /api/v1/books/{book.epub1}/progression"
+user = "library"
+bodies = [
+  '{"device":{"id":"d1","name":"One"},"modified":"2024-01-01T00:00:00Z","locator":{"href":"OEBPS/text/chapter-1.xhtml","type":"application/xhtml+xml","locations":{"progression":0.25}}}',
+  '{"device":{"id":"d2","name":"Two"},"modified":"2024-01-02T00:00:00.123456+05:30","locator":{"href":"OEBPS/text/chapter%202.xhtml#p3","type":"text/html","title":"T","locations":{"fragments":["p3"],"progression":0.99},"text":{"before":"b","highlight":"h"}}}',
+  '{"device":{"id":"d2","name":"Two"},"modified":"2024-01-03T00:00:00.123456+05:30","locator":{"href":"OEBPS/text/chapter 2.xhtml","type":"text/html","title":"T","locations":{"fragments":["p3"],"progression":0.99},"text":{"before":"b","highlight":"h"}}}',
+]
+status = [204, 400]
+
+[[step]]
+do = "PUT /api/v1/books/{book.epub1}/progression"
+user = "library"
+body = '{"device":{"id":"d1","name":"One"},"modified":"2023-01-01T00:00:00Z","locator":{"href":"OEBPS/text/chapter-1.xhtml","type":"application/xhtml+xml","locations":{"progression":0.25}}}'
+status = 409
+
+[[step]]
+do = "PUT /opds/v2/books/{book.pebble1}/progression"
+user = "library"
+bodies = ['{"device":{"id":"d1","name":"One"},"modified":"2024-05-01T00:00:00Z","locator":{"href":"","type":"image/jpeg","locations":{"position":4}}}']
+
+[[step]]
+do = "GET /<<api/v1|opds/v2>>/books/{book.epub1}/progression"
+user = "library"
+
+[[step]]
+do = "GET /api/v1/books/ondeck"
+user = "library"

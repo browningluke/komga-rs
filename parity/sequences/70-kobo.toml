@@ -1,0 +1,78 @@
+# Kobo sync over several requests, and KOReader
+[[step]]
+do = "GET /kobo/{key.kobo}/v1/library/sync"
+user = "anon"
+save = { token = "header X-Kobo-SyncToken" }
+
+[[step]]
+do = "GET /kobo/{key.kobo}/v1/library/sync"
+user = "anon"
+headers = { "X-Kobo-SyncToken" = "{var.token}" }
+save = { token = "header X-Kobo-SyncToken" }
+
+[[step]]
+do = "PATCH /api/v1/books/{book.epub1}/metadata"
+body = '{"title":"Changed for Kobo"}'
+
+[[step]]
+do = "POST /api/v1/readlists"
+body = '{"name":"Kobo list","bookIds":["{book.epub1}","{book.epub2}","{book.harbor1}"]}'
+save = { list = "id" }
+
+[[step]]
+do = "PUT /kobo/{key.kobo}/v1/library/{book.epub2}/state"
+user = "anon"
+bodies = [
+  '{"ReadingStates":[{"CurrentBookmark":{"ContentSourceProgressPercent":50,"LastModified":"2024-06-01T00:00:00Z","Location":{"Source":"OEBPS/text/chapter-3.xhtml","Type":"KoboSpan","Value":"kobo.3.1"},"ProgressPercent":60},"EntitlementId":"{book.epub2}","LastModified":"2024-06-01T00:00:00Z","PriorityTimestamp":"2024-06-01T00:00:00Z","Statistics":{"LastModified":"2024-06-01T00:00:00Z"},"StatusInfo":{"LastModified":"2024-06-01T00:00:00Z","Status":"Reading","TimesStartedReading":1}}]}',
+  '{"ReadingStates":[{"CurrentBookmark":{"ContentSourceProgressPercent":0,"LastModified":"2024-06-02T00:00:00Z","Location":{"Source":"OEBPS/text/chapter-1.xhtml"}},"EntitlementId":"{book.epub2}","LastModified":"2024-06-02T00:00:00Z","Statistics":{"LastModified":"2024-06-02T00:00:00Z"},"StatusInfo":{"LastModified":"2024-06-02T00:00:00Z","Status":"Finished"}}]}',
+]
+
+[[step]]
+do = "PUT /kobo/{key.kobo}/v1/library/{book.epub2}/state"
+user = "anon"
+bodies = ['{"ReadingStates":[]}', '{}']
+status = 400
+
+[[step]]
+do = "GET /kobo/{key.kobo}/v1/library/{book.epub2}/state"
+user = "anon"
+
+[[step]]
+do = "GET /kobo/{key.kobo}/v1/library/sync"
+user = "anon"
+headers = { "X-Kobo-SyncToken" = "{var.token}" }
+save = { token = "header X-Kobo-SyncToken" }
+
+[[step]]
+do = "DELETE /api/v1/readlists/{var.list}"
+
+[[step]]
+do = "GET /kobo/{key.kobo}/v1/library/sync"
+user = "anon"
+headers = { "X-Kobo-SyncToken" = "{var.token}" }
+
+[[step]]
+do = "DELETE /api/v1/syncpoints/me?key_id={apikey.kobo}"
+user = "kobo"
+
+[[step]]
+do = "DELETE /api/v1/syncpoints/me"
+user = "kobo"
+
+[[step]]
+do = "PUT /koreader/syncs/progress"
+user = "koreader:koreader"
+bodies = [
+  '{"document":"{hash.harbor1}","percentage":0.5,"progress":"2","device":"kr","device_id":"KR1"}', '{"document":"{hash.pdf}","percentage":1.0,"progress":"5","device":"kr","device_id":"KR1"}',
+  '{"document":"{hash.epub1}","percentage":0.4,"progress":"/body/DocFragment[2]/body/div/p[1]/text().0","device":"kr","device_id":"KR1"}', '{"document":"{hash.epub1}","percentage":0.7,"progress":"#_doc_fragment_3_ c37","device":"kr","device_id":"KR1"}',
+]
+
+[[step]]
+do = "GET /koreader/syncs/progress/<<{hash.harbor1}|{hash.pdf}|{hash.epub1}>>"
+user = "koreader:koreader"
+
+[[step]]
+do = "PUT /koreader/syncs/progress"
+user = "koreader:koreader"
+body = '{"document":"nope","percentage":0.5,"progress":"2","device":"kr","device_id":"KR1"}'
+status = 404

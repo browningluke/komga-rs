@@ -1,0 +1,74 @@
+[[step]]
+do = "POST /api/v2/users"
+bodies = [
+  '{"email":"New@Example.org","password":"first","roles":["ADMIN","PAGE_STREAMING","USER","NOPE"],"ageRestriction":{"age":12,"restriction":"ALLOW_ONLY"},"labelsAllow":["A "," a"],"labelsExclude":["b"],"sharedLibraries":{"all":false,"libraryIds":["{lib.comics}","nope"]}}',
+]
+status = 201
+save = { user = "id" }
+
+[[step]]
+do = "PATCH /api/v2/users/{var.user}"
+bodies = [
+  '{"roles":["FILE_DOWNLOAD"]}', '{"ageRestriction":{"age":3,"restriction":"EXCLUDE"},"labelsAllow":["x"],"labelsExclude":null}', '{"ageRestriction":{"age":3,"restriction":"NONE"}}', '{"ageRestriction":null,"labelsAllow":[]}',
+  '{"sharedLibraries":{"all":true,"libraryIds":["{lib.comics}"]}}', '{"sharedLibraries":null}', '{"roles":null}',
+]
+status = [204, 500]
+
+[[step]]
+do = "GET /api/v2/users"
+
+[[step]]
+do = "PATCH /api/v2/users/{var.user}/password"
+body = '{"password":"second"}'
+
+[[step]]
+do = "PATCH /api/v2/users/me/password"
+user = "exclude"
+body = '{"password":"exclude password"}'
+
+[[step]]
+do = "POST /api/v2/users/me/api-keys"
+user = "user"
+bodies = ['{"comment":"phone"}']
+ignore = ["value \\$.key"]
+save = { key = "id", secret = "key" }
+
+[[step]]
+do = "GET /api/v2/users/me"
+user = "anon"
+headers = { "X-API-Key" = "{var.secret}" }
+
+[[step]]
+do = "POST /api/v2/users/me/api-keys"
+user = "user"
+bodies = ['{"comment":"phone"}', '{"comment":""}']
+status = 400
+
+[[step]]
+do = "GET /api/v2/users/me/api-keys"
+user = "user"
+
+[[step]]
+do = "DELETE /api/v2/users/me/api-keys/{var.key}"
+users = ["admin"]
+status = 404
+
+[[step]]
+do = "DELETE /api/v2/users/me/api-keys/{var.key}"
+user = "user"
+
+[[step]]
+do = "DELETE /api/v2/users/<<{var.user}|{user.labels}>>"
+
+[[step]]
+do = "GET /api/v2/users/authentication-activity?size=5"
+
+[[step]]
+do = "<<GET|POST>> /api/logout"
+users = ["basic:user", "anon"]
+status = [204, 401]
+
+[[step]]
+do = "GET /api/v2/users/me?remember-me=true"
+user = "basic:user"
+save = { remember = "header Set-Cookie" }

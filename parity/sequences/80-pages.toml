@@ -1,0 +1,55 @@
+# duplicate pages, transient books, imports
+[[step]]
+do = "PUT /api/v1/page-hashes"
+bodies = ['{"hash":"{hash.credits}","action":"DELETE_MANUAL"}', '{"hash":"{hash.blank}","size":10,"action":"IGNORE"}', '{"hash":"{hash.blank}","action":"DELETE_AUTO"}']
+
+[[step]]
+do = "GET /api/v1/page-hashes/{hash.credits}?sort=url"
+save = { url = "content.0.url", match = "content.0.bookId", page = "content.0.pageNumber", file = "content.0.fileName", size = "content.0.fileSize" }
+
+[[step]]
+do = "POST /api/v1/page-hashes/{hash.credits}/delete-match"
+body = '{"bookId":"{var.match}","url":"{var.url}","pageNumber":{var.page},"fileName":"{var.file}","fileSize":{var.size},"mediaType":"image/jpeg"}'
+
+[[step]]
+do = "POST /api/v1/page-hashes/{hash.credits}/delete-all"
+
+[[step]]
+do = "POST /api/v1/page-hashes/nope/delete-all"
+
+[[step]]
+do = "GET /api/v1/page-hashes<<|/unknown>>"
+
+[[step]]
+do = "GET /api/v1/history"
+
+[[step]]
+do = "POST /api/v1/transient-books"
+body = '{"path":"/books/incoming"}'
+save = { transient = "0.id", transient2 = "2.id" }
+
+[[step]]
+do = "POST /api/v1/transient-books/<<{var.transient}|{var.transient2}>>/analyze"
+
+[[step]]
+do = "GET /api/v1/transient-books/{var.transient2}/pages/<<1|99>>"
+status = [200, 400]
+
+[[step]]
+do = "POST /api/v1/books/import"
+bodies = [
+  '{"copyMode":"COPY","books":[{"sourceFile":"/books/incoming/Harbor Lights 006.cbz","seriesId":"{series.harbor}"}]}',
+  '{"copyMode":"HARDLINK","books":[{"sourceFile":"/books/incoming/Unknown 1.cbz","seriesId":"{series.harbor}","destinationName":"Harbor Lights 007"}]}',
+  '{"copyMode":"MOVE","books":[{"sourceFile":"/books/incoming/Harbor Lights 003 v2.cbz","seriesId":"{series.harbor}","upgradeBookId":"{book.harbor3}"}]}',
+  '{"copyMode":"COPY","books":[{"sourceFile":"/books/incoming/nope.cbz","seriesId":"{series.harbor}"},{"sourceFile":"/books/comics/In root.cbz","seriesId":"{series.harbor}"},{"sourceFile":"/books/incoming/Bad.cbz","seriesId":"nope"}]}',
+]
+status = 202
+settle = 1.0
+
+[[step]]
+do = "GET /api/v1/series/{series.harbor}/books?unpaged=true"
+
+[[step]]
+do = "POST /api/v1/books/import"
+body = '{"books":[]}'
+status = 400

@@ -1,0 +1,45 @@
+[[step]]
+do = "POST /api/v1/<<books/{book.harbor3}|series/{series.harbor}|collections/{collection.unordered}|readlists/{readlist.unordered}>>/thumbnails"
+files = { file = "poster.jpg" }
+filetype = "image/jpeg"
+
+[[step]]
+do = "POST /api/v1/<<books/{book.harbor3}|series/{series.harbor}|collections/{collection.unordered}|readlists/{readlist.unordered}>>/thumbnails?selected=false"
+files = { file = "poster.webp" }
+filetype = "image/webp"
+
+[[step]]
+do = "POST /api/v1/<<books/{book.harbor3}|series/{series.harbor}|collections/{collection.unordered}|readlists/{readlist.unordered}>>/thumbnails"
+files = { file = "not-an-image.jpg" }
+filetype = "image/jpeg"
+status = 415
+
+[[step]]
+do = "POST /api/v1/<<books|series|collections|readlists>>/nope/thumbnails"
+files = { file = "poster.jpg" }
+filetype = "image/jpeg"
+status = 404
+
+[[step]]
+do = "GET /api/v1/<<books/{book.harbor3}|series/{series.harbor}|collections/{collection.unordered}|readlists/{readlist.unordered}>>/thumbnail<<|s>>"
+
+[[step]]
+do = "PUT /api/v1/<<books/{book.harbor1}/thumbnails/{poster.book_uploaded2}|series/{series.harbor}/thumbnails/{poster.series_sidecar}|collections/{collection.ordered}/thumbnails/{poster.collection}|readlists/{readlist.evening}/thumbnails/{poster.readlist}>>/selected"
+
+[[step]]
+do = "PUT /api/v1/<<books/{book.harbor1}|series/{series.harbor}|collections/{collection.ordered}|readlists/{readlist.evening}>>/thumbnails/nope/selected"
+status = 404
+
+[[step]]
+do = "DELETE /api/v1/<<books/{book.harbor1}/thumbnails/{poster.book_uploaded2}|series/{series.pebble}/thumbnails/{poster.series_uploaded}|collections/{collection.ordered}/thumbnails/{poster.collection}|readlists/{readlist.evening}/thumbnails/{poster.readlist}>>"
+
+[[step]]
+do = "DELETE /api/v1/<<books/{book.harbor2}/thumbnails/{poster.book_sidecar}|series/{series.harbor}/thumbnails/{poster.series_sidecar}>>"
+status = 400
+
+[[step]]
+do = "DELETE /api/v1/<<books/{book.harbor1}|series/{series.harbor}|collections/{collection.ordered}|readlists/{readlist.evening}>>/thumbnails/nope"
+status = 404
+
+[[step]]
+do = "GET /api/v1/<<books/{book.harbor1}|series/{series.pebble}|collections/{collection.ordered}|readlists/{readlist.evening}>>/thumbnail<<|s>>"

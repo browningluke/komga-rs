@@ -1,0 +1,52 @@
+[[step]]
+do = "PATCH /api/v1/books/{book.harbor1}/metadata"
+bodies = [
+  '{"title":"Edited","titleLock":true,"summary":"New\nsummary","number":"1b","numberSort":1.5,"releaseDate":"2001-02-03"}', '{"authors":[{"name":" Spaced  Name ","role":"Writer"},{"name":"B","role":"custom role"}],"authorsLock":true}',
+  '{"tags":["Upper","upper","été",""],"tagsLock":true,"isbn":"978-0-306-40615-7","isbnLock":true}', '{"links":[{"label":"L","url":"https://example.org/x?y=z#a"}],"linksLock":true}',
+  '{"notableEntities":[{"kind":"Location","name":"Pier"}],"notableEntitiesLock":true}', '{"summary":null,"releaseDate":null,"authors":null,"tags":null,"isbn":null,"links":null,"notableEntities":null}',
+  '{"summaryLock":true,"numberLock":true,"numberSortLock":true,"releaseDateLock":true}', '{}',
+]
+
+[[step]]
+do = "GET /api/v1/books/{book.harbor1}"
+
+[[step]]
+do = "PATCH /api/v1/books/metadata"
+body = '{"{book.harbor2}":{"title":"Batch 2","tags":["batch"]},"{book.harbor3}":{"numberSort":30},"nope":{"title":"x"}}'
+
+[[step]]
+do = "PATCH /api/v1/books/nope/metadata"
+body = '{"title":"x"}'
+status = 404
+
+[[step]]
+do = "PATCH /api/v1/series/{series.harbor}/metadata"
+bodies = [
+  '{"title":"Édited","titleSort":"Edited, The","status":"ENDED","summary":"S","publisher":"P","readingDirection":"WEBTOON","ageRating":21,"language":"PT-br"}', '{"genres":["B","a","A"],"tags":["x"],"sharingLabels":["kids"," Kids "],"totalBookCount":5}',
+  '{"links":[],"alternateTitles":[{"label":"x","title":"y"}]}', '{"readingDirection":null,"ageRating":null,"genres":null,"tags":null,"totalBookCount":null,"sharingLabels":null,"links":null,"alternateTitles":null,"language":"","publisher":""}',
+  '{"titleLock":true,"statusLock":false,"genresLock":true}',
+]
+
+[[step]]
+do = "GET /api/v1/series/{series.harbor}"
+
+[[step]]
+do = "PATCH /api/v1/series/nope/metadata"
+body = '{"title":"x"}'
+status = 404
+
+[[step]]
+do = "POST /api/v1/<<books/{book.pebble2}|books/{book.epub1}|series/{series.quiet}|series/{series.rated}|libraries/{lib.private}>>/<<metadata/refresh|analyze>>"
+
+[[step]]
+do = "POST /api/v1/<<books|series|libraries>>/nope/<<metadata/refresh|analyze>>"
+status = [202, 404]
+
+[[step]]
+do = "PUT /api/v1/books/thumbnails"
+
+[[step]]
+do = "PUT /api/v1/books/thumbnails?for_bigger_result_only=true"
+
+[[step]]
+do = "DELETE /api/v1/tasks"
