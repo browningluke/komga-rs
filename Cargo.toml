@@ -17,6 +17,7 @@ komga-service = { path = "crates/service" }
 
 anyhow = "1"
 async-trait = "0.1"
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
 axum = { version = "0.8", features = ["multipart", "macros"] }
 base64 = "0.22"
 bcrypt = "0.19"
@@ -44,7 +45,6 @@ libsqlite3-sys = "*"
 md-5 = "0.11"
 moka = { version = "0.12", features = ["future", "sync"] }
 moxcms = "0.8"
-openidconnect = "4"
 pdfium-render = { version = "0.9", default-features = false, features = ["pdfium_latest", "thread_safe"] }
 percent-encoding = "2"
 rand = "0.10"
@@ -59,7 +59,7 @@ sea-query-sqlx = { version = "0.9", features = ["sqlx-sqlite", "sqlx-postgres", 
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml_ng = "0.10"
-sha2 = "0.10"
+sha2 = "0.11"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls", "sqlite", "postgres", "chrono"] }
 tantivy = { version = "0.27", default-features = false, features = ["mmap"] }
 levenshtein_automata = "0.2"
@@ -77,6 +77,7 @@ turbojpeg = { version = "1", default-features = false, features = ["cmake", "req
 unicode-normalization = "0.1"
 unrar = "0.5"
 url = "2"
+uuid = { version = "1", features = ["v4"] }
 walkdir = "2"
 webp = { version = "0.3", default-features = false }
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
