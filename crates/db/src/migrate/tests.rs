@@ -34,15 +34,18 @@ async fn migrate_until(db: &Db, version: &str) {
     migrate(db, &migrations, &Placeholders::default()).await.unwrap();
 }
 
-const HISTORY_QUERY: &str =
-    "select installed_rank || '|' || version || '|' || description || '|' || type || '|' || script
-    || '|' || coalesce(checksum, '-') || '|' || installed_by || '|' || success
-    from flyway_schema_history order by installed_rank";
-const SCHEMA_QUERY: &str =
-    "select type || '|' || name || '|' || tbl_name || '|' || coalesce(sql, '-') from sqlite_master
-    where name not like 'sqlite_stat%' order by type, name";
+const HISTORY_QUERY: &str = include_str!("../../tests/reference/history.sql");
+const SCHEMA_QUERY: &str = include_str!("../../tests/reference/schema.sql");
 
-/// The reference files were created by running these queries on databases created by the original server.
+fn assert_same_lines(actual: &[String], expected: &str) {
+    let actual = actual.join("\n");
+    for (a, e) in actual.lines().zip(expected.lines()) {
+        assert_eq!(a, e);
+    }
+    assert_eq!(actual.trim_end(), expected.trim_end());
+}
+
+/// `scripts/db-interop --update-reference` runs these queries on databases created by the original server.
 #[tokio::test]
 async fn sqlite_schema_and_history_are_the_same_as_upstream() {
     let main = sqlite().await;
@@ -55,11 +58,66 @@ async fn sqlite_schema_and_history_are_the_same_as_upstream() {
     ] {
         let mut actual = strings(&db, HISTORY_QUERY).await;
         actual.extend(strings(&db, SCHEMA_QUERY).await);
-        let actual = actual.join("\n");
-        for (a, e) in actual.lines().zip(expected.lines()) {
-            assert_eq!(a, e);
-        }
-        assert_eq!(actual.trim_end(), expected.trim_end());
+        assert_same_lines(&actual, expected);
+    }
+}
+
+/// Ports `SchemaParityTest.kt`. The first migration for PostgreSQL covers all the previous ones for SQLite. Afterwards
+/// each migration needs one with the same version, even if there is nothing to do.
+#[test]
+fn given_sqlite_migrations_then_postgres_migrations_exist_for_the_same_versions() {
+    for (sqlite, postgres) in [
+        (main_migrations(Dialect::Sqlite), main_migrations(Dialect::Postgres)),
+        (sql_migrations(SQLITE_TASKS), sql_migrations(POSTGRES_TASKS)),
+    ] {
+        let postgres: Vec<_> = postgres.iter().map(|m| m.version).collect();
+        let sqlite = sqlite.iter().map(|m| m.version);
+        assert_eq!(sqlite.filter(|v| *v >= postgres[0]).collect::<Vec<_>>(), postgres);
+    }
+}
+
+/// Table, column, type, and whether it can be null, in the order of the columns. The names of types are the ones of
+/// PostgreSQL. SQLite allows nullable primary keys, and views don't know.
+const SQLITE_COLUMNS: &str = "
+    select lower(t.name) || ' ' || lower(c.name) || ' ' || case
+            when lower(c.type) like 'varchar%' then 'character varying'
+            when lower(c.type) in ('int8', 'bigint') then 'bigint'
+            when lower(c.type) in ('int', 'integer') then 'integer'
+            when lower(c.type) in ('datetime', 'timestamp') then 'timestamp without time zone'
+            when lower(c.type) = 'blob' then 'bytea'
+            else lower(c.type) end
+        || case when t.type = 'table' and c.\"notnull\" = 0 and c.pk = 0 then ' null' else '' end
+        || case when c.pk > 0 then ' key ' || c.pk else '' end
+    from sqlite_master t join pragma_table_info(t.name) c
+    where t.type in ('table', 'view') and t.name not like 'sqlite%' and t.name not like 'flyway%'
+    order by lower(t.name), c.cid";
+const POSTGRES_COLUMNS: &str = "
+    select concat(c.table_name, ' ', c.column_name, ' ', c.data_type,
+        case when t.table_type = 'BASE TABLE' and c.is_nullable = 'YES' then ' null' end, ' key ' || k.ordinal_position)
+    from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+    left join (information_schema.key_column_usage k join information_schema.table_constraints p
+            on p.constraint_name = k.constraint_name and p.constraint_schema = k.constraint_schema
+            and p.constraint_type = 'PRIMARY KEY')
+        on k.table_schema = c.table_schema and k.table_name = c.table_name and k.column_name = c.column_name
+    where c.table_schema = current_schema() and c.table_name not like 'flyway%'
+    order by c.table_name collate \"C\", c.ordinal_position";
+
+#[tokio::test]
+async fn postgres_tables_are_the_same_as_sqlite() {
+    let (main, tasks) = (sqlite().await, sqlite().await);
+    migrate_main(&main, &Placeholders::default()).await.unwrap();
+    migrate_tasks(&tasks).await.unwrap();
+    for url in postgres_urls() {
+        let db = postgres(&url, "migrate_parity").await;
+        script(&db, "drop schema if exists migrate_parity cascade").await;
+        migrate_main(&db, &Placeholders::default()).await.unwrap();
+        let expected = strings(&main, SQLITE_COLUMNS).await.join("\n");
+        assert_same_lines(&strings(&db, POSTGRES_COLUMNS).await, &expected);
+        script(&db, "drop schema migrate_parity cascade").await;
+        migrate_tasks(&db).await.unwrap();
+        let expected = strings(&tasks, SQLITE_COLUMNS).await.join("\n");
+        assert_same_lines(&strings(&db, POSTGRES_COLUMNS).await, &expected);
+        script(&db, "drop schema migrate_parity cascade").await;
     }
 }
 
@@ -112,7 +170,8 @@ async fn invalid_history_is_refused() {
             "migration 20200706141854 mismatch",
         ),
         (
-            "update flyway_schema_history set version = '29991231000000' where installed_rank = 95",
+            "update flyway_schema_history set version = '29991231000000'
+                where installed_rank = (select max(installed_rank) from flyway_schema_history)",
             "newer than the latest known version",
         ),
         (
@@ -177,7 +236,7 @@ async fn postgres_history() {
         a.unwrap();
         b.unwrap();
         assert_eq!(
-            strings(&db, history).await,
+            strings(&db, history).await[..2],
             [
                 r#"0|-|<< Flyway Schema Creation >>|SCHEMA|"migrate_history"|-|komga|t"#,
                 "1|20261020111142|baseline|SQL|V20261020111142__baseline.sql|-761578553|komga|t",

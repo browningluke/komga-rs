@@ -25,7 +25,7 @@ const V2: &str = "application/vnd.spring-boot.actuator.v2+json";
 const TYPES: &[&str] = &["application/vnd.spring-boot.actuator.v3+json", V2, "application/json"];
 const TEXT: &[&str] = &["text/plain;charset=UTF-8"];
 
-/// The version of Komga which this server is based on, as in `UPSTREAM.md`. The web interface links to this commit.
+/// The version of Komga which this server is based on, as in `upstream.env`. The web interface links to this commit.
 const UPSTREAM_COMMIT: (&str, &str) = ("83356fe", "2026-12-16T00:52:54Z");
 
 /// Only in the original server.
@@ -193,9 +193,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_commit_is_the_one_of_the_baseline() {
-        let upstream = include_str!("../../../../UPSTREAM.md");
-        let baseline = upstream.lines().find(|l| l.contains("| `gotson/komga` `master` |"));
-        assert!(baseline.unwrap().contains(&format!("`{}", UPSTREAM_COMMIT.0)));
+    fn versions_are_the_ones_of_upstream() {
+        let upstream = include_str!("../../../../upstream.env");
+        let (commit, time) = UPSTREAM_COMMIT;
+        assert!(upstream.contains(&format!("\nKOMGA_VERSION={}\n", env!("CARGO_PKG_VERSION"))));
+        assert!(upstream.contains(&format!("\nKOMGA_COMMIT={commit}")));
+        assert!(upstream.contains(&format!("\nKOMGA_COMMIT_TIME={time}\n")));
     }
 }
