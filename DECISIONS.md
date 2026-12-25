@@ -76,14 +76,14 @@ Komga stores the deletion dates of books and series, the unavailability date of 
 
 - To reverse: store them in UTC, with a migration for existing values.
 
-## Requests without a user are refused by default
+## 12. Requests without a user are refused by default
 
 The access rules are applied before the routes, like in Komga. A path which is not in the list of public ones needs a user, even if its handler forgets to ask for one.
 
 - Alternative: only check in each handler. A mistake would then make an endpoint public.
 - To reverse: remove the `authorize` layer in `crates/server/src/lib.rs`.
 
-## Unexpected errors don't show their cause
+## 13. Unexpected errors don't show their cause
 
 Komga sends the message of any exception to clients, which can have paths or SQL. Here it is only in the log.
 
