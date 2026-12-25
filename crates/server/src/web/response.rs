@@ -16,6 +16,12 @@ use tokio_util::io::ReaderStream;
 
 pub const CACHE_PRIVATE: HeaderValue = HeaderValue::from_static("max-age=0, must-revalidate, private");
 
+/// For the controllers which send the character set.
+pub const JSON_UTF8: [(header::HeaderName, HeaderValue); 1] = [(
+    header::CONTENT_TYPE,
+    HeaderValue::from_static("application/json;charset=utf-8"),
+)];
+
 /// Same as `ContentDisposition.builder(kind).filename(name, UTF_8)`. `kind` is `inline` or `attachment`.
 pub fn content_disposition(kind: &str, name: &str) -> HeaderValue {
     /// `attr-char` of RFC 5987

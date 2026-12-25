@@ -6,6 +6,7 @@ pub mod download;
 pub mod error;
 pub mod filters;
 pub mod json;
+pub mod kobo_proxy;
 pub mod multipart;
 pub mod negotiation;
 pub mod oauth2;

@@ -1,6 +1,7 @@
 //! What handlers share.
 use crate::api::rest::fonts::Fonts;
 use crate::api::sse::SseEvents;
+use crate::web::kobo_proxy::KoboProxy;
 use crate::web::oauth2::ClientRegistrations;
 use komga_core::config::{Config, LogLevel};
 use komga_db::Db;
@@ -45,6 +46,7 @@ pub struct Inner {
     pub shutdown: CancellationToken,
     /// For requests to other servers.
     pub http: reqwest::Client,
+    pub kobo_proxy: KoboProxy,
     pub web_interfaces: crate::mvc::WebInterfaces,
     /// Whether `CommonsRequestLoggingFilter` is on.
     pub log_requests: bool,
@@ -72,6 +74,7 @@ impl AppState {
             .connect_timeout(Duration::from_secs(30))
             .timeout(Duration::from_secs(60))
             .build()?;
+        let kobo_proxy = KoboProxy::new()?;
         // a mistake in there must not wait for the migrations
         let oauth2 = ClientRegistrations::new(&config.oauth2)?;
         let services = Services::open(config.clone()).await?;
@@ -111,6 +114,7 @@ impl AppState {
             password_encoder,
             oauth2,
             http,
+            kobo_proxy,
             config,
         })))
     }

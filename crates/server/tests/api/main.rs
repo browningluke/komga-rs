@@ -8,6 +8,7 @@ mod content_restriction_checker;
 mod file_system;
 mod fixtures;
 mod fonts;
+mod kobo;
 mod kosync;
 mod library;
 mod oauth2;
