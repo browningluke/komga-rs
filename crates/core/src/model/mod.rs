@@ -57,3 +57,4 @@ macro_rules! named_enum {
             }
         }
     };
+}
