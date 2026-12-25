@@ -13,6 +13,7 @@ users = ["exclude"]
 [[case]]
 request = "GET /api/v2/users/<<me/|>>authentication-activity"
 query = ["page=500", "sort=nope&page=500"]
+serial = true  # logins of other requests are counted
 
 [[case]]
 request = "GET /api/v2/users/<<{user.exclude}|{user.admin}|0000000000000>>/authentication-activity/latest"

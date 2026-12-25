@@ -27,7 +27,7 @@ NORMALIZED = {
     "header Date, Keep-Alive, Connection, Transfer-Encoding": "depend on the moment and on the connection, not on the application",
     "header Set-Cookie value": "session identifiers and remember-me tokens are random; the name and all attributes are compared",
     "header X-Auth-Token value": "session identifiers are random",
-    "header ETag value": "computed from the body, so only compared when the bodies are the same; the format is always compared",
+    "header ETag value": "computed from the body, so only compared when the bodies are the same (after a rollback, also not for 304, which has none); the format is always compared",
     "header Content-Length": "only compared when the bodies must have the same bytes",
     "recent dates": "dates between the start of the run and now are the same if both servers write them in the same format",
     "generated ids": "ids made during a run are random; each one must always match the same id of the other server",
@@ -225,7 +225,7 @@ class Comparator:
                 x, y = [sorted(cookie(v) for v in values) for values in (x, y)]
             elif name == "x-auth-token":
                 x, y = [[re.sub(r"\w", "x", v) for v in values] for values in (x, y)]
-            elif name == "etag" and not same:
+            elif name == "etag" and (not same or not left.body and self.ids.right_of):
                 x, y = [[re.sub(r"[0-9a-f]", "x", v) for v in values] for values in (x, y)]
             elif name == "content-length" and not same:
                 continue

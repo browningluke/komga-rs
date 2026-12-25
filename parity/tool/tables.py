@@ -48,6 +48,8 @@ SHAPES = {
     ("user_api_key", "api_key"): "hash of a random key",
     ("server_settings", "value", "REMEMBER_ME_KEY"): "random",
 }
+# Files written during the run, by a conversion or by removing pages, have the moment in their zip entries.
+NEW_FILE_HASHES = {"file_hash", "file_hash_koreader"}
 IGNORED_TABLES = {
     "spring_session": "sessions are not shared between servers",
     "spring_session_attributes": "sessions are not shared between servers",
@@ -119,9 +121,10 @@ def order(row):
 
 def compare_row(table, a, b, comparator):
     out = []
+    new_file = table == "book" and all(comparator.recent(row["file_last_modified"]) for row in (a, b))
     for column in a:
         x, y = a[column], b[column]
-        shape = (table, column) in SHAPES or (table, column, a.get("key")) in SHAPES
+        shape = (table, column) in SHAPES or (table, column, a.get("key")) in SHAPES or (new_file and column in NEW_FILE_HASHES)
         if shape and isinstance(x, str) and isinstance(y, str):
             x, y = [v[:7] + re.sub(r"[./\w]", "x", v[7:]) if v.startswith("$2") else re.sub(r"\w", "x", v) for v in (x, y)]
         out += comparator.values(x, y, column)

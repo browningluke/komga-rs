@@ -121,10 +121,15 @@ class Compare(unittest.TestCase):
             return [d.kind for _, diffs, _ in report.failures["g"] for d in diffs]
 
         def book(id, url, **more):
-            return {"id": id, "url": url, "deleted_date": None, "created_date": "2020-01-01 00:00:00", **more}
+            return {"id": id, "url": url, "deleted_date": None, "created_date": "2020-01-01 00:00:00", "file_last_modified": "2020-01-01 00:00:00", **more}
 
         self.assertEqual(rows([book(A, "x"), book(B, "y")], [book(D, "y"), book(C, "x")]), [])
         self.assertEqual(self.comparator.ids.right_of, {A: C, B: D})
+        # the hash of a file only counts when the file was not written during the run
+        recent = NOW.isoformat(" ")
+        self.assertEqual(rows([book(A, "x", file_hash="aa")], [book(C, "x", file_hash="bb")]), ["value"])
+        new = [book(i, "x", file_hash=h, file_last_modified=recent) for i, h in ((A, "aa"), (C, "bb"))]
+        self.assertEqual(rows(new[:1], new[1:]), [])
         media = [{"book_id": A, "status": "READY"}], [{"book_id": C, "status": "READY"}]
         self.assertEqual(rows(*media, "media"), [])
         self.assertEqual(rows(media[0], [{"book_id": C, "status": "ERROR"}], "media"), ["value"])

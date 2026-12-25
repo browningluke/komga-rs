@@ -21,6 +21,7 @@ USERS = {
     "labels": ("labels@example.org", "labels password", {"roles": ["FILE_DOWNLOAD"], "labelsAllow": ["family", "kids"], "labelsExclude": ["grim"]}),
     "norole": ("norole@example.org", "norole password", {"roles": []}),
     "kobo": ("kobo@example.org", "kobo password", {"roles": ["KOBO_SYNC", "FILE_DOWNLOAD"]}),
+    "doomed": ("doomed@example.org", "doomed password", {"roles": ["PAGE_STREAMING"]}),  # deleted by a sequence
     "koreader": ("koreader@example.org", "koreader password", {"roles": ["KOREADER_SYNC"]}),
 }  # fmt: skip
 

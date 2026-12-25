@@ -97,6 +97,8 @@ def main():
         progression(user, "book.epub1", "2024-03-01T10:20:30.5Z", "OEBPS/text/chapter-3.xhtml", progression=0.5)
     progression("user", "book.epubdivina", "2024-03-02T10:00:00+02:00", "OEBPS/text/chapter-3.xhtml", progression=0.0, position=3)
     progression("library", "book.harbor1", "2024-03-03T10:00:00Z", "", position=2)
+    call("doomed", "PATCH", "/api/v1/books/{book.harbor2}/read-progress", {"page": 1})
+    call("doomed", "PATCH", "/api/v1/client-settings/user", {"some.key": {"value": "x"}})
     call("koreader", "PATCH", "/api/v1/books/{book.harbor1}/read-progress", {"page": 3})
     call("koreader", "PATCH", "/api/v1/books/{book.pdf}/read-progress", {"page": 2})
 

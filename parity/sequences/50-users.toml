@@ -58,7 +58,7 @@ do = "DELETE /api/v2/users/me/api-keys/{var.key}"
 user = "user"
 
 [[step]]
-do = "DELETE /api/v2/users/<<{var.user}|{user.labels}>>"
+do = "DELETE /api/v2/users/<<{var.user}|{user.doomed}>>"
 
 [[step]]
 do = "GET /api/v2/users/authentication-activity?size=5"

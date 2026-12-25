@@ -8,7 +8,8 @@
 #    if it has none, then put the base path before it. Attributes starting with a dot or a scheme don't match.
 # 2. Remove the attribute th:inline="javascript", with the space before it.
 # 3. Replace /*[(${"'" + baseUrl + "'"})]*/ '/' with the base path followed by a slash, in single quotes.
-# The result is the same, byte for byte, as what Komga serves: `./dev parity webui` checks it.
+# `./dev parity webui` compares all files with the ones of Komga. The only difference is an id which webpack makes from the
+# absolute path of the sources, and what follows from it: hashes in the names of some files, and names of minified variables.
 
 # Versions are in the .nvmrc files. The result does not depend on the platform.
 FROM --platform=$BUILDPLATFORM node:22-trixie AS webui
@@ -18,7 +19,9 @@ RUN git config --global url.https://github.com/.insteadOf ssh://git@github.com/
 COPY komga-webui/package.json komga-webui/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY komga-webui/ ./
-RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
+# Type checking needs more than 4 GB and does not change the output: these are unmodified copies, checked upstream.
+RUN echo "const c = require('./vue.config.js'); module.exports = { ...c, chainWebpack: x => x.plugins.delete('fork-ts-checker') }" > vue.build.js
+RUN VUE_CLI_SERVICE_CONFIG_PATH=$PWD/vue.build.js npm run build
 
 FROM --platform=$BUILDPLATFORM node:24-trixie AS nextui
 WORKDIR /src
