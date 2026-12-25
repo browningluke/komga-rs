@@ -16,10 +16,13 @@ const TOKEN: &str = "x-kobo-synctoken";
 /// What was sent to the store: the method and the address, the headers, and the body.
 type Received = (String, HeaderMap, String);
 
+/// The status, the headers, and the body.
+type StoreAnswer = (u16, Vec<(&'static str, String)>, String);
+
 struct Store {
     url: String,
-    /// The status, the headers, and the body of the next answers.
-    answer: Mutex<(u16, Vec<(&'static str, String)>, String)>,
+    /// For all requests, until it is changed.
+    answer: Mutex<StoreAnswer>,
     requests: Mutex<Vec<Received>>,
 }
 

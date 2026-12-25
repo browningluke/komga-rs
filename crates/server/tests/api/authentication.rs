@@ -313,11 +313,9 @@ async fn devices_need_the_role_and_a_key() {
     }
     let kobo = async |key: &str, headers: &[(&str, &str)]| server.get(&format!("/kobo/{key}/x"), headers).await.status;
     let koreader = async |headers: &[(&str, &str)]| server.get("/koreader/x", headers).await.status;
-    // there is no controller: anything other than 403 was allowed
-    assert_eq!(
-        (kobo(&keys[0], &[]).await, koreader(&[("x-auth-user", &keys[0])]).await),
-        (404.try_into().unwrap(), 404.try_into().unwrap())
-    );
+    // unknown paths have an answer for Kobo, but not for KOReader
+    assert_eq!(kobo(&keys[0], &[]).await, 200);
+    assert_eq!(koreader(&[("x-auth-user", &keys[0])]).await, 404);
     assert_eq!(kobo(&keys[1], &[]).await, 403);
     assert_eq!(koreader(&[("x-auth-user", &keys[1])]).await, 403);
     let authorization = basic("device@example.org", PASSWORD);
