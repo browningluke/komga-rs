@@ -3,7 +3,7 @@ use chrono::{NaiveDate, NaiveDateTime};
 use indexmap::IndexSet;
 use serde::Serialize;
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SeriesDto {
     pub id: String,
@@ -37,7 +37,7 @@ impl SeriesDto {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SeriesMetadataDto {
     pub status: String,
@@ -74,7 +74,7 @@ pub struct SeriesMetadataDto {
     pub last_modified: NaiveDateTime,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BookMetadataAggregationDto {
     pub authors: Vec<AuthorDto>,

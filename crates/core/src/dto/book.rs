@@ -5,7 +5,7 @@ use indexmap::IndexSet;
 use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BookDto {
     pub id: String,
@@ -63,7 +63,7 @@ pub fn format_size(bytes: i64) -> String {
     format!("{number} {}", UNITS[unit])
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct MediaDto {
     pub status: String,
     pub media_type: String,
@@ -93,7 +93,7 @@ impl Serialize for MediaDto {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BookMetadataDto {
     pub title: String,
@@ -122,7 +122,7 @@ pub struct BookMetadataDto {
     pub last_modified: NaiveDateTime,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadProgressDto {
     pub page: i32,

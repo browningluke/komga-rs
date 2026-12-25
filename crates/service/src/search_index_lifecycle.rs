@@ -1,15 +1,14 @@
 //! Keeps the search index up to date. Ports `SearchIndexLifecycle.kt`.
 use crate::services::{Services, blocking};
-use chrono::Datelike;
 use indexmap::IndexMap;
-use komga_core::dto::{BookDto, SeriesDto};
+use komga_core::dto::SeriesDto;
 use komga_core::event::DomainEvent;
 use komga_core::page::Pageable;
 use komga_core::search::{SearchContext, SeriesSearch};
 use komga_core::task::LuceneEntity;
 use komga_core::{Error, Result};
 use komga_db::{Conn, dao};
-use komga_search::{Author, BookDocument, Document, INDEX_VERSION, NamedDocument, SeriesDocument};
+use komga_search::{Document, INDEX_VERSION};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -170,88 +169,36 @@ async fn get_documents(c: &mut Conn, entity: LuceneEntity, ids: Vec<String>) -> 
             let page = dao::book_dto::find_all(c, None, &SearchContext::anonymous(), &all, Some(ids)).await?;
             let oneshots = page.content.iter().filter(|b| b.oneshot);
             let series_ids: Vec<String> = oneshots.map(|b| b.series_id.clone()).collect();
-            let series: HashMap<String, SeriesDocument> = get_series(c, series_ids)
+            let series: HashMap<String, SeriesDto> = get_series(c, series_ids)
                 .await?
                 .into_iter()
                 .map(|s| (s.id.clone(), s))
                 .collect();
-            let to_document = |b: BookDto| {
-                let series = series.get(&b.series_id);
-                to_book_document(b).into_document(series)
-            };
-            page.content.into_iter().map(to_document).collect()
+            let books = page.content.iter();
+            books
+                .map(|b| Document::from_book(b, series.get(&b.series_id)))
+                .collect()
         }
         LuceneEntity::Series => {
             let series = get_series(c, ids).await?;
-            series.into_iter().map(SeriesDocument::into_document).collect()
+            series.iter().map(Document::from_series).collect()
         }
         LuceneEntity::Collection => {
             let page = dao::series_collection::find_all(c, &context, &all, None, Some(ids)).await?;
-            let to_document = |c: komga_core::model::SeriesCollection| NamedDocument { id: c.id, name: c.name };
-            let documents = page.content.into_iter().map(to_document);
-            documents.map(NamedDocument::into_collection).collect()
+            page.content.iter().map(Document::from_collection).collect()
         }
         LuceneEntity::ReadList => {
             let page = dao::read_list::find_all(c, &context, &all, None, Some(ids)).await?;
-            let to_document = |r: komga_core::model::ReadList| NamedDocument { id: r.id, name: r.name };
-            let documents = page.content.into_iter().map(to_document);
-            documents.map(NamedDocument::into_read_list).collect()
+            page.content.iter().map(Document::from_read_list).collect()
         }
     })
 }
 
-async fn get_series(c: &mut Conn, ids: Vec<String>) -> Result<Vec<SeriesDocument>> {
+async fn get_series(c: &mut Conn, ids: Vec<String>) -> Result<Vec<SeriesDto>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
     let (search, context, all) = (SeriesSearch::default(), SearchContext::anonymous(), Pageable::unpaged());
     let page = dao::series_dto::find_all(c, &search, &context, &all, Some(ids)).await?;
-    Ok(page.content.into_iter().map(to_series_document).collect())
-}
-
-fn to_authors(authors: Vec<komga_core::model::Author>) -> Vec<Author> {
-    let to_author = |a: komga_core::model::Author| Author {
-        name: a.name,
-        role: a.role,
-    };
-    authors.into_iter().map(to_author).collect()
-}
-
-fn to_book_document(b: BookDto) -> BookDocument {
-    BookDocument {
-        id: b.id,
-        title: b.metadata.title,
-        isbn: b.metadata.isbn,
-        tags: b.metadata.tags.into_iter().collect(),
-        authors: to_authors(b.metadata.authors),
-        release_year: b.metadata.release_date.map(|d| d.year()),
-        media_status: b.media.status,
-        deleted: b.deleted,
-        oneshot: b.oneshot,
-    }
-}
-
-fn to_series_document(s: SeriesDto) -> SeriesDocument {
-    let m = s.metadata;
-    SeriesDocument {
-        id: s.id,
-        title: m.title,
-        title_sort: m.title_sort,
-        alternate_titles: m.alternate_titles.into_iter().map(|t| t.title).collect(),
-        publisher: m.publisher,
-        status: m.status,
-        reading_direction: m.reading_direction,
-        age_rating: m.age_rating,
-        language: m.language,
-        tags: m.tags.into_iter().collect(),
-        books_tags: s.books_metadata.tags.into_iter().collect(),
-        genres: m.genres.into_iter().collect(),
-        sharing_labels: m.sharing_labels.into_iter().collect(),
-        total_book_count: m.total_book_count,
-        books_count: s.books_count,
-        authors: to_authors(s.books_metadata.authors),
-        release_year: s.books_metadata.release_date.map(|d| d.year()),
-        deleted: s.deleted,
-        oneshot: s.oneshot,
-    }
+    Ok(page.content)
 }

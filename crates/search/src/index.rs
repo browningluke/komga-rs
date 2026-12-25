@@ -422,7 +422,12 @@ fn count_clauses(query: &Query) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::entity::{Author, BookDocument, NamedDocument, SeriesDocument};
+    use chrono::NaiveDate;
+    use komga_core::dto::{
+        AlternateTitleDto, AuthorDto, BookDto, BookMetadataAggregationDto, BookMetadataDto, MediaDto, SeriesDto,
+        SeriesMetadataDto,
+    };
+    use komga_core::model::{ReadList, SeriesCollection};
     use tempfile::TempDir;
 
     fn options(directory: &Path) -> Options {
@@ -442,29 +447,30 @@ mod tests {
         (dir, index)
     }
 
-    fn named(id: &str, name: &str) -> NamedDocument {
-        NamedDocument {
-            id: id.into(),
-            name: name.into(),
-        }
+    fn collection(id: &str, name: &str) -> Document {
+        document(LuceneEntity::Collection, id, name)
     }
 
     fn document(entity: LuceneEntity, id: &str, name: &str) -> Document {
+        let mut book = BookDto::default();
+        let mut series = SeriesDto::default();
         match entity {
-            LuceneEntity::Book => BookDocument {
-                id: id.into(),
-                title: name.into(),
-                ..Default::default()
+            LuceneEntity::Book => {
+                (book.id, book.metadata.title) = (id.into(), name.into());
+                Document::from_book(&book, None)
             }
-            .into_document(None),
-            LuceneEntity::Series => SeriesDocument {
-                id: id.into(),
-                title: name.into(),
-                ..Default::default()
+            LuceneEntity::Series => {
+                (series.id, series.metadata.title) = (id.into(), name.into());
+                Document::from_series(&series)
             }
-            .into_document(),
-            LuceneEntity::Collection => named(id, name).into_collection(),
-            LuceneEntity::ReadList => named(id, name).into_read_list(),
+            LuceneEntity::Collection => Document::from_collection(&SeriesCollection {
+                id: id.into(),
+                ..SeriesCollection::new(name)
+            }),
+            LuceneEntity::ReadList => Document::from_read_list(&ReadList {
+                id: id.into(),
+                ..ReadList::new(name)
+            }),
         }
     }
 
@@ -562,43 +568,58 @@ mod tests {
     #[test]
     fn book_and_series_fields() {
         let (_dir, index) = open();
-        let series = SeriesDocument {
+        let series = SeriesDto {
             id: "s".into(),
-            title: "Title".into(),
-            title_sort: "Sorted".into(),
-            alternate_titles: vec!["Other".into()],
-            publisher: "Press".into(),
-            status: "ENDED".into(),
-            reading_direction: "LEFT_TO_RIGHT".into(),
-            age_rating: Some(16),
-            language: "en-us".into(),
-            tags: vec!["first".into()],
-            books_tags: vec!["second".into()],
-            genres: vec!["drama".into()],
-            sharing_labels: vec!["kids".into()],
-            total_book_count: Some(2),
             books_count: 2,
-            authors: vec![],
-            release_year: Some(1999),
-            deleted: false,
+            metadata: SeriesMetadataDto {
+                title: "Title".into(),
+                title_sort: "Sorted".into(),
+                alternate_titles: vec![AlternateTitleDto {
+                    label: "label".into(),
+                    title: "Other".into(),
+                }],
+                publisher: "Press".into(),
+                status: "ENDED".into(),
+                reading_direction: "LEFT_TO_RIGHT".into(),
+                age_rating: Some(16),
+                language: "en-us".into(),
+                tags: ["first".into()].into(),
+                genres: ["drama".into()].into(),
+                sharing_labels: ["kids".into()].into(),
+                total_book_count: Some(2),
+                ..Default::default()
+            },
+            books_metadata: BookMetadataAggregationDto {
+                tags: ["second".into()].into(),
+                release_date: NaiveDate::from_ymd_opt(1999, 1, 1),
+                ..Default::default()
+            },
             oneshot: true,
+            ..Default::default()
         };
-        let book = BookDocument {
+        let book = BookDto {
             id: "b".into(),
-            title: "Volume".into(),
-            isbn: "9781234567890".into(),
-            tags: vec!["third".into()],
-            authors: vec![Author {
-                name: "Some One".into(),
-                role: "story.editor".into(),
-            }],
-            release_year: Some(2001),
-            media_status: "READY".into(),
+            media: MediaDto {
+                status: "READY".into(),
+                ..Default::default()
+            },
+            metadata: BookMetadataDto {
+                title: "Volume".into(),
+                isbn: "9781234567890".into(),
+                tags: ["third".into()].into(),
+                authors: vec![AuthorDto::new("Some One", "story.editor")],
+                release_date: NaiveDate::from_ymd_opt(2001, 12, 31),
+                ..Default::default()
+            },
             deleted: true,
             oneshot: true,
+            ..Default::default()
         };
         index
-            .add_documents([book.into_document(Some(&series)), series.into_document()])
+            .add_documents([
+                Document::from_book(&book, Some(&series)),
+                Document::from_series(&series),
+            ])
             .unwrap();
         index.commit().unwrap();
         let common = [
@@ -665,7 +686,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let index = SearchIndex::open(options(dir.path())).unwrap();
         assert_eq!(index.entities_to_rebuild(), LuceneEntity::ALL);
-        index.add_document(named("1", "name").into_collection()).unwrap();
+        index.add_document(collection("1", "name")).unwrap();
         index.set_version(INDEX_VERSION - 1).unwrap();
         index.close().unwrap();
         drop(index);
@@ -698,7 +719,7 @@ mod tests {
             ..options(dir.path())
         })
         .unwrap();
-        index.add_document(named("1", "name").into_collection()).unwrap();
+        index.add_document(collection("1", "name")).unwrap();
         let search = || {
             index
                 .search_entities_ids(Some("name"), LuceneEntity::Collection)
@@ -715,7 +736,7 @@ mod tests {
         assert!(wait(&|| index.0.lock().writer.is_none()));
         assert!(!index.0.lock().scheduled);
         // and starts again
-        index.add_document(named("2", "name").into_collection()).unwrap();
+        index.add_document(collection("2", "name")).unwrap();
         assert!(wait(&|| search() == ["1", "2"]));
     }
 
@@ -740,7 +761,7 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("lucene-rs");
             let index = SearchIndex::open(options(&path)).unwrap();
-            index.add_document(named("1", "name").into_collection()).unwrap();
+            index.add_document(collection("1", "name")).unwrap();
             index.set_version(INDEX_VERSION).unwrap();
             index.close().unwrap();
             drop(index);
@@ -748,7 +769,7 @@ mod tests {
 
             let index = SearchIndex::open(options(&path)).unwrap();
             assert_eq!(index.version(), None);
-            index.add_document(named("2", "name").into_collection()).unwrap();
+            index.add_document(collection("2", "name")).unwrap();
             index.commit().unwrap();
             assert_eq!(
                 index

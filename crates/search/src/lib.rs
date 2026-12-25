@@ -9,5 +9,5 @@ mod query_parser;
 mod regexp;
 mod scorer;
 
-pub use entity::{Author, BookDocument, Document, LuceneEntity, NamedDocument, SeriesDocument};
+pub use entity::{Document, LuceneEntity};
 pub use index::{Error, INDEX_VERSION, Options, SearchIndex, index_directory};
