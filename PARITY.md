@@ -71,6 +71,7 @@
 - Downloads of books with OPDS v2 have a `Content-Length`.
 - Images converted to PNG have 24 or 32 bits per pixel, and keep the transparency of WebP. Komga keeps palettes, and shows what is behind transparent areas. Gray images stay gray in JPEG.
 - Updates of the metadata of several books are refused with a short message when one is not valid, and nothing is changed if one of them fails.
+- Conditions on `numberSort` without a value are refused with status 400. Komga returns an error 500, or ignores them.
 
 - Files are written, checked, and renamed before anything is deleted. When an import, a conversion, or a removal of pages fails, the books are the same as before.
 - Archives with a damaged page, several files of the same name, or files which are missing from the analysis are not converted, and their pages are not removed. Komga writes the damaged page with a valid checksum, or loses a file.
