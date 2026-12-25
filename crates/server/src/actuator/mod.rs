@@ -96,7 +96,11 @@ pub fn router(management: &Management) -> Router<AppState> {
 
 fn json_response(headers: &HeaderMap, body: &Value) -> Response {
     let content_type = negotiate(headers, TYPES).unwrap_or(TYPES[0]);
-    ([(header::CONTENT_TYPE, content_type)], body_without_length(body.to_string())).into_response()
+    (
+        [(header::CONTENT_TYPE, content_type)],
+        body_without_length(body.to_string()),
+    )
+        .into_response()
 }
 
 /// An endpoint which has nothing to return.
