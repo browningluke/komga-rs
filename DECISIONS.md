@@ -21,14 +21,14 @@ Komga has a class and a table for each of book, series, collection, and read lis
 
 - To reverse: split the type if they diverge upstream.
 
-## Search scores are computed here instead of by Tantivy
+## 4. Search scores are computed here instead of by Tantivy
 
 Tantivy stores the search index, but the query syntax and the scores are implemented in `crates/search`. The results, their order, and the scores are then the same as with Lucene, which is visible to users and clients.
 
 - Alternative: the query parser and scores of Tantivy. That is less code, but the order of results changes, and several kinds of queries don't work, like ranges on text or roles of authors as fields.
 - To reverse: replace `scorer.rs` and `query_parser.rs` by queries of Tantivy.
 
-## Key stores are refused
+## 5. Key stores are refused
 
 With a Java key store in `server.ssl`, the server stops with a message instead of starting without encryption. PEM files work.
 
