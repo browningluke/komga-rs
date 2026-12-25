@@ -42,3 +42,30 @@ If the database was migrated by a newer version of Komga, the server doesn't sta
 - Reason: writing in an unknown schema can corrupt data, and nobody would notice.
 - Alternative: log a warning, like the original.
 - To reverse: skip unknown versions which are higher than the latest one, in `pending` of `crates/db/src/migrate.rs`.
+
+## Own bindings for JPEG XL
+
+The `jpegxl-rs` crate is licensed under the GPL, but only permissive licenses are used here. The few functions needed from libjxl are declared in `crates/media/src/image/jxl.rs`.
+
+- Alternative: a decoder written in Rust with a permissive license.
+- To reverse: replace that module.
+
+## The media type database of Tika is embedded
+
+Komga stores the media types detected by Apache Tika, and shows them in the API. The database of Tika (330 KB, Apache License 2.0) is included unmodified, and a small interpreter gives the same results.
+
+- Alternative: a short list of known types, which would give other names for unusual files.
+- To reverse: replace `crates/media/src/mediacontainer/mime_types.rs`.
+
+## JPEG with libjpeg-turbo
+
+Komga hashes pages after decoding and encoding JPEG images again. libjpeg-turbo gives the same bytes as Java, so hashes of duplicate pages stay valid in both directions. The `turbojpeg` crate builds it from source.
+
+- Alternative: a codec written in Rust. All JPEG hashes would change.
+- To reverse: replace `crates/media/src/image/jpeg.rs`, and delete the known page hashes.
+
+## RAR with the UnRAR library
+
+The `unrar` crate contains the source code of UnRAR. Its license allows any use, except making a RAR compressor, so it is not an open source license in the usual sense.
+
+- To reverse: replace `crates/media/src/mediacontainer/rar_extractor.rs`.

@@ -36,6 +36,7 @@ Never edit these here. Adaptations belong in the build or the server.
 | `crates/db/migrations` | `komga/src/flyway/resources` |
 | `crates/server/assets/openapi.json` | `komga/docs/openapi.json` |
 | `tests/fixtures` | `komga/src/test/resources` |
+| `crates/media/assets/tika-mimetypes.xml` | `org/apache/tika/mime/tika-mimetypes.xml` from the sources of `tika-core` 3.3.2, Apache License 2.0. Use the version in `komga/build.gradle.kts`. Not checked by `./dev upstream-check` |
 
 ## Sync log
 
@@ -193,12 +194,12 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywaySessionsMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywayTasksMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/SqliteUdfDataSource.kt` | `crates/db/src/udf.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/hash/Hasher.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/hash/Hasher.kt` | `crates/media/src/hash.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/httpexchange/HttpExchangeConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/image/ImageAnalyzer.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/image/ImageConverter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/image/ImageType.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/image/MosaicGenerator.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/image/ImageAnalyzer.kt` | `crates/media/src/image/analyzer.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/image/ImageConverter.kt` | `crates/media/src/image/converter.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/image/ImageType.kt` | `crates/media/src/image/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/image/MosaicGenerator.kt` | `crates/media/src/image/mosaic.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/BookSearchHelper.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/ContentRestrictionsSearchHelper.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/KomgaJooqConfiguration.kt` | n/a: `Db` has the connection pools |
@@ -244,24 +245,24 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboHeaders.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboProxy.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KomgaSyncTokenGenerator.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderHasher.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderHasher.kt` | `crates/media/src/koreader.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderProgressConverter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderUtils.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/ContentDetector.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/DivinaExtractor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/RarExtractor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/ZipExtractor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Epub.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Epub2Nav.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Epub3Nav.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/EpubExtractor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/ManifestItem.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Nav.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Ncx.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Opf.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/ResourceContent.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/pdf/PdfExtractor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/TikaConfiguration.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/ContentDetector.kt` | `crates/media/src/mediacontainer/content_detector.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/DivinaExtractor.kt` | `crates/media/src/mediacontainer/divina.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/RarExtractor.kt` | `crates/media/src/mediacontainer/rar_extractor.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/divina/ZipExtractor.kt` | `crates/media/src/mediacontainer/zip_extractor.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Epub.kt` | `crates/media/src/mediacontainer/epub/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Epub2Nav.kt` | `crates/media/src/mediacontainer/epub/nav.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Epub3Nav.kt` | `crates/media/src/mediacontainer/epub/nav.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/EpubExtractor.kt` | `crates/media/src/mediacontainer/epub/extractor.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/ManifestItem.kt` | `crates/media/src/mediacontainer/epub/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Nav.kt` | `crates/media/src/mediacontainer/epub/nav.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Ncx.kt` | `crates/media/src/mediacontainer/epub/nav.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/Opf.kt` | `crates/media/src/mediacontainer/epub/mod.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/epub/ResourceContent.kt` | `crates/media/src/mediacontainer/epub/nav.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/pdf/PdfExtractor.kt` | `crates/media/src/mediacontainer/pdf_extractor.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/mediacontainer/TikaConfiguration.kt` | `crates/media/src/mediacontainer/mime_types.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/metadata/barcode/IsbnBarcodeProvider.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/metadata/barcode/IsbnConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/metadata/BookMetadataProvider.kt` | TODO |
@@ -326,7 +327,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/transaction/TransactionConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/unicode/Collators.kt` | `crates/db/src/udf.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/util/TempDirectoryChecker.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/util/ZipFileUtils.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/util/ZipFileUtils.kt` | `crates/media/src/zip_file.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/validation/BCP47.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/validation/Blank.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/validation/NullOrBlankOrBCP47.kt` | TODO |

@@ -17,6 +17,15 @@
 - `komga.postgresql.url` only supports a single host. Parameters which are specific to the Java driver are ignored.
 - These ways to configure Spring Boot are not supported: `spring.config.location`, `spring.config.import`, `spring.config.name`, `${random.*}` placeholders, Java system properties, and profiles which are activated in a file.
 - Pool sizes and other sizes of 0 for SQLite databases are refused at startup.
+- Page hashes of JPEG images are the same, except for CMYK images with a colour profile, and images with a colour profile that Java does not recognize as sRGB. Duplicates marked by the other server are not found for these pages.
+- Converted images and thumbnails can differ slightly in colour: JPEG XL, images with a colour profile, CMYK TIFF, and gray images with transparency. Thumbnails use another filter of similar quality.
+- 16 bit images are converted with 8 bits per channel. Komga returns an empty file when they are converted to JPEG.
+- HEIC images can be decoded. Komga's Docker image only reads their size.
+- PCX and WBMP images are not decoded.
+- Images above 200 million pixels, and PDF pages which would be rendered above that, are errors.
+- PDF files which are cut before their trailer can't be opened. PDFBox can recover some of them.
+- ZIP archives with a file compressed with XZ can be read, without that file. Their analysis fails in Komga.
+- RAR 5 volumes: when the next volumes are in the same folder, their files can be listed in the first one.
 
 ## Verification
 
