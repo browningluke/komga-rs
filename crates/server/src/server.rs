@@ -1,8 +1,13 @@
 //! Listens for connections until the process is asked to stop.
 use crate::state::{AppState, RemoteAddress};
 use anyhow::Context;
-use axum::extract::connect_info::Connected;
-use axum::serve::{IncomingStream, Listener};
+use axum::extract::ConnectInfo;
+use axum::serve::Listener;
+use axum::{Extension, Router};
+use hyper::server::conn::http1;
+use hyper_util::rt::{TokioIo, TokioTimer};
+use hyper_util::server::graceful::GracefulShutdown;
+use hyper_util::service::TowerToHyperService;
 use komga_core::config::Ssl;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -17,10 +22,15 @@ use tokio_rustls::rustls::crypto::aws_lc_rs;
 use tokio_rustls::rustls::pki_types::pem::PemObject;
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use tokio_rustls::server::TlsStream;
+use tokio_util::sync::CancellationToken;
 
 /// `spring.lifecycle.timeout-per-shutdown-phase`
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(30);
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+/// For the headers of a request, and for the time between two requests of a connection. The value of Tomcat.
+const HEADER_TIMEOUT: Duration = Duration::from_secs(60);
+/// The first line of a request and its headers. Tomcat allows 8 KB.
+const MAX_HEADER_SIZE: usize = 16 << 10;
 
 pub async fn run(state: AppState) -> anyhow::Result<()> {
     let shutdown = state.shutdown.clone();
@@ -46,16 +56,13 @@ pub async fn run(state: AppState) -> anyhow::Result<()> {
     let context_path = config.context_path.as_deref().unwrap_or("/");
     tracing::info!("Komga started on {address} ({scheme}) with context path '{context_path}'");
 
-    let service = crate::app(state.clone()).into_make_service_with_connect_info::<RemoteAddress>();
-    let stop = shutdown.clone().cancelled_owned();
+    let app = crate::app(state.clone());
     let serve = async {
         match tls {
-            Some(tls) => {
-                let listener = TlsListener::start(listener, tls)?;
-                axum::serve(listener, service).with_graceful_shutdown(stop).await
-            }
-            None => axum::serve(listener, service).with_graceful_shutdown(stop).await,
+            Some(tls) => serve(TlsListener::start(listener, tls)?, app, shutdown.clone()).await,
+            None => serve(listener, app, shutdown.clone()).await,
         }
+        io::Result::Ok(())
     };
     tokio::select! {
         result = serve => result?,
@@ -64,6 +71,34 @@ pub async fn run(state: AppState) -> anyhow::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Answers requests until `shutdown`, and then finishes those which were started.
+///
+/// `axum::serve` has no time limit for the headers: anyone could keep connections open for free. Nothing limits the time
+/// of bodies and responses, which can be long uploads, downloads, and events.
+async fn serve<L: Listener<Addr = SocketAddr>>(mut listener: L, app: Router, shutdown: CancellationToken) {
+    let mut http = http1::Builder::new();
+    http.timer(TokioTimer::new())
+        .header_read_timeout(HEADER_TIMEOUT)
+        .max_buf_size(MAX_HEADER_SIZE);
+    let connections = GracefulShutdown::new();
+    loop {
+        let (stream, remote) = tokio::select! {
+            connection = listener.accept() => connection,
+            _ = shutdown.cancelled() => break,
+        };
+        let app = app.clone().layer(Extension(ConnectInfo(RemoteAddress(remote))));
+        let connection = http.serve_connection(TokioIo::new(stream), TowerToHyperService::new(app));
+        let connection = connections.watch(connection);
+        tokio::spawn(async move {
+            if let Err(e) = connection.await {
+                tracing::debug!("Connection of {remote} ended: {e}");
+            }
+        });
+    }
+    drop(listener);
+    connections.shutdown().await;
 }
 
 /// Without an address, listens on all of them for IPv4 and IPv6.
@@ -143,14 +178,5 @@ impl Listener for TlsListener {
     }
 }
 
-impl Connected<IncomingStream<'_, TcpListener>> for RemoteAddress {
-    fn connect_info(stream: IncomingStream<'_, TcpListener>) -> Self {
-        RemoteAddress(*stream.remote_addr())
-    }
-}
-
-impl Connected<IncomingStream<'_, TlsListener>> for RemoteAddress {
-    fn connect_info(stream: IncomingStream<'_, TlsListener>) -> Self {
-        RemoteAddress(*stream.remote_addr())
-    }
-}
+#[cfg(test)]
+mod tests;

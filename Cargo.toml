@@ -35,6 +35,8 @@ gif = "0.14"
 hex = "0.4"
 http-body-util = "0.1"
 html-escape = "0.3"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["http1", "server-graceful", "service", "tokio"] }
 icu_collator = "2"
 icu_locale = "2"
 icu_properties = "2"

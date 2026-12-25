@@ -1754,6 +1754,8 @@ dependencies = [
  "futures",
  "hex",
  "http-body-util",
+ "hyper",
+ "hyper-util",
  "indexmap",
  "komga-core",
  "komga-db",
