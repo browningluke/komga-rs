@@ -13,6 +13,7 @@ mod kepub_converter;
 mod library_content_lifecycle;
 mod library_lifecycle;
 mod metadata_lifecycle;
+mod metrics_publisher_controller;
 mod page_hash_lifecycle;
 mod read_list_matcher;
 mod search_index_lifecycle;
