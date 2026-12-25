@@ -111,3 +111,15 @@ Libraries must be available at the same path as before. `application.yml` and cu
 ## Development
 
 Only Docker is needed. Run `./dev` to list commands.
+
+### Tests in a browser
+
+`./dev e2e --image IMAGE` tests both web interfaces in a headless browser, without and with a context path. It takes about 3 minutes, and needs 2 GB of memory. `./dev e2e --list` prints the scenarios, `--filter TEXT` and `--ui classic|next` select some of them, and `--repeat 3` shows if they are stable.
+
+A scenario also fails when the browser reports an error, or a request fails. Problems which the original server has too are listed with their reason in [e2e/known.toml](e2e/known.toml). Screenshots, the content of the pages, and logs of failures are in `e2e/out`.
+
+### Benchmark
+
+`./dev bench --left IMAGE --right IMAGE` compares the memory, the CPU time, and the speed of two servers with the same limits, one after the other. By default, the left one is the original. `--library bench` uses 3000 books instead of 139, and needs 2.2 GB of disk, `--db postgres` uses PostgreSQL. It prints a table, all values are in `bench/out`. Nothing else should run on the machine.
+
+"Memory" is the anonymous memory of the container (`anon` in `memory.stat` of its cgroup): what the processes really use. The page cache is not included, because the system takes it back when it needs it. One line shows the peak with the page cache and the memory of the kernel (`memory.current`).

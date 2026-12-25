@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Compares the speed and the memory of two servers: ./dev bench [options]
+#   --left IMAGE          default: the original server
+#   --right IMAGE         default: komga-rs
+#   --left-command CMD, --right-command CMD   replace the arguments of the image
+#   --library small|bench default: small (139 books of all kinds). bench has 3000 books, and needs 2.2 GB of disk:
+#                         ./dev parity bench-library generates it, it is only removed with --remove-library
+#   --db sqlite|postgres  default: sqlite
+#   --rounds N            how often everything is repeated, default: 3
+#   --starts N            starts with an empty and with a full database, for each round. Default: 2
+#   --rest SECONDS        wait before memory is measured without load, default: 30
+#   --cpus N, --memory M  limits of each server, default: 2 and 2g. The server gets the first N cores for itself,
+#                         because a quota would pause it. Java uses a quarter of it for
+#                         its heap. The original still runs out of memory for a few parallel PDF pages
+#   --remove-library      remove the library `bench` at the end
+# The servers never run at the same time. Prints a table for README.md, and writes bench/out/<library>-<database>.json.
+set -euo pipefail
+cd "$(dirname "$0")"
+left='' right=komga-rs left_command='' right_command='' kind=small db=sqlite rounds=3 starts=2 rest=30 cpus=2 limit=2g remove='' keep='' pg=18
+while [ $# -gt 0 ]; do
+  case $1 in
+    --left) left=$2; shift ;;
+    --right) right=$2; shift ;;
+    --left-command) left_command=$2; shift ;;
+    --right-command) right_command=$2; shift ;;
+    --library) kind=$2; shift ;;
+    --db) db=$2; shift ;;
+    --rounds) rounds=$2; shift ;;
+    --starts) starts=$2; shift ;;
+    --rest) rest=$2; shift ;;
+    --cpus) cpus=$2; shift ;;
+    --memory) limit=$2; shift ;;
+    --remove-library) remove=1 ;;
+    *) awk 'NR > 1 { if (!/^#/) exit; print }' run; exit 2 ;;
+  esac
+  shift
+done
+case $db in sqlite|postgres) ;; *) echo "unknown database: $db" >&2; exit 2 ;; esac
+
+here=$PWD/../parity
+. "$here/lib.sh"
+left=${left:-$original}
+memory=$limit
+java_options='' # the original as it is delivered
+case $kind in
+  small) ;;
+  bench) library=$prefix-bench ;;
+  *) echo "unknown library: $kind" >&2; exit 2 ;;
+esac
+books="type=volume,src=$library,dst=/books,volume-subpath=books,readonly"
+out=$PWD/out/$kind-$db
+
+ensure
+docker build -q --label komga-rs -t komga-rs-bench . >/dev/null
+mkdir -p out
+if [ "$kind" = bench ] && ! docker volume inspect "$library" >/dev/null 2>&1; then
+  free=$(docker run --rm "${label[@]}" $tools df -Pm / | awk 'NR == 2 { print $4 }')
+  [ "$free" -ge 4300 ] || { echo "only $free MB free on the disk of Docker: the library needs 2200 MB, and 2 GB must stay free" >&2; exit 2; }
+fi
+make_library "$kind" "$library"
+[ -z "$remove" ] || trap 'cleanup; docker volume rm "$library" >/dev/null' EXIT
+
+# Sees the control groups of all containers, to read what the kernel counts for the server. It can't change them.
+measure() { # phase, options
+  local phase=$1 mode=${mode:---rm}; shift
+  # shellcheck disable=SC2086
+  docker run "${label[@]}" --cgroupns host --network $network --memory 512m --cpuset-cpus "$cpus-$(($(docker info -f "{{.NCPU}}") - 1))" -v "$PWD:/bench:ro" -v "$PWD/out:/out" -v "$here/tool:/parity/tool:ro" \
+    -v "$run-left:/left" -e PARITY_DB="$db" -e PARITY_PG="$run-pg" $mode komga-rs-bench \
+    python /bench/measure.py "$phase" --server "$run-left" --library "$kind" --rest "$rest" "$@"
+}
+id_of() { docker inspect -f '{{.Id}}' "$run-$1"; }
+
+# Both servers are called left, so that they use the same names. Measures the time until the first answer.
+start() { # file, image, command, name of the result
+  mode="-d --name $run-ready" measure ready >/dev/null
+  until docker logs "$run-ready" | grep -q polling; do sleep 0.1; done
+  start_server left "$2" "$3" "$books"
+  [ "$(docker wait "$run-ready")" = 0 ] || { docker logs "$run-ready"; docker logs --tail 20 "$run-left"; exit 1; }
+  local answer began
+  answer=$(docker logs "$run-ready" | tail -1); docker rm "$run-ready" >/dev/null
+  began=$(docker inspect -f '{{.State.StartedAt}}' "$run-left")
+  measure started --results "/out/$1" --name "$4" --times "$began" "$answer"
+}
+
+one_round() { # left|right, image, command
+  local file=$kind-$db-$1.json i pg_id=()
+  server_options=(--cpuset-cpus "0-$((cpus - 1))")
+  start_pg
+  [ "$db" = sqlite ] || pg_id=(--pg "$(id_of pg)")
+  work_volume "$run-left"
+  # the files are read before, so that both servers find them in the page cache
+  docker run --rm "${label[@]}" -v "$library:/library:ro" $tools sh -c 'find /library/books -type f -exec cat {} + >/dev/null'
+  for ((i = 1; i <= starts; i++)); do
+    # an empty database each time: the first start also creates it
+    if [ $i -gt 1 ]; then
+      stop_server left
+      docker volume rm "$run-left" >/dev/null; work_volume "$run-left"
+      [ "$db" = sqlite ] || docker exec "$run-pg" sh -c 'dropdb -U komga left && createdb -U komga left'
+    fi
+    start "$file" "$2" "$3" start_empty
+  done
+  measure idle --id "$(id_of left)" --results "/out/$file" --name memory_empty
+  echo "  first scan"
+  measure scan --id "$(id_of left)" --results "/out/$file" ${pg_id[@]+"${pg_id[@]}"}
+  for ((i = 1; i <= starts; i++)); do
+    stop_server left
+    start "$file" "$2" "$3" start_full
+  done
+  measure idle --id "$(id_of left)" --results "/out/$file" --name memory_idle
+  echo "  requests"
+  measure load --id "$(id_of left)" --results "/out/$file" || { docker logs "$run-left" 2>&1 | grep -E "ERROR|Error:|Exception:" | sort | uniq -c | sort -rn | head -8 | cut -c1-300; exit 1; }
+  stop_server left
+  docker volume rm "$run-left" >/dev/null
+  [ "$db" = sqlite ] || docker rm -fv "$run-pg" >/dev/null
+}
+
+rm -f "out/$kind-$db-left.json" "out/$kind-$db-right.json"
+for ((n = 1; n <= rounds; n++)); do
+  # the other one first in each round, so that slow changes of the machine affect both
+  if [ $((n % 2)) = 1 ]; then sides="left right"; else sides="right left"; fi
+  for side in $sides; do
+    if [ $side = left ]; then image=$left command=$left_command; else image=$right command=$right_command; fi
+    echo "round $n of $rounds: $image"
+    one_round $side "$image" "$command"
+  done
+done
+size() { docker history --human=false --format "{{.Size}}" "$1" | awk "{ s += \$1 } END { print s }"; } # not compressed
+docker run --rm "${label[@]}" -v "$PWD:/bench:ro" -v "$PWD/out:/out" komga-rs-bench python /bench/table.py "$kind-$db" \
+  "$left" "$(size "$left")" "$right" "$(size "$right")" "$db, $cpus CPUs, $limit memory, $rounds rounds" "$rest"
