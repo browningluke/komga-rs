@@ -165,6 +165,6 @@ fn to_domain(r: &Row) -> Result<Library> {
         oneshots_directory: r.get("oneshots_directory")?,
         unavailable_date: r.get("unavailable_date")?,
         created_date: r.get("created_date")?,
-        last_modified_date: r.get("last_modified_date")?,
+        last_modified_date: r.as_read(r.get("last_modified_date")?),
     })
 }

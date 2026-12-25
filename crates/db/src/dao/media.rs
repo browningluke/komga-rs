@@ -7,6 +7,7 @@ use komga_core::model::{
     now,
 };
 use sea_query::{CaseStatement, Expr, ExprTrait, Func, Order, Query};
+use std::collections::HashMap;
 
 const TABLES: [&str; 3] = ["media_page", "media_file", "media"];
 
@@ -107,6 +108,21 @@ pub async fn find_all_book_ids_by_library_id_and_media_type_and_with_missing_pag
         .and_having(Expr::from(Func::sum(is_hashed)).lt(needed_hash_for_book))
         .take();
     c.fetch_column(&query).await
+}
+
+/// The different media types of the pages of each book. Books without pages are left out.
+pub async fn find_pages_media_types(c: &mut Conn, book_ids: &[String]) -> Result<HashMap<String, Vec<String>>> {
+    let query = Query::select()
+        .distinct()
+        .columns(["book_id", "media_type"])
+        .from("media_page")
+        .and_where(Expr::col("book_id").is_in(book_ids))
+        .take();
+    let mut media_types: HashMap<String, Vec<String>> = HashMap::new();
+    for row in &c.fetch_all(&query).await? {
+        media_types.entry(row.at(0)?).or_default().push(row.at(1)?);
+    }
+    Ok(media_types)
 }
 
 /// Page count of each book.

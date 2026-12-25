@@ -224,7 +224,7 @@ async fn to_domain(c: &mut Conn, rows: &[Row], context: &SearchContext) -> Resul
                 summary: r.get("summary")?,
                 ordered: r.get("ordered")?,
                 created_date: r.get("created_date")?,
-                last_modified_date: r.get("last_modified_date")?,
+                last_modified_date: r.as_read(r.get("last_modified_date")?),
                 filtered: r.get::<i32>("book_count")? != book_ids.len() as i32,
                 book_ids,
                 id,

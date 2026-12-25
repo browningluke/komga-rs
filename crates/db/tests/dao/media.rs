@@ -98,6 +98,10 @@ async fn insert_and_update() {
             .await
             .unwrap();
         assert_eq!(sorted(sizes), sorted([(book.id.clone(), 1), (minimum.id.clone(), 0)]));
+        let media_types = find_pages_media_types(c, &[book.id.clone(), minimum.id.clone()])
+            .await
+            .unwrap();
+        assert_eq!(media_types, [(book.id.clone(), vec!["image/jpeg".to_owned()])].into());
         assert!(find_by_id_or_null(c, "128742").await.unwrap().is_none());
         assert!(find_by_id(c, "128742").await.is_err());
 

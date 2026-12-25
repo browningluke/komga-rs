@@ -248,7 +248,7 @@ fn to_dto(row: &Row) -> Result<SeriesDto> {
     let name = r.next()?;
     let url = url_to_file_path(r.next()?);
     let created = r.next()?;
-    let last_modified = r.next()?;
+    let last_modified = row.as_read(r.next()?);
     let file_last_modified = r.next()?;
     let books_count: i32 = r.next()?;
     let deleted = r.next::<Option<chrono::NaiveDateTime>>()?.is_some();
