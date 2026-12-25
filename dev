@@ -6,6 +6,7 @@
 #   ./dev fmt               format the code
 #   ./dev sh [cmd]          shell in the toolchain container
 #   ./dev pg-up | pg-down   PostgreSQL test servers (15 and 18)
+#   ./dev upstream-fetch    get the sources of Komga, and see if there is a new release
 #   ./dev upstream-check    compare with the version of Komga in upstream.env, see UPSTREAM.md
 #   ./dev parity [mode]     compare with the original server, see parity/README.md
 #   ./dev e2e [options]     test the web interfaces in a browser, see e2e/run
@@ -69,6 +70,7 @@ case $cmd in
   e2e) exec e2e/run "$@" ;;
   bench) exec bench/run "$@" ;;
   release-image) release_image "${1:-}" ;;
+  upstream-fetch) exec scripts/upstream-fetch ;;
   upstream-check) exec scripts/upstream-check "$@" ;;
-  *) sed -n '2,15p' "$0" ;;
+  *) sed -n '2,16p' "$0" ;;
 esac

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 . ./upstream.env
 ref=${UPSTREAM_REF:-$(git rev-parse --path-format=absolute --git-common-dir)/../.work/reference}
 for commit in "$KOMGA_COMMIT" "$FORK_COMMIT"; do
-  git -C "$ref" cat-file -e "$commit^{commit}" 2>/dev/null || { echo "commit $commit is not in $ref, see UPSTREAM.md"; exit 2; }
+  git -C "$ref" cat-file -e "$commit^{commit}" 2>/dev/null || { echo "commit $commit is not in $ref, run ./dev upstream-fetch"; exit 2; }
 done
 fail=0
 problem() { echo "$*"; fail=1; }

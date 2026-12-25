@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Gets the sources of Komga, and of its fork with PostgreSQL support, and says if there is something to update to.
+# They are in .work/reference, which is not part of this repository.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. ./upstream.env
+ref=${UPSTREAM_REF:-$(git rev-parse --path-format=absolute --git-common-dir)/../.work/reference}
+up() { git -C "$ref" "$@"; }
+
+if [ ! -e "$ref/.git" ]; then
+  git clone -q --no-checkout https://github.com/browningluke/komga "$ref"
+  up remote add upstream https://github.com/gotson/komga
+  new=1
+fi
+up fetch -q origin; up fetch -q --tags upstream
+for commit in "$KOMGA_COMMIT" "$FORK_COMMIT"; do
+  # the branch of the fork can be rewritten, then a clone doesn't have the commit anymore
+  up cat-file -e "$commit^{commit}" 2>/dev/null || up fetch -q origin "$commit"
+done
+[ -z "${new:-}" ] || up checkout -q --detach "$FORK_COMMIT"
+
+latest=$(up describe --tags --abbrev=0 --match '[0-9]*' upstream/master)
+fork=$(up rev-parse origin/feat/postgresql)
+echo "this repository: $KOMGA_VERSION, commit $KOMGA_COMMIT"
+echo "latest release:  $latest, commit $(up rev-parse "$latest^{commit}")"
+if up merge-base --is-ancestor "$latest" "$KOMGA_COMMIT"; then
+  echo "There is no newer release."
+else
+  echo "commits to port: $(up rev-list --count "$KOMGA_COMMIT..$latest")"
+  if up merge-base --is-ancestor "$latest" "$fork"; then
+    echo "The fork has this release."
+  else
+    echo "The fork does NOT have this release yet, see \"Without the fork\" in UPSTREAM.md."
+  fi
+fi
+[ "$fork" = "$FORK_COMMIT" ] || echo "The fork has changed: from $FORK_COMMIT to $fork"
+image=ghcr.io/browningluke/komga:sha-$(up rev-parse --short=7 "$fork")
+if docker manifest inspect "$image" >/dev/null 2>&1; then echo "image of the fork: $image"; else echo "There is no image $image."; fi
