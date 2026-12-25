@@ -15,4 +15,3 @@ pub mod request;
 pub mod response;
 pub mod security;
 pub mod validation;
-pub mod zip_download;

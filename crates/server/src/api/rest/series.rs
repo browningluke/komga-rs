@@ -1,23 +1,22 @@
 //! Ports `SeriesController.kt`.
 use super::book::{any_of as any_of_book, jpeg_response, media_status_is, read_status_is, tag_is};
+use super::series_collection::uploaded_thumbnail;
 use crate::api::content_restriction_checker::{
     check_content_restriction_series, check_content_restriction_series_dto, check_content_restriction_series_thumbnail,
 };
-use crate::api::rest::dto::{
-    SeriesMetadataUpdateDto, TachiyomiReadProgressUpdateV2Dto, ThumbnailSeriesDto, uploaded_thumbnail,
-};
+use crate::api::rest::dto::{SeriesMetadataUpdateDto, TachiyomiReadProgressUpdateV2Dto, ThumbnailSeriesDto};
 use crate::api::search::{
     count_series_by_first_character, find_all_books, find_all_series, find_all_series_recently_updated, page_request,
     page_request_or, page_request_sorted, sort_by,
 };
 use crate::state::AppState;
+use crate::web::download::{ZipEntry, zip_archive};
 use crate::web::error::ApiError;
 use crate::web::json::{JsonBody, PageJson, ValidJson};
 use crate::web::multipart::Upload;
 use crate::web::negotiation::{JPEG, JSON, OCTET_STREAM, produces};
 use crate::web::params::Params;
 use crate::web::security::KomgaPrincipal;
-use crate::web::zip_download::zip_download;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::Response;
@@ -363,7 +362,7 @@ async fn add_user_uploaded_series_thumbnail(
     if series.oneshot {
         return Err(StatusCode::BAD_REQUEST.into());
     }
-    let thumbnail = uploaded_thumbnail(&series.id, file).await?;
+    let thumbnail = uploaded_thumbnail(series.id, file.bytes, selected).await?;
     let mark_selected = match selected {
         true => MarkSelectedPreference::Yes,
         false => MarkSelectedPreference::No,
@@ -569,9 +568,9 @@ async fn download_series_as_zip(
     let files = books.iter().map(|book| {
         let path = book.path();
         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        (name, path)
+        ZipEntry { name, path }
     });
-    Ok(zip_download(&format!("{title}.zip"), files.collect()))
+    Ok(zip_archive(&title, files.collect()))
 }
 
 /// The series is not checked.

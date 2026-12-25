@@ -9,9 +9,8 @@ use crate::api::content_restriction_checker::{
 use crate::api::dto::{
     MEDIATYPE_DIVINA_JSON_VALUE, MEDIATYPE_POSITION_LIST_JSON_VALUE, MEDIATYPE_WEBPUB_JSON_VALUE, WPPublicationDto,
 };
-use crate::api::rest::dto::{
-    BookMetadataUpdateDto, PageDto, R2Positions, ReadProgressUpdateDto, ThumbnailBookDto, uploaded_thumbnail,
-};
+use crate::api::rest::dto::{BookMetadataUpdateDto, PageDto, R2Positions, ReadProgressUpdateDto, ThumbnailBookDto};
+use crate::api::rest::series_collection::uploaded_thumbnail;
 use crate::api::search::{find_all_books, page_request, page_request_or, page_request_sorted, sort_by};
 use crate::api::web_pub_generator::WebPubGenerator;
 use crate::state::AppState;
@@ -339,7 +338,7 @@ async fn add_user_uploaded_book_thumbnail(
     let selected = upload.params.bool("selected", true)?;
     principal.require(UserRole::Admin)?;
     let book = find_book(&mut state.db.read().await?, &book_id).await?;
-    let thumbnail = uploaded_thumbnail(&book.id, file).await?;
+    let thumbnail = uploaded_thumbnail(book.id, file.bytes, selected).await?;
     let mark_selected = match selected {
         true => MarkSelectedPreference::Yes,
         false => MarkSelectedPreference::No,
