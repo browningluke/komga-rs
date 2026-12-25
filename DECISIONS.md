@@ -132,7 +132,7 @@ The login with OAuth2 and OpenID Connect is about 500 lines of our own code, on 
 - Alternative: the `openidconnect` crate.
 - To reverse: replace `login` and `authorization_request` in `crates/server/src/web/oauth2.rs`. The tests in `crates/server/tests/api/oauth2.rs` don't depend on the implementation.
 
-## Sessions are only copied to PostgreSQL when their tables exist
+## 20. Sessions are only copied to PostgreSQL when their tables exist
 
 `copy-to-postgresql` copies the sessions of both servers, each to its own schema. Each server only creates the tables of its own sessions, so the others are left out with a message, and users of that server log in again.
 
@@ -140,13 +140,13 @@ The login with OAuth2 and OpenID Connect is about 500 lines of our own code, on 
 - Alternative: never copy the sessions of Komga.
 - To reverse: remove `sessions.sqlite` from `SOURCES` in `crates/db/src/copy_to_postgresql.rs`.
 
-## The language of the image is C.UTF-8
+## 21. The language of the image is C.UTF-8
 
 The image of Komga sets `en_US.UTF-8`, which needs another package. `C.UTF-8` is part of Debian, and nothing here depends on the language.
 
 - To reverse: install `locales` and generate `en_US.UTF-8` in `docker/Dockerfile`.
 
-## Kepubify has a fixed version
+## 22. Kepubify has a fixed version
 
 The image of Komga has the latest version of kepubify at the time it was built. Here the version and the checksums are in `docker/Dockerfile`, so that builds are the same.
 
