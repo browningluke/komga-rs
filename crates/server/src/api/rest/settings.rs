@@ -66,7 +66,7 @@ async fn get_server_settings(State(state): State<AppState>, principal: KomgaPrin
     }
     let settings = state.settings.get();
     let server = &state.config.server;
-    let kepub_converter = &state.kepub_converter;
+    let kepub_converter = &state.services.kepub_converter;
     let private = PrivateSettingsDto {
         delete_empty_collections: settings.delete_empty_collections,
         delete_empty_read_lists: settings.delete_empty_read_lists,

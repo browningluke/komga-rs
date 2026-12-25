@@ -85,7 +85,8 @@ xxhash-rust = { version = "0.8", features = ["xxh3"] }
 zip = { version = "9", default-features = false, features = ["legacy-zip"] }
 
 [profile.dev]
-debug = "line-tables-only"
+# builds are much smaller, and panics still have their position
+debug = false
 
 [profile.dev.package."*"]
 opt-level = 1

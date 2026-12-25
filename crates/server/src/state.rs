@@ -2,12 +2,12 @@
 use crate::api::rest::fonts::Fonts;
 use crate::web::oauth2::ClientRegistrations;
 use komga_core::config::{Config, LogLevel};
-use komga_db::{Databases, Db};
+use komga_db::Db;
 use komga_service::authentication_activity::AuthenticationActivityRecorder;
 use komga_service::events::EventPublisher;
-use komga_service::kepub_converter::KepubConverter;
 use komga_service::komga_user_lifecycle::KomgaUserLifecycle;
 use komga_service::password_encoder::PasswordEncoder;
+use komga_service::services::Services;
 use komga_service::session_repository::SessionRepository;
 use komga_service::settings::SettingsProvider;
 use std::net::SocketAddr;
@@ -27,16 +27,16 @@ pub struct Inner {
     /// The values of the configuration, which settings of the database can replace.
     pub configured_port: u16,
     pub configured_context_path: Option<String>,
+    /// Libraries, series, books, tasks, and the search index. What follows is shared with it.
+    pub services: Services,
     /// The main database.
     pub db: Db,
-    pub tasks_db: Db,
     pub settings: SettingsProvider,
     pub events: EventPublisher,
     pub sessions: Arc<SessionRepository>,
     pub password_encoder: PasswordEncoder,
     pub user_lifecycle: KomgaUserLifecycle,
     pub authentication_activity: AuthenticationActivityRecorder,
-    pub kepub_converter: KepubConverter,
     pub oauth2: ClientRegistrations,
     pub fonts: Fonts,
     /// Cancelled when the server stops. Responses which never end, like events, must stop then.
@@ -57,7 +57,7 @@ impl Deref for AppState {
 }
 
 impl AppState {
-    /// Opens and migrates the databases.
+    /// Opens and migrates the databases. Tasks only run after `services.start()`.
     pub async fn new(config: Config) -> anyhow::Result<Self> {
         let directory = std::env::var_os("KOMGA_WEBUI_DIR").unwrap_or_else(|| "/app/public".into());
         Self::with_web_interfaces(config, directory.into()).await
@@ -72,12 +72,12 @@ impl AppState {
             .build()?;
         // a mistake in there must not wait for the migrations
         let oauth2 = ClientRegistrations::new(&config.oauth2)?;
-        let Databases { main, tasks, sessions } = Databases::open(&config).await?;
-        let settings = SettingsProvider::load(main.clone()).await?;
+        let services = Services::open(config.clone()).await?;
+        let (main, sessions) = (services.databases.main.clone(), services.databases.sessions.clone());
+        let (settings, events) = (services.settings.clone(), services.events.clone());
         let (configured_port, configured_context_path) = (config.server.port, config.server.context_path.clone());
         customize(&mut config, &settings);
 
-        let events = EventPublisher::default();
         let sessions = Arc::new(SessionRepository::new(sessions, config.server.session_timeout));
         let password_encoder = PasswordEncoder::default();
         Ok(AppState(Arc::new(Inner {
@@ -97,9 +97,8 @@ impl AppState {
                 events.clone(),
             ),
             authentication_activity: AuthenticationActivityRecorder::start(main.clone()),
-            kepub_converter: KepubConverter::start(&settings, config.komga.kobo.kepubify_path.clone()).await,
+            services,
             db: main,
-            tasks_db: tasks,
             configured_port,
             configured_context_path,
             settings,

@@ -1,6 +1,7 @@
 use komga_core::config::Config;
 use komga_server::state::AppState;
 use komga_server::{background, copy_to_postgresql, logging, server};
+use std::time::Duration;
 
 #[global_allocator]
 static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
@@ -22,15 +23,23 @@ fn main() -> anyhow::Result<()> {
     logging::init(&config.logging)?;
     // requests spend their time waiting for the database or the disk
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
-    tokio::runtime::Builder::new_multi_thread()
+    let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(workers)
         .max_blocking_threads(64)
         .enable_all()
-        .build()?
-        .block_on(async {
-            let state = AppState::new(config).await?;
-            background::on_startup(&state, &arguments).await?;
-            background::start(&state);
-            server::run(state).await
-        })
+        .build()?;
+    let result = runtime.block_on(async {
+        let state = AppState::new(config).await?;
+        background::on_startup(&state, &arguments).await?;
+        background::start(&state);
+        state.services.start().await?;
+        let result = server::run(state.clone()).await;
+        // also stops the background jobs when the server could not start
+        state.shutdown.cancel();
+        state.services.shutdown().await;
+        result
+    });
+    // a file which is being read must not delay the end
+    runtime.shutdown_timeout(Duration::from_secs(1));
+    result
 }

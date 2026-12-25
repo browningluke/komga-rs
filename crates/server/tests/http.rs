@@ -60,8 +60,10 @@ impl Server {
         }
         let databases = ["komga.database.file", "komga.tasks-db.file", "komga.sessions-db.file"];
         let databases = databases.map(|name| (name, ":memory:"));
+        let config_dir = [("komga.config-dir", directory.path().to_str().unwrap())];
         let variables = databases
             .iter()
+            .chain(&config_dir)
             .chain(settings)
             .map(|(k, v)| (k.to_string(), v.to_string()));
         let config = Config::load_from(&[], variables, directory.path()).unwrap();

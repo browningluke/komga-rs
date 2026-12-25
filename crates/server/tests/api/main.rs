@@ -37,6 +37,8 @@ fn user(roles: &[UserRole]) -> KomgaUser {
 
 struct Server {
     state: AppState,
+    /// For the search index.
+    _directory: tempfile::TempDir,
 }
 
 struct Answer {
@@ -49,12 +51,17 @@ impl Server {
     async fn new(settings: &[(&str, &str)]) -> Self {
         let databases = ["komga.database.file", "komga.tasks-db.file", "komga.sessions-db.file"];
         let databases = databases.map(|name| (name, ":memory:"));
-        let settings = databases.iter().chain(settings);
+        let directory = tempfile::tempdir().unwrap();
+        let config_dir = [("komga.config-dir", directory.path().to_str().unwrap())];
+        let settings = databases.iter().chain(&config_dir).chain(settings);
         let settings = settings.map(|(k, v)| (k.to_string(), v.to_string()));
         let nowhere = Path::new("/nonexistent");
         let config = Config::load_from(&[], settings, nowhere).unwrap();
         let state = AppState::with_web_interfaces(config, nowhere.into()).await.unwrap();
-        Server { state }
+        Server {
+            state,
+            _directory: directory,
+        }
     }
 
     /// The password is [`PASSWORD`], with a hash which is fast.
