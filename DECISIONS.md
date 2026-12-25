@@ -189,3 +189,9 @@ When a one-shot is converted or gets another extension, the address of its serie
 
 - Reason: Komga only changes the book. The next scan moves the series to the trash and adds a new one, without the read progress, the metadata, and the lists.
 - To reverse: remove `update_oneshot_series` in `crates/service/src/book_converter.rs`, and don't copy `oneshot`.
+## Requests for pages share 256 MB of memory
+
+- Choice: pages, page thumbnails, conversions, and files inside of EPUB wait until their estimated memory fits in a budget of 256 MB. An image which needs more runs alone. The work of clients which disconnect is stopped, or never started.
+- Reason: many requests for large pages at once could use all the memory. Measured with 20 at the same time, for pages of 4000 x 6000 pixels and 12 MB, in a debug build: at most 427 MB for the whole server. Usual pages are much smaller, so many of them still run together.
+- Alternative: no limit, like Komga. Large conversions finish sooner on a machine with many cores and a lot of memory.
+- To reverse: change `BUDGET` in `crates/service/src/memory_budget.rs`. Responses which wait for a slow client are not counted, and tasks have their own limit.
