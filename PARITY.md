@@ -25,6 +25,9 @@
 - HEIC images can be decoded. Komga's Docker image only reads their size.
 - PCX and WBMP images are not decoded.
 - Images above 200 million pixels, and PDF pages which would be rendered above that, are errors.
+- Files inside of books have limits: 256 MB for a page, 64 MB for an HTML file of an EPUB, 10 MB for `ComicInfo.xml` and `series.json`, 512 MB for others. Archives with more than 100 000 files, and solid RAR archives which need more than 512 MB of memory, are errors.
+- Barcodes on PDF pages are searched in the rendered page, without compressing it to JPEG before.
+- `/actuator/health` is up when a database is only busy. Komga waits for up to 30 seconds, and is down after that.
 - PDF files which are cut before their trailer can't be opened. PDFBox can recover some of them.
 - ZIP archives with a file compressed with XZ can be read, without that file. Their analysis fails in Komga.
 - RAR 5 volumes: when the next volumes are in the same folder, their files can be listed in the first one.

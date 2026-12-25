@@ -258,3 +258,37 @@ These were found in a review, and are the same as in Komga: failed logins are no
 
 - Reason: changing them would break existing clients, dashboards, or installations. "On the internet" in `README.md` says what to do about each of them.
 - Alternative: new settings, which Komga doesn't have.
+
+## Limits for what is read from books
+
+- Choice: contents which are loaded in memory have a limit for their purpose. Above it, reading fails like for a damaged file, and the rest of the book still works.
+
+  | Content | Limit |
+  |---|---|
+  | Pages, covers, and images next to books | 256 MB |
+  | XML and HTML files of EPUB books | 64 MB, and 2 million elements, attributes, and texts: what follows is ignored |
+  | Other files of a book, like the videos of EPUB, and files copied by a conversion | 512 MB |
+  | `ComicInfo.xml` and read lists | 10 MB, 500 000 elements, and 1000 attributes for one element |
+  | `series.json` | 10 MB |
+  | Contents bigger than what the archive says | 8 MB |
+  | Files in an archive | 100 000, and at most 10 times the size of the archive when they share the same content |
+  | Dictionary of a solid RAR archive, when its files are as big | 512 MB |
+  | Compressed colour profiles and texts in PNG images | 64 MB |
+
+- Reason: a file of a few megabytes could use 2 GB, because compressed content can be a thousand times bigger. Real books are far below.
+- Alternative: the limit of Java, which is 2 GB for each file.
+- To reverse: change the constants in `crates/media/src/zip_file.rs`, `crates/media/src/markup.rs`, and `crates/service/src/xml.rs`.
+
+## The queue of tasks doesn't wait for the disk
+
+- Choice: the SQLite database of tasks uses `synchronous=NORMAL` with the journal mode WAL. The main database still waits for the disk after each change.
+- Reason: a book needs about ten changes of the queue, and each one waited for the disk. In one measure a first scan was 7 % faster.
+- Consequence: after a power cut, the last tasks can be missing or run again. The next scan finds the books which were not analyzed.
+- To reverse: set `komga.tasks-db.pragmas.synchronous` to `FULL`.
+
+## Health checks don't wait for writes
+
+- Choice: when all connections to a database are busy for half a second, `/actuator/health` opens another one. The database is down if this fails, or takes more than 2 seconds.
+- Reason: a long write would make a healthy server look down after 30 seconds, and it could be restarted in the middle of a scan.
+- Consequence: a write which never ends is not reported.
+- To reverse: use `write` and `read` in `connection` in `crates/server/src/actuator/health.rs`.
