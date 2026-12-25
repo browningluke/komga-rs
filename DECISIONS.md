@@ -203,3 +203,19 @@ When a one-shot is converted or gets another extension, the address of its serie
 - Reason: the new web interface links to this commit in the repository of Komga, and the version is compared with the releases of Komga. The old interface shows the branch next to the version, so users see which server is running.
 - Alternative: the commit of this repository. The link would not work.
 - To reverse: change `info` in `crates/server/src/actuator/mod.rs`. `UPSTREAM_COMMIT` is there too, and a test compares it with `UPSTREAM.md`.
+
+## Kobo devices get all changes when a response is exactly full
+
+A response to a sync has at most `komga.kobo.sync-item-limit` items (100), in a fixed order: new books, changed ones, removed ones, reading states, then read lists. When a response is full, the server now checks if later kinds have items left, and tells the device to continue.
+
+- Reason: Komga only checks the kind which filled the response. If the last new book is the 100th item, the sync ends there, and the changes after it are never sent: removed books stay on the device, and reading positions are not updated.
+- Consequence: only in this case, the device makes one more request than with Komga.
+- To reverse: in `Quota::next` of `crates/service/src/sync_point_lifecycle.rs`, return `None` when nothing remains.
+
+## Items of a Kobo sync are marked as sent at the end
+
+Items are marked once the response is ready, after the answer of the Kobo store. Komga marks them when it reads them.
+
+- Reason: the store can take up to a minute. If the device gives up in the meantime, or if something fails, the same items are sent again with the next request. In Komga they are lost.
+- Consequence: a device can get an item twice, which changes nothing for it.
+- To reverse: call `mark_synced` right after `find_items_to_sync` in `crates/server/src/api/kobo.rs`.

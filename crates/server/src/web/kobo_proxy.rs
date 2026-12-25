@@ -82,6 +82,7 @@ impl KoboProxy {
         let client = reqwest::Client::builder()
             .connect_timeout(TIMEOUT)
             .read_timeout(TIMEOUT)
+            .referer(false)
             .build()?;
         Ok(KoboProxy {
             client,
@@ -126,6 +127,9 @@ impl KoboProxy {
                 outgoing = outgoing.header(header::CONTENT_TYPE, "application/octet-stream");
             }
             outgoing = outgoing.body(body);
+        } else if matches!(request.method, Method::POST | Method::PUT | Method::PATCH) {
+            // some servers refuse them without a length
+            outgoing = outgoing.header(header::CONTENT_LENGTH, 0);
         }
 
         let mut response = outgoing.send().await.map_err(failure)?;

@@ -430,6 +430,10 @@ async fn unknown_paths_are_sent_to_the_store() {
     assert_eq!(sent["content-type"], "text/plain");
     assert!(!sent.contains_key(TOKEN));
 
+    f.store.answers(200, &[], "{}");
+    f.call(Method::POST, "/v1/x", &[], "").await;
+    assert_eq!(f.store.received().remove(0).1["content-length"], "0");
+
     // books which are not ours
     let state = r#"{"ReadingStates": []}"#;
     for (method, path, body) in [

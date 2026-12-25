@@ -183,7 +183,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/service/SeriesCollectionLifecycle.kt` | `crates/service/src/series_collection_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/SeriesLifecycle.kt` | `crates/service/src/series_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/SeriesMetadataLifecycle.kt` | `crates/service/src/series_metadata_lifecycle.rs` |
-| `main/kotlin/org/gotson/komga/domain/service/SyncPointLifecycle.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/SyncPointLifecycle.kt` | `crates/service/src/sync_point_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/TransientBookLifecycle.kt` | `crates/service/src/transient_book_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/cache/TransientBookCache.kt` | `crates/service/src/transient_book_cache.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/ConfigurationChecker.kt` | `crates/core/src/config.rs` |
@@ -243,8 +243,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/TempTable.kt` | `crates/db/src/temp_table.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/Utils.kt` | `crates/db/src/sql.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KepubConverter.kt` | `crates/service/src/kepub_converter.rs`, `crates/media/src/kepub_converter.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboHeaders.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboProxy.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboHeaders.kt` | `crates/server/src/web/kobo_proxy.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboProxy.kt` | `crates/server/src/web/kobo_proxy.rs`, `crates/server/assets/kobo_resources.json` |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KomgaSyncTokenGenerator.kt` | `crates/service/src/kobo.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderHasher.kt` | `crates/media/src/koreader.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/koreader/KoreaderProgressConverter.kt` | `crates/service/src/koreader.rs` |
@@ -382,7 +382,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/kobo/dto/TagItemDto.kt` | `crates/core/src/dto/kobo.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/kobo/dto/TagTypeDto.kt` | `crates/core/src/dto/kobo.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/kobo/dto/TestsDto.kt` | `crates/core/src/dto/kobo.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/kobo/KoboController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/kobo/KoboController.kt` | `crates/server/src/api/kobo.rs`, `crates/service/src/sync_point_lifecycle.rs`, `crates/service/src/kepub_cache.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/kobo/persistence/KoboDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/DocumentProgressDto.kt` | `crates/server/src/api/kosync.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/UserAuthenticationDto.kt` | `crates/server/src/api/kosync.rs` |

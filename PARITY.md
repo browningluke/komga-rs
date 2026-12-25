@@ -89,6 +89,14 @@
 - Unknown paths below `/actuator` need an administrator. Komga shows the web interface to anyone.
 - The actuator is not available with `management.endpoints.web.base-path=/`. Roles in `management.endpoint.health.roles` are ignored: details are for administrators.
 - The generic HTML error page shows its date in GMT, not in the timezone of the server.
+- When a response to a Kobo sync is exactly full, the device is told to continue if there is anything left. Komga ends the sync, and the rest is never sent.
+- Books which are deleted during a Kobo sync are left out, and removed by the next one. Komga returns an error 500.
+- A `komga.kobo.sync-item-limit` of 0 is the same as 1. Komga returns an error 500 for all syncs.
+- Answers of the Kobo store are sent to the device as they are. Komga writes the JSON again, with another notation for some numbers.
+- When the Kobo store redirects a request with a body with status 301 or 302, it is followed with GET, without the body. Komga sends the same request again.
+- When the answer of the Kobo store to `initialization` has no valid resources, the default ones are used. Komga returns an error 500 for some of them.
+- JSON bodies from Kobo devices which are not valid are refused with status 400 instead of 500.
+- Books converted for Kobo devices are kept for at most 10 minutes after they were used, and at most 10 of them. Two books are converted at the same time, the others wait.
 
 ## Verification
 
