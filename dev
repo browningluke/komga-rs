@@ -17,7 +17,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
-name=$(basename "$root" | tr -c 'a-zA-Z0-9_.\n' '-')
+# with the parent directory: worktrees of different topics can have the same name
+name=$(basename "$(dirname "$root")")-$(basename "$root")
+name=$(tr -c 'a-zA-Z0-9_.\n' '-' <<<"$name")
 image=komga-rs-dev
 label=(--label komga-rs)
 
