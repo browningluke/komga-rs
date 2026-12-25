@@ -26,7 +26,8 @@ The summary is grouped by endpoint. A `✗` is a difference, a `~` is a minor on
 
 | Part | Content |
 |---|---|
-| `run` | starts containers, copies data |
+| `run` | the modes |
+| `lib.sh` | starts containers, copies data. Also used by `e2e/run` and `bench/run` |
 | `tool/library.py` | makes the libraries `small` (139 books, every feature) and `bench` (3000 books, 2 GB) |
 | `tool/setup.py` | users, API keys, collections, progress and so on, on the original server: the snapshot everything starts from |
 | `corpus/*.toml` | requests to compare. `{book.harbor1}` is an id, `{book.*}` all of them, `<<a\|b>>` choices |
