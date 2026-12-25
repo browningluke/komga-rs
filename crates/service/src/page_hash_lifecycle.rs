@@ -36,7 +36,8 @@ pub async fn get_page(s: &Services, page_hash: &str, resize_to: Option<u32>) -> 
     let book = dao::book::find_by_id_or_null(&mut c, &found.book_id).await?;
     drop(c);
     let Some(book) = book else { return Ok(None) };
-    let page = book_lifecycle::get_book_page(s, &book, found.page_number, None, resize_to).await?;
+    let book = book_lifecycle::with_media(s, &book).await?;
+    let page = book_lifecycle::get_book_page(s, book, found.page_number, None, resize_to).await?;
     Ok(Some(page))
 }
 

@@ -2,6 +2,7 @@
 use crate::events::EventPublisher;
 use crate::kepub_converter::KepubConverter;
 use crate::library_scan_scheduler::LibraryScanScheduler;
+use crate::memory_budget::MemoryBudget;
 use crate::settings::SettingsProvider;
 use crate::task_emitter::TaskEmitter;
 use crate::task_handler::TaskMetrics;
@@ -35,6 +36,8 @@ pub struct Inner {
     pub task_metrics: TaskMetrics,
     pub kepub_converter: KepubConverter,
     pub library_scan_scheduler: LibraryScanScheduler,
+    /// For requests which load pages. Tasks have their own limit.
+    pub memory_budget: MemoryBudget,
     /// Held while documents are read from the database and written to the index, so that an old one never replaces a
     /// new one.
     pub(crate) indexing: tokio::sync::Mutex<()>,
@@ -124,6 +127,7 @@ impl Services {
             failed_conversions: Default::default(),
             skipped_repairs: Default::default(),
             failed_page_removals: Default::default(),
+            memory_budget: Default::default(),
             indexing: Default::default(),
             soft_deletions: Default::default(),
             library_locks: Default::default(),

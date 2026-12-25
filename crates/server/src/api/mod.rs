@@ -6,6 +6,7 @@ pub mod kobo;
 pub mod kosync;
 pub mod opds;
 pub mod rest;
+pub mod search;
 pub mod sse;
 pub mod web_pub_generator;
 

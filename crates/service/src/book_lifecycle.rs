@@ -1,5 +1,6 @@
 //! Ports `BookLifecycle.kt`.
 use crate::book_analyzer::{self, AnalyzeOptions};
+use crate::memory_budget::Cancelled;
 use crate::services::{Services, blocking};
 use komga_core::event::DomainEvent;
 use komga_core::model::{
@@ -13,6 +14,7 @@ use komga_db::dao::thumbnail::ThumbnailOwner;
 use komga_db::{Conn, dao};
 use komga_media::image::ImageType;
 use komga_media::image::converter::{can_convert_media_type, convert_image, resize_image};
+use komga_media::mediacontainer::pdf_extractor::scale_dimension;
 use rustix::fs::Access;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -381,17 +383,19 @@ pub async fn find_book_thumbnails_to_regenerate(s: &Services, for_bigger_result_
     })
 }
 
-/// Numbers start at 1. `convert_to` is ignored when the page is resized.
+/// Numbers start at 1. `convert_to` is ignored when the page is resized. The work waits for its share of memory, and
+/// stops when the future is dropped.
 pub async fn get_book_page(
     s: &Services,
-    book: &Book,
+    book: BookWithMedia,
     number: i32,
     convert_to: Option<ImageType>,
     resize_to: Option<u32>,
 ) -> Result<TypedBytes> {
-    let book = with_media(s, book).await?;
-    blocking(move || {
+    let cost = page_cost(&book.media, number, convert_to.is_some() || resize_to.is_some());
+    let code = move |cancelled: &Cancelled| {
         let content = book_analyzer::get_page_content(&book, number)?;
+        cancelled.check()?;
         let page = usize::try_from(number - 1).ok().and_then(|i| book.media.pages.get(i));
         let media_type = match (book.media.profile(), page) {
             // the type of the images made from the pages
@@ -430,8 +434,44 @@ pub async fn get_book_page(
         let converted =
             convert_image(&content, format).inspect_err(|e| tracing::error!("{message}: conversion failed: {e}"))?;
         Ok(typed(converted, format.media_type()))
-    })
-    .await
+    };
+    s.memory_budget.run(cost, code).await
+}
+
+/// Estimates the bytes needed to read a page, and to decode it. Numbers start at 1.
+fn page_cost(media: &Media, number: i32, is_decoded: bool) -> u64 {
+    const UNKNOWN: u64 = 64 << 20;
+    let page = usize::try_from(number - 1).ok().and_then(|i| media.pages.get(i));
+    // this fails before anything is read
+    let Some(page) = page else { return 0 };
+    let is_pdf = media.profile() == Some(MediaProfile::Pdf);
+    let dimension = match is_pdf {
+        true => page.dimension.map(scale_dimension),
+        false => page.dimension,
+    };
+    let file_size = page.file_size.and_then(|size| u64::try_from(size).ok());
+    let pixels = dimension.map(|d| u64::from(d.width.unsigned_abs()) * u64::from(d.height.unsigned_abs()));
+    match is_pdf || is_decoded {
+        true => pixels
+            .map_or(UNKNOWN, |p| p.saturating_mul(4))
+            .saturating_add(file_size.unwrap_or(0)),
+        false => file_size.unwrap_or(UNKNOWN),
+    }
+}
+
+/// The page as a document of its own. Only for PDF.
+pub async fn get_book_page_raw(s: &Services, book: BookWithMedia, number: i32) -> Result<TypedBytes> {
+    // PDFium reads one document at a time, so many requests can't add up
+    let code = move |_: &Cancelled| book_analyzer::get_page_content_raw(&book, number);
+    s.memory_budget.run(0, code).await
+}
+
+/// A file inside of the book.
+pub async fn get_book_file(s: &Services, book: BookWithMedia, file_name: String) -> Result<Vec<u8>> {
+    let file = book.media.files.iter().find(|f| f.file_name == file_name);
+    let size = file.and_then(|f| f.file_size).and_then(|size| u64::try_from(size).ok());
+    let code = move |_: &Cancelled| book_analyzer::get_file_content(&book, &file_name);
+    s.memory_budget.run(size.unwrap_or(0), code).await
 }
 
 /// Deletes the book with everything that depends on it, but not its file.

@@ -19,6 +19,7 @@ pub mod library_content_lifecycle;
 pub mod library_lifecycle;
 pub mod library_scan_scheduler;
 pub mod local_artwork_lifecycle;
+pub mod memory_budget;
 pub mod metadata;
 pub mod metadata_aggregator;
 pub mod metadata_applier;

@@ -493,12 +493,12 @@ async fn pages_can_be_converted_or_resized() {
         scan(&s, &library).await;
         let book = all_books(&s).await.remove(0);
         assert!(matches!(
-            get_book_page(&s, &book, 1, None, None).await,
+            get_book_page(&s, with_media(&s, &book).await.unwrap(), 1, None, None).await,
             Err(Error::MediaNotReady)
         ));
         analyze_and_persist(&s, &book).await.unwrap();
         let page = async |number, convert_to, resize_to| {
-            let page = get_book_page(&s, &book, number, convert_to, resize_to).await?;
+            let page = get_book_page(&s, with_media(&s, &book).await?, number, convert_to, resize_to).await?;
             Ok::<_, Error>((page.media_type, get_dimension(&page.bytes).unwrap()))
         };
         let size = |width, height| Dimension { width, height };
