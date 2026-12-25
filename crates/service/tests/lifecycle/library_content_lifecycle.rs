@@ -1249,3 +1249,39 @@ async fn given_a_directory_which_can_not_be_read_when_scanning_then_its_books_ar
     })
     .await;
 }
+
+/// Without hashes, Komga adds a book again each time its drive is back.
+#[tokio::test]
+async fn given_a_book_without_hash_which_was_deleted_twice_when_restoring_then_the_last_one_is_used() {
+    on_library(async |s, library, root| {
+        let user = insert_user(&s, "user").await;
+        let path = write(&root.join("series/book1.cbz"), "1");
+        let delete = async || {
+            let moved = root.with_file_name("moved");
+            rename(&root, &moved);
+            std::fs::create_dir(&root).unwrap();
+            scan(&s, &library).await;
+            std::fs::remove_dir(&root).unwrap();
+            rename(&moved, &root);
+        };
+        scan(&s, &library).await;
+        delete().await;
+        set_date(&path, next_date());
+        scan(&s, &library).await;
+        let last = book_named(&s, "book1").await;
+        book_lifecycle::mark_read_progress_completed(&s, &last.id, &user)
+            .await
+            .unwrap();
+        for mut book in all_books(&s).await {
+            book.file_last_modified = last.file_last_modified;
+            edit(&s, async |c| dao::book::update(c, &book).await).await;
+        }
+        assert_eq!(all_books(&s).await.len(), 2);
+
+        delete().await;
+        scan(&s, &library).await;
+        let progress = dao::read_progress::find_all(&mut conn(&s).await).await.unwrap();
+        assert_eq!(progress[0].book_id, book_named(&s, "book1").await.id);
+    })
+    .await;
+}

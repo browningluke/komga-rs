@@ -341,9 +341,15 @@ impl Trash {
         Ok(())
     }
 
-    fn find<'a>(&'a self, book: &'a Book) -> impl Iterator<Item = &'a DeletedBook> {
+    fn find(&self, book: &Book) -> Vec<&DeletedBook> {
         let same_size = self.books_by_size.get(&book.file_size).into_iter().flatten();
-        same_size.filter(|d| is_same_file(&d.file_hash, &d.url, d.file_last_modified, book))
+        let is_same = |d: &&DeletedBook| is_same_file(&d.file_hash, &d.url, d.file_last_modified, book);
+        let mut found: Vec<&DeletedBook> = same_size.filter(is_same).collect();
+        if book.file_hash.trim().is_empty() {
+            // The same file was deleted several times, without being restored. The last one has the current progress.
+            found.reverse();
+        }
+        found
     }
 
     fn remove(&mut self, book: &Book) {
@@ -358,7 +364,8 @@ impl Trash {
     /// A deleted series which had exactly the same books, with the same names if possible.
     async fn find_series(&self, c: &mut Conn, books: &[Book]) -> Result<Option<Series>> {
         let Some(first) = books.first() else { return Ok(None) };
-        let mut candidates: Vec<&DeletedBook> = self.find(first).filter(|d| d.is_series_deleted).collect();
+        let mut candidates = self.find(first);
+        candidates.retain(|d| d.is_series_deleted);
         candidates.sort_by_key(|d| d.name != first.name);
         let candidates: IndexSet<&str> = candidates.into_iter().map(|d| d.series_id.as_str()).collect();
         let content = |books: &[Book]| -> HashSet<(i64, String)> {
@@ -438,7 +445,7 @@ pub(crate) async fn move_thumbnails(
 
 /// Matches each new book with a deleted one which has the same size and hash. If there are several, the best one has the
 /// same name, then is in the series which is replaced, then is in a series which still exists, because the others can
-/// match a whole series later. Then it's the oldest.
+/// match a whole series later. Then it's the oldest, or the newest if they have no hash.
 async fn try_restore_books(
     c: &mut Conn,
     trash: &mut Trash,
@@ -447,7 +454,7 @@ async fn try_restore_books(
     changes: &mut Changes,
 ) -> Result<()> {
     for book in books {
-        let mut candidates: Vec<&DeletedBook> = trash.find(book).collect();
+        let mut candidates = trash.find(book);
         // the first ones are false
         candidates.sort_by_key(|d| {
             let is_replaced = replaced_series_id == Some(d.series_id.as_str());
