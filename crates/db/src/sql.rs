@@ -42,6 +42,18 @@ pub fn delete(table: &'static str) -> DeleteStatement {
     Query::delete().from_table(table).take()
 }
 
+/// Inserts the result of a query, which must have the same number of columns.
+pub fn insert_select<const N: usize>(
+    table: &'static str,
+    columns: [&'static str; N],
+    query: SelectStatement,
+) -> InsertStatement {
+    let mut insert = Query::insert();
+    insert.into_table(table).columns(columns);
+    insert.select_from(query).expect("the number of columns is fixed");
+    insert
+}
+
 /// When the row exists already, `columns` are overwritten with the values of the insert.
 pub fn on_conflict_update(keys: &[&'static str], columns: &[&'static str]) -> OnConflict {
     OnConflict::columns(keys.iter().copied())
