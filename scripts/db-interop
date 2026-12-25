@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Checks that the original server starts on databases created here, and that we can open databases created by it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+image=${KOMGA_IMAGE:-ghcr.io/browningluke/komga:sha-a871fc7}
+name=komga-rs-interop-$$
+export TEST_POSTGRES_URLS=$(./dev pg-up)
+trap 'docker rm -f $name >/dev/null 2>&1 || true; docker volume rm $name-ours $name-theirs >/dev/null 2>&1 || true' EXIT
+
+original() { # docker arguments: starts the original server, logs in, and stops it
+  docker run -d --name $name --label komga-rs --network komga-rs --memory 1500m "$@" "$image" >/dev/null
+  for _ in $(seq 60); do
+    if docker logs $name 2>&1 | grep -q 'Started ApplicationKt'; then
+      # the user is created the first time, and must still be there afterwards
+      docker run --rm --label komga-rs --network komga-rs komga-rs-dev bash -c "
+        curl -s -o /dev/null -X POST -H 'X-Komga-Email: admin@example.org' -H 'X-Komga-Password: password' http://$name:25600/api/v1/claim
+        curl -fsS -o /dev/null -u admin@example.org:password http://$name:25600/api/v2/users/me"
+      docker stop $name >/dev/null; docker rm $name >/dev/null; return
+    fi
+    [ "$(docker inspect -f '{{.State.Running}}' $name)" = true ] || break
+    sleep 1
+  done
+  docker logs $name 2>&1 | tail -40; exit 1
+}
+ours() { # docker arguments, --, arguments of the example
+  local docker=(); while [ "$1" != -- ]; do docker+=("$1"); shift; done; shift
+  docker run --rm --label komga-rs --network komga-rs ${docker[@]+"${docker[@]}"} \
+    -v "$PWD/target-interop:/bin-interop:ro" komga-rs-dev /bin-interop/migrate "$@"
+}
+
+mkdir -p target-interop
+./dev sh 'cargo build -q -p komga-db --example migrate && cp /target/debug/examples/migrate target-interop/' 2>/dev/null
+for v in ours theirs; do docker volume create --label komga-rs $name-$v >/dev/null; done
+
+echo "SQLite: created here"; ours -v $name-ours:/config -- /config; original -v $name-ours:/config; ours -v $name-ours:/config -- /config
+echo "SQLite: created by the original"; original -v $name-theirs:/config; ours -v $name-theirs:/config -- /config; original -v $name-theirs:/config
+for host in komga-rs-pg15 komga-rs-pg18; do
+  for first in ours original; do
+    schema=interop_${first}_$$
+    pg=(-e KOMGA_POSTGRESQL_URL=jdbc:postgresql://$host/komga -e KOMGA_POSTGRESQL_USERNAME=komga
+        -e KOMGA_POSTGRESQL_PASSWORD=komga -e KOMGA_POSTGRESQL_SCHEMA=$schema)
+    url=postgres://komga:komga@$host/komga
+    echo "$host: created by $first"
+    if [ $first = ours ]; then ours -- $url $schema; original "${pg[@]}"; else original "${pg[@]}"; fi
+    ours -- $url $schema
+    for s in "" _tasks _sessions _sessions_rs; do
+      docker exec $host psql -qU komga -c "set client_min_messages = error; drop schema if exists $schema$s cascade"
+    done
+  done
+done
+echo OK
