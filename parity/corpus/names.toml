@@ -1,0 +1,91 @@
+# Entities used in requests, found by what doesn't change: paths and names.
+
+[series]
+harbor = "comics/Harbor Lights"
+pebble = "comics/Pebble Road"
+eclair = "comics/Names/Éclair"
+zebra = "comics/Names/Zebra"
+rated = "comics/Ratings/Rated 01"
+oneshot = "comics/_oneshots/Lone Kite.cbz"
+formats = "comics/Formats"
+broken = "comics/Broken"
+kettle = "manga/Kettle Club"
+quiet = "ebooks/Quiet Engines"
+documents = "ebooks/Documents"
+vault = "private/Vault"
+
+[book]
+harbor1 = "comics/Harbor Lights/Harbor Lights 001.cbz"
+harbor2 = "comics/Harbor Lights/Harbor Lights 002.cbz"
+harbor3 = "comics/Harbor Lights/Harbor Lights 003.cbz"
+harbor5 = "comics/Harbor Lights/Harbor Lights 005.cbz"
+pebble1 = "comics/Pebble Road/Pebble Road #1.cbz"
+pebble2 = "comics/Pebble Road/Pebble Road #2.cbz"
+hash = "comics/Names/#Hash & Sons; 50%/#Hash & Sons; 50% 01.cbz"
+moon = "comics/Names/「月の港」/「月の港」 01.cbz"
+mixed = "comics/Formats/Mixed.cbz"
+variants = "comics/Formats/Variants.cbz"
+rar4 = "comics/Archives/Rar rar4.cbr"
+rar5solid = "comics/Archives/Rar rar5-solid.cbr"
+rarencrypted = "comics/Archives/Rar rar5-encrypted.cbr"
+rarcbz = "comics/Archives/Rar named cbz.cbz"
+truncated = "comics/Broken/Truncated.cbz"
+emptyarchive = "comics/Broken/Empty archive.cbz"
+brokenpage = "comics/Broken/Broken page.cbz"
+oneshot = "comics/_oneshots/Lone Kite.cbz"
+kettle1 = "manga/Kettle Club/Kettle Club v01.cbz"
+twin = "manga/Twins/Twin A.cbz"
+epub1 = "ebooks/Quiet Engines/Quiet Engines 1.epub"
+epub2 = "ebooks/Quiet Engines/Quiet Engines 3.epub"
+epubfixed = "ebooks/Layouts/Fixed.epub"
+epubdivina = "ebooks/Layouts/Divina.epub"
+epubkobo = "ebooks/Layouts/Kobo.kepub.epub"
+epubmissing = "ebooks/Layouts/Missing resource.epub"
+pdf = "ebooks/Documents/Report.pdf"
+pdfscans = "ebooks/Documents/Scans.pdf"
+pdfmixed = "ebooks/Documents/Mixed sizes.pdf"
+vault1 = "private/Vault/Vault 1.cbz"
+
+[collection]
+ordered = "Ordered shelf"
+unordered = "élan"
+private = "Only private"
+imported = "Coastal Stories"
+
+[readlist]
+evening = "Evening list"
+unordered = "Unordered"
+errors = "Empty errors"
+imported = "Waterline"
+
+[hash]
+# table, path, column, page
+harbor1 = ["book", "comics/Harbor Lights/Harbor Lights 001.cbz", "file_hash_koreader", 0]
+pebble1 = ["book", "comics/Pebble Road/Pebble Road #1.cbz", "file_hash_koreader", 0]
+epub1 = ["book", "ebooks/Quiet Engines/Quiet Engines 1.epub", "file_hash_koreader", 0]
+pdf = ["book", "ebooks/Documents/Report.pdf", "file_hash_koreader", 0]
+rar = ["book", "comics/Archives/rar4.rar", "file_hash_koreader", 0]
+credits = ["page", "manga/Tin Garden/Tin Garden 1.cbz", "file_hash", 5]
+blank = ["page", "manga/Kettle Club/Kettle Club v03.cbz", "file_hash", 7]
+
+[poster]
+# table, entity, type, index
+book_generated = ["thumbnail_book", "book.harbor1", "GENERATED", 0]
+book_uploaded = ["thumbnail_book", "book.harbor1", "USER_UPLOADED", 0]
+book_uploaded2 = ["thumbnail_book", "book.harbor1", "USER_UPLOADED", 1]
+book_sidecar = ["thumbnail_book", "book.harbor2", "SIDECAR", 0]
+book_epub = ["thumbnail_book", "book.epub1", "GENERATED", 0]
+book_private = ["thumbnail_book", "book.vault1", "GENERATED", 0]
+series_sidecar = ["thumbnail_series", "series.harbor", "SIDECAR", 0]
+series_uploaded = ["thumbnail_series", "series.pebble", "USER_UPLOADED", 0]
+collection = ["thumbnail_collection", "collection.ordered", "USER_UPLOADED", 0]
+readlist = ["thumbnail_readlist", "readlist.evening", "USER_UPLOADED", 0]
+
+[asset]
+# file names have a hash of their content: folder, start of the name, extension
+script = ["js", "app.", "js"]
+style = ["css", "app.", "css"]
+font = ["fonts", "", "woff2"]
+font_woff = ["fonts", "roboto", "woff"]
+next_script = ["assets", "index-", "js"]
+next_style = ["assets", "index-", "css"]

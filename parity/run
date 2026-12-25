@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+# Compares two servers. Only starts containers, the comparisons are in parity/tool.
+#   ./dev parity read      responses to the requests of parity/corpus, from the same data
+#   ./dev parity write     ordered changes of parity/sequences, then the databases
+#   ./dev parity scan      databases after scanning the same files from nothing
+#   ./dev parity rollback  the left server runs on data changed by the right server
+#   ./dev parity all       all of the above, on both databases
+#   ./dev parity webui     builds the web interfaces, and compares the files with the original ones
+#   ./dev parity coverage  API operations without a case
+#   ./dev parity selftest  checks that the tool finds deliberate differences
+#   ./dev parity setup     only prepare the library and the data
+#   ./dev parity bench-library   generate the large library (volume komga-rs-parity-bench)
+#   ./dev parity clean     remove the volumes of this tool
+# Options:
+#   --db sqlite|postgres   default: sqlite
+#   --filter TEXT          only cases or sequences containing TEXT, can be repeated
+#   --left IMAGE           default: the original server
+#   --right IMAGE          default: komga-rs
+#   --left-command CMD, --right-command CMD   replace the arguments of the image
+#   --pg 15|18             PostgreSQL version, default: 18
+#   --mutate               alter the responses of the right server, all changes must be found
+#   --keep                 keep the servers running at the end
+# Results are in parity/out. The exit code is 1 when there are differences.
+set -euo pipefail
+cd "$(dirname "$0")"
+here=$PWD
+original=ghcr.io/browningluke/komga:sha-a871fc7
+prefix=komga-rs-parity
+tools=komga-rs-parity
+network=komga-rs
+memory=1000m
+
+mode=${1:-help}; shift || true
+db=sqlite left=$original right=komga-rs pg=18 keep='' left_command='' right_command='' args=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --db) db=$2; shift ;;
+    --left) left=$2; shift ;;
+    --right) right=$2; shift ;;
+    --left-command) left_command=$2; shift ;;
+    --right-command) right_command=$2; shift ;;
+    --pg) pg=$2; shift ;;
+    --filter) args+=(--filter "$2"); shift ;;
+    --mutate) args+=(--mutate) ;;
+    --keep) keep=1 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+case $db in sqlite|postgres) ;; *) echo "unknown database: $db" >&2; exit 2 ;; esac
+
+run=$prefix-$$
+snap=$prefix-snap-$db
+library=$prefix-small
+label=(--label komga-rs --label "komga-rs-parity-run=$$")
+
+cleanup() {
+  [ -z "$keep" ] || { echo "kept: containers and volumes $run-*"; return; }
+  docker ps -aq --filter "label=komga-rs-parity-run=$$" | xargs docker rm -fv >/dev/null 2>&1 || true
+  docker volume ls -q --filter "label=komga-rs-parity-run=$$" | xargs docker volume rm >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+ensure() {
+  docker network inspect $network >/dev/null 2>&1 || docker network create --label komga-rs $network >/dev/null
+  docker build -q --label komga-rs -t $tools . >/dev/null
+  mkdir -p out
+}
+volume() { docker volume inspect "$1" >/dev/null 2>&1 || docker volume create --label komga-rs "$1" >/dev/null; }
+work_volume() { docker volume create "${label[@]}" "$1" >/dev/null; }
+
+# python in the tools container; extra docker options in $mounts
+mounts=()
+since=
+tool() {
+  docker run --rm -i "${label[@]}" --network $network --memory 1g -v "$here:/parity:ro" -v "$here/out:/out" \
+    -v "$here/../tests/fixtures:/fixtures:ro" -v "$here/../crates/server/assets/openapi.json:/openapi.json:ro" \
+    -e PARITY_DB="$db" -e PARITY_SINCE="$since" -e PARITY_PG="$run-pg" ${mounts[@]+"${mounts[@]}"} $tools python -m "$@"
+}
+
+start_pg() {
+  [ "$db" = postgres ] || return 0
+  docker run -d --name "$run-pg" "${label[@]}" --network $network --memory 512m --tmpfs /pgdata -e PGDATA=/pgdata/data \
+    -e POSTGRES_USER=komga -e POSTGRES_PASSWORD=komga -e POSTGRES_DB=left postgres:"$pg" -c fsync=off -c max_locks_per_transaction=256 >/dev/null
+  until docker exec "$run-pg" pg_isready -q -h 127.0.0.1 -U komga -d left; do sleep 0.3; done
+  docker exec "$run-pg" createdb -U komga right
+}
+
+# start_server left|right IMAGE COMMAND LIBRARY_MOUNT
+# Dates of files are stored in the timezone of the server, so it must not be UTC.
+start_server() {
+  local side=$1 image=$2 command=$3 books=$4 env=()
+  if [ "$db" = postgres ]; then
+    env=(-e "KOMGA_POSTGRESQL_URL=jdbc:postgresql://$run-pg:5432/$side" -e KOMGA_POSTGRESQL_USERNAME=komga -e KOMGA_POSTGRESQL_PASSWORD=komga)
+  fi
+  # shellcheck disable=SC2086
+  docker run -d --name "$run-$side" --hostname server "${label[@]}" --network $network --memory $memory -e TZ=America/New_York \
+    -e JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=45 -XX:TieredStopAtLevel=1" ${env[@]+"${env[@]}"} \
+    -v "$run-$side:/config" --mount "$books" "$image" $command >/dev/null
+}
+stop_server() { docker stop -t 30 "$run-$1" >/dev/null; docker rm "$run-$1" >/dev/null; }
+
+readonly_books="type=volume,src=$library,dst=/books,volume-subpath=books,readonly"
+
+make_library() { # kind, volume
+  volume "$2"
+  mounts=(-v "$2:/library"); tool tool.library "$1" /library; mounts=()
+}
+
+# The data all comparisons start from, always made by the original server.
+make_snapshot() {
+  make_library small $library
+  volume "$snap"
+  local version
+  version=$(cat tool/library.py tool/setup.py tool/client.py | cksum | cut -d' ' -f1)-$original-$([ "$db" = sqlite ] || echo "$pg")
+  mounts=(-v "$snap:/snap")
+  [ "$(docker run --rm "${label[@]}" -v "$snap:/snap:ro" $tools sh -c 'cat /snap/version 2>/dev/null || true')" != "$version" ] || { mounts=(); return 0; }
+  echo "preparing data ($db)"
+  docker run --rm "${label[@]}" -v "$snap:/snap" $tools sh -c 'rm -rf /snap/* && mkdir /snap/config'
+  start_pg
+  work_volume "$run-left"
+  mounts=(-v "$run-left:/left" -v "$library:/library:ro" -v "$snap:/snap")
+  tool tool.setup fonts /left
+  start_server left $original '' "$readonly_books"
+  tool tool.setup data "$run-left" || { docker logs --tail 8 "$run-left"; exit 1; }
+  stop_server left
+  docker run --rm "${label[@]}" --network $network -v "$run-left:/left" -v "$snap:/snap" -e PGPASSWORD=komga $tools sh -c "
+    set -e; rm -rf /left/logs; cp -a /left/. /snap/config/
+    [ $db = sqlite ] || pg_dump -h $run-pg -U komga -Fc -f /snap/dump left
+    echo '$version' > /snap/version"
+  [ "$db" = sqlite ] || docker rm -fv "$run-pg" >/dev/null
+  docker volume rm "$run-left" >/dev/null
+  mounts=()
+}
+
+# One copy of the snapshot for each server
+restore() {
+  start_pg
+  local side
+  for side in left right; do work_volume "$run-$side"; done
+  docker run --rm "${label[@]}" --network $network -v "$run-left:/left" -v "$run-right:/right" -v "$snap:/snap:ro" -e PGPASSWORD=komga $tools sh -c "
+    set -e; cp -a /snap/config/. /left/; cp -a /snap/config/. /right/
+    [ $db = sqlite ] || for s in left right; do pg_restore -h $run-pg -U komga -d \$s /snap/dump & done; wait"
+}
+
+# Each server gets its own files. Hard links keep the creation dates, which are used by the servers.
+writable_books() {
+  work_volume "$run-none"
+  docker run --rm "${label[@]}" -v "$library:/library" $tools sh -c "
+    mkdir -p /library/runs && find /library/runs -mindepth 1 -maxdepth 1 -mmin +120 -exec rm -rf {} +
+    for s in left right; do cp -al /library/books /library/runs/$run-\$s; done"
+}
+drop_books() { docker run --rm "${label[@]}" -v "$library:/library" $tools sh -c "rm -rf /library/runs/$run-*"; }
+books_of() { echo "type=volume,src=$library,dst=/books,volume-subpath=runs/$run-$1"; }
+
+compare() { # module
+  mounts=(-v "$run-left:/left" -v "$run-right:/right" -v "$library:/library:ro" -v "$snap:/snap:ro")
+  [ "$1" != write ] || for s in left right; do mounts+=(--mount "type=volume,src=$library,dst=/books/$s,volume-subpath=runs/$run-$s"); done
+  local status=0
+  tool "tool.$1" --left "$run-left" --right "$run-right" --db "$db" ${args[@]+"${args[@]}"} "${@:2}" || status=$?
+  mounts=()
+  if [ $status -gt 1 ]; then echo "the tool failed with status $status"; for s in left right; do echo "--- log of $s"; docker logs --tail 12 "$run-$s" 2>&1 || true; done; fi
+  return $status
+}
+
+case $mode in
+  setup) ensure; make_snapshot ;;
+  bench-library) ensure; make_library bench $prefix-bench ;;
+  coverage) ensure; tool tool.corpus ;;
+  selftest)
+    ensure; tool tool.selftest
+    for d in sqlite; do "$here/run" read --db $d --right $original --mutate; "$here/run" write --db $d --right $original --mutate; "$here/run" scan --db $d --right $original --mutate; done ;;
+  read)
+    ensure; make_snapshot; since=$(date -u +%Y-%m-%dT%H:%M:%S); restore
+    start_server left "$left" "$left_command" "$readonly_books"; start_server right "$right" "$right_command" "$readonly_books"
+    compare read ;;
+  write)
+    ensure; make_snapshot; since=$(date -u +%Y-%m-%dT%H:%M:%S); restore; writable_books
+    start_server left "$left" "$left_command" "$(books_of left)"; start_server right "$right" "$right_command" "$(books_of right)"
+    status=0; compare write || status=$?; [ -n "$keep" ] || drop_books; exit $status ;;
+  scan)
+    ensure; make_snapshot; since=$(date -u +%Y-%m-%dT%H:%M:%S); start_pg; work_volume "$run-left"; work_volume "$run-right"
+    start_server left "$left" "$left_command" "$readonly_books"; start_server right "$right" "$right_command" "$readonly_books"
+    compare scan ;;
+  rollback)
+    ensure; make_snapshot; since=$(date -u +%Y-%m-%dT%H:%M:%S); restore; writable_books
+    start_server left "$left" "$left_command" "$(books_of left)"; start_server right "$right" "$right_command" "$(books_of right)"
+    status=0; compare write --save-ids || status=$?
+    [ $status -le 1 ] || exit $status
+    [ $status = 0 ] || echo "the changes gave different results: expect the same differences below"
+    stop_server left; stop_server right
+    start_server left "$left" "$left_command" "$(books_of left)"; start_server right "$left" "$left_command" "$(books_of right)"
+    status=0; compare read --rollback || status=$?; [ -n "$keep" ] || drop_books; exit $status ;;
+  webui)
+    ensure
+    docker build --label komga-rs -t komga-rs-webui -f ../docker/webui.Dockerfile ../webui
+    work_volume "$run-left"; work_volume "$run-web"
+    docker run --rm "${label[@]}" --user 0 -v "$run-web:/work" --entrypoint cp $original /app/application.jar /work/
+    docker create --name "$run-files" "${label[@]}" komga-rs-webui none >/dev/null
+    docker cp -q "$run-files:/public" - | docker run --rm -i "${label[@]}" -v "$run-web:/work" $tools tar -x -C /work
+    status=0
+    for base in "" /komga; do
+      start_server left $original "${base:+--server.servlet.context-path=$base}" "type=volume,src=$run-web,dst=/books"
+      mounts=(-v "$run-web:/work:ro"); tool tool.webui "$run-left" "$base" || status=1
+      stop_server left
+    done
+    exit $status ;;
+  all)
+    status=0
+    for d in sqlite postgres; do for m in read write scan rollback; do
+      echo "=== $m, $d"
+      "$here/run" $m --db $d --left "$left" --right "$right" --left-command "$left_command" --right-command "$right_command" ${args[@]+"${args[@]}"} || status=1
+    done; done
+    exit $status ;;
+  clean) docker volume ls -q --filter label=komga-rs | grep "^$prefix-" | xargs docker volume rm ;;
+  *) sed -n '2,26p' run ;;
+esac

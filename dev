@@ -6,6 +6,7 @@
 #   ./dev sh [cmd]          shell in the toolchain container
 #   ./dev pg-up | pg-down   PostgreSQL test servers (15 and 18)
 #   ./dev upstream-check    source map and unmodified copies match the baseline
+#   ./dev parity [mode]     compare with the original server, see parity/README.md
 #   ./dev image             rebuild the toolchain image
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -49,6 +50,7 @@ case $cmd in
   check) pg_up; run bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --lib --bins --tests' ;;
   pg-up) pg_up; echo "$TEST_POSTGRES_URLS" ;;
   pg-down) docker rm -f komga-rs-pg15 komga-rs-pg18 ;;
+  parity) exec parity/run "$@" ;;
   upstream-check) exec scripts/upstream-check ;;
-  *) sed -n '2,11p' "$0" ;;
+  *) sed -n '2,12p' "$0" ;;
 esac
