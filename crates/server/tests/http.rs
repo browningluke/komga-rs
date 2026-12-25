@@ -769,6 +769,10 @@ async fn bodies() {
     );
     assert!(answer.body.contains("Content-Type 'text/plain' is not supported."));
     assert!(!answer.header("accept").is_empty());
+    // without a type, only a body is refused
+    let answer = server.send(admin(Method::PATCH, "/api/v1/any", &[], "")).await;
+    assert_eq!(answer.status, 400);
+    assert!(answer.body.contains("Required request body is missing"));
     let answer = server.send(admin(Method::PATCH, "/api/v1/any", &[], "{}")).await;
     assert!(
         answer

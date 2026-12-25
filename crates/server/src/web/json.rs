@@ -31,10 +31,9 @@ pub struct ValidJson<T>(pub T);
 impl<S: Sync, T: DeserializeOwned> FromRequest<S> for JsonBody<T> {
     type Rejection = ApiError;
 
-    async fn from_request(request: Request, _: &S) -> Result<Self, ApiError> {
-        check_content_type(&request)?;
-        let bytes = read_body(request.into_body()).await?;
-        from_slice(&bytes).map(JsonBody)
+    async fn from_request(request: Request, state: &S) -> Result<Self, ApiError> {
+        let body = <Self as OptionalFromRequest<S>>::from_request(request, state).await?;
+        body.ok_or_else(missing_body)
     }
 }
 
@@ -97,8 +96,12 @@ fn check_content_type(request: &Request) -> Result<(), ApiError> {
     Err(unsupported(format!("Content-Type '{content_type}' is not supported.")))
 }
 
+fn missing_body() -> ApiError {
+    ApiError::bad_request("Required request body is missing")
+}
+
 pub fn from_slice<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, ApiError> {
-    from_slice_or_null(bytes)?.ok_or_else(|| ApiError::bad_request("Required request body is missing"))
+    from_slice_or_null(bytes)?.ok_or_else(missing_body)
 }
 
 fn from_slice_or_null<T: DeserializeOwned>(bytes: &[u8]) -> Result<Option<T>, ApiError> {
