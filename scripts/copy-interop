@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Checks that `komga copy-to-postgresql` gives the same result as the script of the fork, and that the original server
-# starts on it. The sources are the databases of COPY_SOURCE, a volume with the configuration directory of the original
-# server, and the same with difficult values in all tables.
+# starts on it. The sources are the data of the parity tool, and the same with difficult values in all tables.
+# KOMGA_IMAGE needs support for PostgreSQL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. ./upstream.env
 ref=${UPSTREAM_REF:-$(git rev-parse --path-format=absolute --git-common-dir)/../.work/reference}
-image=${KOMGA_IMAGE:-ghcr.io/browningluke/komga:sha-a871fc7}
-source=${COPY_SOURCE:-komga-rs-seed-config}
-login=${COPY_LOGIN:-admin@example.org:password}
+snapshot=komga-rs-parity-snap-sqlite # made by ./dev parity setup
+login='admin@example.org:admin password'
 name=komga-rs-copy-$$
 hosts="komga-rs-pg15 komga-rs-pg18"
 ./dev pg-up >/dev/null
+./dev parity setup >/dev/null
+mkdir -p target-interop/script
+git -C "$ref" archive "$FORK_COMMIT:scripts/sqlite-to-postgresql" | tar -x -C target-interop/script
 run() { docker run --rm --label komga-rs --network komga-rs "$@"; }
 psql() { docker exec -i "$1" psql -qAtU komga -v ON_ERROR_STOP=1 -d "$2"; }
 cleanup() {
@@ -23,7 +26,7 @@ cleanup() {
 trap cleanup EXIT
 start() { # database, command to run while the original server is running
   docker run -d --name $name --label komga-rs --network komga-rs --memory 1500m \
-    -e KOMGA_POSTGRESQL_URL=jdbc:postgresql://$1 -e KOMGA_POSTGRESQL_USERNAME=komga -e KOMGA_POSTGRESQL_PASSWORD=komga "$image" >/dev/null
+    -e KOMGA_POSTGRESQL_URL=jdbc:postgresql://$1 -e KOMGA_POSTGRESQL_USERNAME=komga -e KOMGA_POSTGRESQL_PASSWORD=komga "$KOMGA_IMAGE" >/dev/null
   for _ in $(seq 90); do
     if docker logs $name 2>&1 | grep -q 'Started ApplicationKt'; then
       ${2:-true}
@@ -40,11 +43,10 @@ requests() {
     get books/\$(get 'books?size=1&media_status=READY' | jq -r .content[0].id)/thumbnail | wc -c"
 }
 
-mkdir -p target-interop
 ./dev sh 'cargo build -q -p komga-server && cp /target/debug/komga target-interop/' 2>/dev/null
 for v in seed difficult; do
   docker volume create --label komga-rs $name-$v >/dev/null
-  run -v "$source:/from:ro" -v $name-$v:/to komga-rs-dev sh -c 'cp /from/*.sqlite* /to/'
+  run -v "$snapshot:/from:ro" -v $name-$v:/to komga-rs-dev sh -c 'cp /from/config/*.sqlite* /to/'
 done
 run -i -v $name-difficult:/config komga-rs-dev python3 - <<'PYTHON'
 import sqlite3
@@ -96,7 +98,7 @@ for host in $hosts; do
   for v in seed difficult; do
     for db in python rust; do echo "create database copy_$db template copy_empty" | psql $host komga; done
     arguments=(--sqlite-dir /config --skip-orphans)
-    run -v $name-$v:/config:ro -v "$ref/scripts/sqlite-to-postgresql:/script:ro" -e PGPASSWORD=komga python:3.13-slim-trixie sh -c '
+    run -v $name-$v:/config:ro -v "$PWD/target-interop/script:/script:ro" -e PGPASSWORD=komga python:3.13-slim-trixie sh -c '
       pip install -q --root-user-action=ignore "psycopg[binary]==3.3.11" && python -B /script/migrate.py "$@"' - \
       "${arguments[@]}" --postgres-url postgresql://komga@$host/copy_python 2>&1 | tee target-interop/python.txt | tail -1
     run -v $name-$v:/config:ro -v "$PWD/target-interop:/bin-interop:ro" -e KOMGA_POSTGRESQL_URL=jdbc:postgresql://$host/copy_rust \
@@ -115,5 +117,5 @@ for host in $hosts; do
   done
   echo "drop database copy_empty" | psql $host komga
 done
-rm -f target-interop/{python,rust}.{sql,txt}
+rm -rf target-interop/{python,rust}.{sql,txt} target-interop/script
 echo OK

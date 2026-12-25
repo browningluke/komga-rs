@@ -15,8 +15,8 @@
 #   --db sqlite|postgres   default: sqlite
 #   --filter TEXT          only cases with TEXT in the file name, operation, user, or request, and
 #                          only sequences with TEXT in the file name. Can be repeated
-#   --left IMAGE           default: the original server
-#   --right IMAGE          default: komga-rs
+#   --left IMAGE           default: the original server, KOMGA_IMAGE in upstream.env
+#   --right IMAGE          default: the one of ./dev release-image
 #   --left-command CMD, --right-command CMD   replace the arguments of the image
 #   --pg 15|18             PostgreSQL version, default: 18
 #   --mutate               alter the responses of the right server, all changes must be found
@@ -27,7 +27,7 @@ cd "$(dirname "$0")"
 here=$PWD
 
 mode=${1:-help}; shift || true
-db=sqlite left='' right=komga-rs pg=18 keep='' left_command='' right_command='' args=()
+db=sqlite left='' right='' pg=18 keep='' left_command='' right_command='' args=()
 while [ $# -gt 0 ]; do
   case $1 in
     --db) db=$2; shift ;;
@@ -46,7 +46,7 @@ done
 case $db in sqlite|postgres) ;; *) echo "unknown database: $db" >&2; exit 2 ;; esac
 
 . ./lib.sh
-left=${left:-$original}
+left=${left:-$original} right=${right:-$ours}
 
 compare() { # module
   mounts=(-v "$run-left:/left" -v "$run-right:/right" -v "$library:/library:ro" -v "$snap:/snap:ro")

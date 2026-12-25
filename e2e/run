@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests the web interfaces of a server in a headless browser: ./dev e2e [options]
-#   --image IMAGE         default: komga-rs
+#   --image IMAGE         default: the one of ./dev release-image
 #   --command CMD         replaces the arguments of the image
 #   --ui classic|next     only one of the interfaces. Default: both
 #   --filter TEXT         only scenarios with TEXT in the name. Can be repeated
@@ -12,7 +12,7 @@
 # Screenshots and logs of failures are in e2e/out. The exit code is 1 when there are failures.
 set -euo pipefail
 cd "$(dirname "$0")"
-image=komga-rs command='' base='' repeat=1 list='' keep='' args=()
+image='' command='' base='' repeat=1 list='' keep='' args=()
 while [ $# -gt 0 ]; do
   case $1 in
     --image) image=$2; shift ;;
@@ -30,6 +30,7 @@ case ${base:=both} in both) bases=(/ /komga) ;; *) bases=("$base") ;; esac
 
 db=sqlite pg=18 here=$PWD/../parity
 . "$here/lib.sh"
+image=${image:-$ours}
 
 # The browser and the servers fit in 2 GB
 browser() {

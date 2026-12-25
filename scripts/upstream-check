@@ -1,29 +1,71 @@
 #!/usr/bin/env bash
-# Every Kotlin source file of the baseline must be in the source map, and unmodified copies must match.
-# --strict also fails on TODO entries.
+# Compares this repository with the version of Komga in upstream.env: the source map, the unmodified copies, and versions.
+#   --strict   also fails on TODO entries of the source map
+#   --update   first replaces the unmodified copies
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. ./upstream.env
 ref=${UPSTREAM_REF:-$(git rev-parse --path-format=absolute --git-common-dir)/../.work/reference}
-base=$(grep -m1 'feat/postgresql` |' UPSTREAM.md | grep -oE '[0-9a-f]{40}')
+for commit in "$KOMGA_COMMIT" "$FORK_COMMIT"; do
+  git -C "$ref" cat-file -e "$commit^{commit}" 2>/dev/null || { echo "commit $commit is not in $ref, see UPSTREAM.md"; exit 2; }
+done
 fail=0
-while read -r f; do
-  grep -qF "| \`$f\` |" UPSTREAM.md || { echo "missing from source map: $f"; fail=1; }
-done < <(git -C "$ref" ls-tree -r --name-only "$base" komga/src/main/kotlin komga/src/flyway/kotlin | sed 's|^komga/src/||')
+problem() { echo "$*"; fail=1; }
+upstream() { git -C "$ref" show "$KOMGA_COMMIT:$1"; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-compare() { # upstream tree, local directory
-  mkdir -p "$tmp/$2"; git -C "$ref" archive "$base:$1" | tar -x -C "$tmp/$2"
-  (cd "$tmp/$2" && find . -type f) | while read -r f; do
-    cmp -s "$tmp/$2/$f" "$2/$f" || echo "differs from upstream: $2/$f"
-  done
-}
-out=$(compare komga-webui webui/komga-webui; compare next-ui webui/next-ui
-      compare komga/src/flyway/resources crates/db/migrations; compare komga/src/test/resources tests/fixtures
-      compare komga/src/main/resources/embeddedFonts crates/server/assets/embeddedFonts
-      git -C "$ref" show "$base:komga/docs/openapi.json" | cmp -s - crates/server/assets/openapi.json || echo "differs from upstream: openapi.json")
-[ -z "$out" ] || { echo "$out"; fail=1; }
-twice=$(grep -oE '^\| `(main|flyway)/[^`]+`' UPSTREAM.md | sort | uniq -d)
-[ -z "$twice" ] || { echo "twice in the source map:"; echo "$twice"; fail=1; }
-todo=$(grep -cE '^\| `(main|flyway)/.*\| TODO \|' UPSTREAM.md || true)
+
+# unmodified copies: directory of upstream, directory here
+copies="komga-webui webui/komga-webui
+next-ui webui/next-ui
+komga/src/flyway/resources crates/db/migrations
+komga/src/test/resources tests/fixtures
+komga/src/main/resources/embeddedFonts crates/server/assets/embeddedFonts"
+extract() { mkdir -p "$tmp/$3"; git -C "$ref" archive "$1:$2" | tar -x -C "$tmp/$3"; }
+extract "$FORK_COMMIT" komga/src/flyway/resources crates/db/migrations # for PostgreSQL
+while read -r from to; do extract "$KOMGA_COMMIT" "$from" "$to"; done <<<"$copies"
+mkdir -p "$tmp/crates/server/assets"; upstream komga/docs/openapi.json >"$tmp/crates/server/assets/openapi.json"
+files=$(cd "$tmp" && find . -type f | sed "s|^\./||" | sort)
+# migrations for PostgreSQL can be written here before the fork has them
+extra=$({ while read -r _ to; do git -c core.quotepath=off ls-files -co --exclude-standard "$to"; done <<<"$copies"; } | sort -u |
+  comm -23 - <(echo "$files") | grep -v '^crates/db/migrations/.*/postgresql/' || true)
+if [ "${1:-}" = --update ]; then
+  [ -z "$extra" ] || tr '\n' '\0' <<<"$extra" | xargs -0 rm -f
+  cp -R "$tmp/." .
+  extra=''
+fi
+[ -z "$extra" ] || problem "not in upstream:"$'\n'"$extra"
+out=$(while read -r f; do cmp -s "$tmp/$f" "$f" || echo "differs from upstream: $f"; done <<<"$files")
+[ -z "$out" ] || problem "$out"
+
+# every Kotlin source file must be in the source map
+map=$(grep -E '^\| `(main|flyway)/' UPSTREAM.md)
+kotlin=$(git -C "$ref" ls-tree -r --name-only "$KOMGA_COMMIT" komga/src/main/kotlin komga/src/flyway/kotlin | sed 's|^komga/src/||' | sort)
+mapped=$(cut -d'`' -f2 <<<"$map" | sort)
+out=$(comm -23 <(echo "$kotlin") <(echo "$mapped") | sed 's/^/missing from the source map: /')
+out+=$(comm -13 <(echo "$kotlin") <(echo "$mapped" | uniq) | sed 's/^/only in the source map, deleted upstream: /')
+out+=$(uniq -d <<<"$mapped" | sed 's/^/twice in the source map: /')
+[ -z "$out" ] || problem "$out"
+out=$(cut -d'|' -f3 <<<"$map" | grep -v '^ n/a:' | { grep -oE '`[^`]+/[^`]+`' || true; } | tr -d '`' | sort -u |
+  while read -r f; do [ -e "$f" ] || echo "in the source map, but does not exist: $f"; done)
+[ -z "$out" ] || problem "$out"
+todo=$(grep -c '| TODO |$' <<<"$map" || true)
 echo "source map: $todo TODO"
 [ "${1:-}" != --strict ] || [ "$todo" = 0 ] || fail=1
+
+# versions
+same() { [ "$2" = "$3" ] || problem "$1 is '$3' upstream, and '$2' here"; }
+same KOMGA_VERSION "$KOMGA_VERSION" "$(upstream gradle.properties | sed -n 's/^version=//p')"
+same KOMGA_COMMIT_TIME "$KOMGA_COMMIT_TIME" "$(TZ=UTC git -C "$ref" show -s --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$KOMGA_COMMIT")"
+build=$(upstream komga/build.gradle.kts)
+version_of() { sed -n "s/.*[\":]$1:\([0-9.]*\)\".*/\1/p" <<<"$build" | head -1; }
+same TIKA_VERSION "$TIKA_VERSION" "$(version_of tika-core)"
+same SPRINGDOC_VERSION "$SPRINGDOC_VERSION" "$(version_of springdoc-openapi-starter-webmvc-ui)"
+same LUCENE_VERSION "$LUCENE_VERSION" "$(upstream gradle/libs.versions.toml | sed -n 's/^lucene *= *"\([^"]*\)".*/\1/p')"
+index=$(upstream komga/src/main/kotlin/org/gotson/komga/infrastructure/search/SearchIndexLifecycle.kt | sed -n 's/.*INDEX_VERSION = //p')
+same "INDEX_VERSION in crates/search/src/index.rs" "$(sed -n 's/^pub const INDEX_VERSION: u32 = \(.*\);/\1/p' crates/search/src/index.rs)" "$index"
+for ui in komga-webui next-ui; do
+  stage=$(tr -d - <<<"${ui#komga-}")
+  same "the version of Node for $ui in docker/webui.Dockerfile" \
+    "$(sed -n "s/^FROM .*node:\([0-9]*\).* AS $stage$/\1/p" docker/webui.Dockerfile)" "$(upstream $ui/.nvmrc)"
+done
 exit $fail

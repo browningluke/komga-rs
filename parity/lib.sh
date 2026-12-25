@@ -1,7 +1,9 @@
 # Functions which start servers and copy data. Sourced by parity/run, e2e/run, and bench/run, which first set:
 #   here   the directory of this file        db    sqlite or postgres
 #   keep   not empty to keep the servers     pg    version of PostgreSQL
-original=ghcr.io/browningluke/komga:sha-a871fc7
+. "$here/../upstream.env"
+original=$KOMGA_IMAGE
+ours=komga-rs-release:$(docker version -f '{{.Server.Arch}}') # made by ./dev release-image
 prefix=komga-rs-parity
 tools=komga-rs-parity
 network=komga-rs
@@ -54,6 +56,9 @@ start_pg() {
 # Dates of files are stored in the timezone of the server, so it must not be UTC.
 start_server() {
   local side=$1 image=$2 command=$3 books=$4 env=()
+  if [ "$image" = "$ours" ] && ! docker image inspect "$image" >/dev/null 2>&1; then
+    echo "there is no image $image, make it with ./dev release-image" >&2; exit 2
+  fi
   if [ "$db" = postgres ]; then
     env=(-e "KOMGA_POSTGRESQL_URL=jdbc:postgresql://$run-pg:5432/$side" -e KOMGA_POSTGRESQL_USERNAME=komga -e KOMGA_POSTGRESQL_PASSWORD=komga)
   fi

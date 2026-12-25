@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Checks that the original server starts on databases created here, and that we can open databases created by it.
+#   --sqlite             leaves out PostgreSQL, for an image of the original server which doesn't support it
+#   --update-reference   only creates crates/db/tests/reference again, from new databases of the original server
 set -euo pipefail
 cd "$(dirname "$0")/.."
-image=${KOMGA_IMAGE:-ghcr.io/browningluke/komga:sha-a871fc7}
+. ./upstream.env
 name=komga-rs-interop-$$
 export TEST_POSTGRES_URLS=$(./dev pg-up)
 trap 'docker rm -f $name >/dev/null 2>&1 || true; docker volume rm $name-ours $name-theirs >/dev/null 2>&1 || true' EXIT
 
 original() { # docker arguments: starts the original server, logs in, and stops it
-  docker run -d --name $name --label komga-rs --network komga-rs --memory 1500m "$@" "$image" >/dev/null
-  for _ in $(seq 60); do
+  docker run -d --name $name --label komga-rs --network komga-rs --memory 1500m "$@" "$KOMGA_IMAGE" >/dev/null
+  for _ in $(seq 90); do
     if docker logs $name 2>&1 | grep -q 'Started ApplicationKt'; then
       # the user is created the first time, and must still be there afterwards
       docker run --rm --label komga-rs --network komga-rs komga-rs-dev bash -c "
@@ -29,11 +31,29 @@ ours() { # docker arguments, --, arguments of the example
 }
 
 mkdir -p target-interop
-./dev sh 'cargo build -q -p komga-db --example migrate && cp /target/debug/examples/migrate target-interop/' 2>/dev/null
 for v in ours theirs; do docker volume create --label komga-rs $name-$v >/dev/null; done
+if [ "${1:-}" = --update-reference ]; then
+  ./dev sh true # makes the toolchain image
+  original -v $name-theirs:/config
+  for db in main:database tasks:tasks; do
+    docker run --rm -i --label komga-rs -v $name-theirs:/config -v "$PWD/crates/db/tests/reference:/reference:ro" komga-rs-dev \
+      python3 - "${db#*:}" >"target-interop/$db.txt" <<'PYTHON'
+import sqlite3, sys
+db = sqlite3.connect(f"/config/{sys.argv[1]}.sqlite")
+for query in ["history", "schema"]:
+    for (line,) in db.execute(open(f"/reference/{query}.sql").read()):
+        print(line)
+PYTHON
+    mv "target-interop/$db.txt" "crates/db/tests/reference/sqlite-${db%:*}.txt"
+  done
+  echo "written, look at the changes with git diff crates/db/tests/reference"; exit
+fi
+
+./dev sh 'cargo build -q -p komga-db --example migrate && cp /target/debug/examples/migrate target-interop/' 2>/dev/null
 
 echo "SQLite: created here"; ours -v $name-ours:/config -- /config; original -v $name-ours:/config; ours -v $name-ours:/config -- /config
 echo "SQLite: created by the original"; original -v $name-theirs:/config; ours -v $name-theirs:/config -- /config; original -v $name-theirs:/config
+[ "${1:-}" != --sqlite ] || { echo OK; exit; }
 for host in komga-rs-pg15 komga-rs-pg18; do
   for first in ours original; do
     schema=interop_${first}_$$
@@ -42,6 +62,9 @@ for host in komga-rs-pg15 komga-rs-pg18; do
     url=postgres://komga:komga@$host/komga
     echo "$host: created by $first"
     if [ $first = ours ]; then ours -- $url $schema; original "${pg[@]}"; else original "${pg[@]}"; fi
+    # an image without support for PostgreSQL starts too, on SQLite
+    users=$(docker exec $host psql -qAtU komga -c "select count(*) from $schema.\"user\"" 2>/dev/null || true)
+    [ "$users" = 1 ] || { echo "$KOMGA_IMAGE did not use PostgreSQL, try --sqlite"; exit 1; }
     ours -- $url $schema
     for s in "" _tasks _sessions _sessions_rs; do
       docker exec $host psql -qU komga -c "set client_min_messages = error; drop schema if exists $schema$s cascade"

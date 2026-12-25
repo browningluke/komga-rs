@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compares the speed and the memory of two servers: ./dev bench [options]
 #   --left IMAGE          default: the original server
-#   --right IMAGE         default: komga-rs
+#   --right IMAGE         default: the one of ./dev release-image
 #   --left-command CMD, --right-command CMD   replace the arguments of the image
 #   --library small|bench default: small (139 books of all kinds). bench has 3000 books, and needs 2.2 GB of disk:
 #                         ./dev parity bench-library generates it, it is only removed with --remove-library
@@ -13,10 +13,10 @@
 #                         because a quota would pause it. Java uses a quarter of it for
 #                         its heap. The original still runs out of memory for a few parallel PDF pages
 #   --remove-library      remove the library `bench` at the end
-# The servers never run at the same time. Prints a table for README.md, and writes bench/out/<library>-<database>.json.
+# The servers never run at the same time. Prints a table, all values are in bench/out.
 set -euo pipefail
 cd "$(dirname "$0")"
-left='' right=komga-rs left_command='' right_command='' kind=small db=sqlite rounds=3 starts=2 rest=30 cpus=2 limit=2g remove='' keep='' pg=18
+left='' right='' left_command='' right_command='' kind=small db=sqlite rounds=3 starts=2 rest=30 cpus=2 limit=2g remove='' keep='' pg=18
 while [ $# -gt 0 ]; do
   case $1 in
     --left) left=$2; shift ;;
@@ -39,7 +39,7 @@ case $db in sqlite|postgres) ;; *) echo "unknown database: $db" >&2; exit 2 ;; e
 
 here=$PWD/../parity
 . "$here/lib.sh"
-left=${left:-$original}
+left=${left:-$original} right=${right:-$ours}
 memory=$limit
 java_options='' # the original as it is delivered
 case $kind in

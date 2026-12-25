@@ -3,9 +3,10 @@
 #   ./dev cargo <args>      any cargo command
 #   ./dev check             format, clippy, tests
 #   ./dev test [args]       tests only, with PostgreSQL available
+#   ./dev fmt               format the code
 #   ./dev sh [cmd]          shell in the toolchain container
 #   ./dev pg-up | pg-down   PostgreSQL test servers (15 and 18)
-#   ./dev upstream-check    source map and unmodified copies match the baseline
+#   ./dev upstream-check    compare with the version of Komga in upstream.env, see UPSTREAM.md
 #   ./dev parity [mode]     compare with the original server, see parity/README.md
 #   ./dev e2e [options]     test the web interfaces in a browser, see e2e/run
 #   ./dev bench [options]   compare the speed and the memory of two servers, see bench/run
@@ -48,7 +49,8 @@ release_image() { # platform, by default the one of Docker
   local arch=${1:-$(docker version -f "{{.Server.Arch}}")}
   case $arch in arm64|amd64) ;; *) echo "unsupported platform: $arch" >&2; exit 1 ;; esac
   docker build "${label[@]}" -t komga-rs-webui -f docker/webui.Dockerfile webui
-  docker build "${label[@]}" -t komga-rs-swagger-ui -f docker/swagger-ui.Dockerfile docker
+  docker build "${label[@]}" -t komga-rs-swagger-ui --build-arg SWAGGER_UI_VERSION="$(. ./upstream.env; echo "$SWAGGER_UI_VERSION")" \
+    -f docker/swagger-ui.Dockerfile docker
   docker build "${label[@]}" --platform "linux/$arch" -t "komga-rs-release:$arch" -f docker/Dockerfile \
     --build-arg VERSION="$(sed -n "s/^version = \"\(.*\)\"/\1/p" Cargo.toml | head -1)" .
 }
@@ -67,6 +69,6 @@ case $cmd in
   e2e) exec e2e/run "$@" ;;
   bench) exec bench/run "$@" ;;
   release-image) release_image "${1:-}" ;;
-  upstream-check) exec scripts/upstream-check ;;
-  *) sed -n '2,16p' "$0" ;;
+  upstream-check) exec scripts/upstream-check "$@" ;;
+  *) sed -n '2,15p' "$0" ;;
 esac
