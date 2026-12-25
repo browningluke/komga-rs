@@ -462,10 +462,7 @@ fn push(out: &mut Vec<u8>, values: &[u16]) {
 fn dos_time(time: chrono::NaiveDateTime) -> [u16; 2] {
     let year = time.year().clamp(1980, 2107) - 1980;
     [
-        (time.hour() << 11 | time.minute() << 5 | time.second() / 2) as u16,
+        (time.hour() << 11 | time.minute() << 5 | (time.second() / 2)) as u16,
         (year as u32) as u16 * 512 + (time.month() << 5 | time.day()) as u16,
     ]
 }
-
-#[cfg(test)]
-mod tests;

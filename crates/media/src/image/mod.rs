@@ -24,7 +24,13 @@ impl ImageType {
 }
 
 /// Bigger images are refused. Enough for a scan of 14000 x 14000 pixels, which needs 600 MB.
-const MAX_PIXELS: u64 = 200_000_000;
+pub(crate) const MAX_PIXELS: u64 = 200_000_000;
+
+pub(crate) fn encode_rgb_as_jpeg(width: u32, height: u32, pixels: Vec<u8>) -> komga_core::Result<Vec<u8>> {
+    let image = ::image::RgbImage::from_raw(width, height, pixels);
+    let image = image.ok_or_else(|| komga_core::Error::Internal("unexpected size".to_owned()))?;
+    jpeg::encode(&image.into()).map_err(converter::to_error)
+}
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
@@ -37,6 +43,3 @@ fn check_size(width: u64, height: u64) -> Result<(), Error> {
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

@@ -17,6 +17,7 @@ const APPLICATION_XML: &str = "application/xml";
 /// How far a regular expression can look from its starting point.
 const REGEX_WINDOW: usize = 8 * 1024;
 
+#[derive(Default)]
 pub struct MimeTypes {
     /// Highest priority first.
     magics: Vec<Magic>,
@@ -177,17 +178,6 @@ impl MimeTypes {
         });
         types.root_elements.sort_by_key(|(_, _, media_type)| *media_type);
         Some(types)
-    }
-}
-
-impl Default for MimeTypes {
-    fn default() -> Self {
-        MimeTypes {
-            magics: vec![],
-            root_elements: vec![],
-            extensions: HashMap::new(),
-            aliases: HashMap::new(),
-        }
     }
 }
 
