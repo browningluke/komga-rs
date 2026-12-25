@@ -22,6 +22,7 @@ const PATH: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'+')
     .remove(b'$')
     .remove(b',')
+    .remove(b';')
     .remove(b'/');
 
 /// Same as `path.toUri().toURL()`. Java checks the disk to add the trailing slash, here the caller decides.
@@ -62,6 +63,10 @@ mod tests {
         let path = Path::new("/books/Éclair/Éclair 01.cbz");
         assert_eq!(path_to_url(path, false), url);
         assert_eq!(url_to_path(url).unwrap(), path);
+        // all characters of ASCII which are not escaped
+        let path = Path::new("/a;b&c=d+e$f,g:h@i!j~k*l'm(n)o-p_q.r");
+        assert_eq!(path_to_url(path, false), format!("file:{}", path.display()));
+        assert_eq!(path_to_url(Path::new("/a?#%[]{}|^`\"<>\\ \n"), false), "file:/a%3F%23%25%5B%5D%7B%7D%7C%5E%60%22%3C%3E%5C%20%0A");
         assert_eq!(path_to_url(Path::new("/books"), true), "file:/books/");
         assert_eq!(url_to_path("file:/books/").unwrap(), Path::new("/books"));
         assert_eq!(url_to_path("file:/books/").unwrap().to_str(), Some("/books"));
