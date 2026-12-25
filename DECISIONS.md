@@ -89,7 +89,7 @@ Komga sends the message of any exception to clients, which can have paths or SQL
 
 - To reverse: use the cause as the message in `ApiError::internal`, in `crates/server/src/web/error.rs`.
 
-## Long lists of ids are bound as JSON for SQLite
+## 14. Long lists of ids are bound as JSON for SQLite
 
 The original writes long lists of values to a temporary table. Here they are bound as a single JSON value, read with `json_each`. PostgreSQL still uses an array.
 
@@ -97,7 +97,7 @@ The original writes long lists of values to a temporary table. Here they are bou
 - Alternative: temporary tables, and removing the ones which are left behind.
 - To reverse: change `crates/db/src/temp_table.rs`.
 
-## On Deck uses other join conditions
+## 15. On Deck uses other join conditions
 
 The On Deck query returns the same books, but two of its conditions are different. With 100,000 books, the ones of the original need several seconds with SQLite, and minutes with PostgreSQL.
 
