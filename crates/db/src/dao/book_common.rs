@@ -64,7 +64,8 @@ pub fn get_books_on_deck_query(
                 .add(col("book", "id").eq(col("read_progress", "book_id")))
                 .add(col("read_progress", "user_id").eq(user_id)),
         )
-        .and_where(col("read_progress", "completed").is_null())
+        // the original checks `completed`, but PostgreSQL then expects a single row, and compares all books with each other
+        .and_where(col("read_progress", "book_id").is_null())
         .and_where(col("book", "series_id").in_subquery(on_deck_ids))
         .take();
 
@@ -103,7 +104,13 @@ pub fn get_books_on_deck_query(
             col("book", "series_id").eq(col("series_metadata", "series_id")),
         )
         // On Deck books are unread, so all values are null. The join allows to select the same columns as other queries.
-        .left_join("read_progress", Expr::cust("1 = 0"))
+        // The condition on the book is not in the original: without it, SQLite reads the whole table for each row.
+        .left_join(
+            "read_progress",
+            Condition::all()
+                .add(col("book", "id").eq(col("read_progress", "book_id")))
+                .add(Expr::cust("1 = 0")),
+        )
         .and_where(col("b2", "book_id").is_null())
         .take();
     let most_recent_read_date = col("cte_series", "most_recent_read_date");

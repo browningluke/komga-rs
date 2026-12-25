@@ -38,7 +38,9 @@ impl TempTable {
             TempTable::Json(json) => q
                 .expr_as(Expr::col("value"), "string")
                 .expr_as(Expr::col("key"), "rank")
-                .from_function(Func::cust("json_each").arg(json.as_str()), "strings"),
+                .from_function(Func::cust("json_each").arg(json.as_str()), "strings")
+                // with a limit SQLite stores the result and makes an index, instead of reading the JSON again for each row
+                .limit(i64::MAX as u64),
             TempTable::Array(values) => q
                 .expr_as(Expr::col("strings"), "string")
                 .expr_as(Expr::cust("row_number() over ()"), "rank")
