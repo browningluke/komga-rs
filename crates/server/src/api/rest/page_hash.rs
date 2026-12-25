@@ -101,9 +101,9 @@ async fn get_unknown_page_hash_thumbnail(
     let resize = params.opt_int("resize")?;
     principal.require(UserRole::Admin)?;
     let resize = resize
-        .map(u32::try_from)
-        .transpose()
-        .map_err(|_| ApiError::internal("negative size"))?;
+        .map(|size| u32::try_from(size).ok().filter(|s| *s > 0))
+        .map(|size| size.ok_or_else(|| ApiError::internal("the size must be positive")))
+        .transpose()?;
     let page = page_hash_lifecycle::get_page(&state.services, &page_hash, resize).await?;
     let page = page.ok_or(StatusCode::NOT_FOUND)?;
     let content_type = media_type_or_default(Some(&page.media_type));

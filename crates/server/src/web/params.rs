@@ -315,6 +315,7 @@ fn java_name<T>() -> String {
     let path = std::any::type_name::<T>();
     let name = match path.rsplit("::").next().unwrap_or(path) {
         "MediaStatus" => "Media$Status",
+        "PageHashAction" => "PageHashKnown$Action",
         "SeriesStatus" => "SeriesMetadata$Status",
         name => name,
     };
