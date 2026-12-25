@@ -63,6 +63,9 @@
 - If the kepubify program of the settings is not valid, the one of the configuration is used. Komga says that conversion is available, but it always fails.
 - The posters of empty collections and read lists are black images. Komga never answers these requests.
 - Search documents are updated in batches, a few moments after the change.
+- The event stream starts as soon as a client connects. Komga only sends the headers with the first event, up to 10 seconds later.
+- A client of the event stream which is thousands of events late is disconnected. Komga waits for it, and delays everyone else.
+- The types of tasks in the event `TaskQueueStatus` are sorted by name.
 
 ## Verification
 
