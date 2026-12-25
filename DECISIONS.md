@@ -196,3 +196,10 @@ When a one-shot is converted or gets another extension, the address of its serie
 - Reason: many requests for large pages at once could use all the memory. Measured with 20 at the same time, for pages of 4000 x 6000 pixels and 12 MB, in a debug build: at most 427 MB for the whole server. Usual pages are much smaller, so many of them still run together.
 - Alternative: no limit, like Komga. Large conversions finish sooner on a machine with many cores and a lot of memory.
 - To reverse: change `BUDGET` in `crates/service/src/memory_budget.rs`. Responses which wait for a slow client are not counted, and tasks have their own limit.
+
+## The commit in the server information is the one of Komga
+
+- Choice: `/actuator/info` has the commit of Komga which this version is based on, and the branch `komga-rs`. The version is also the one of Komga.
+- Reason: the new web interface links to this commit in the repository of Komga, and the version is compared with the releases of Komga. The old interface shows the branch next to the version, so users see which server is running.
+- Alternative: the commit of this repository. The link would not work.
+- To reverse: change `info` in `crates/server/src/actuator/mod.rs`. `UPSTREAM_COMMIT` is there too, and a test compares it with `UPSTREAM.md`.

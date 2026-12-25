@@ -3,7 +3,7 @@
 ## Left out on purpose
 
 - Desktop tray application (`komga-tray`)
-- Actuator endpoints which only make sense for a JVM, like heap dumps, thread dumps, and beans
+- These endpoints of the actuator, which answer with status 404: `beans`, `caches`, `conditions`, `configprops`, `env`, `flyway`, `httpexchanges`, `loggers`, `mappings`, `sbom`, `scheduledtasks`, `sessions`, and `threaddump`
 - JPEG 2000 and JBIG2 images, including inside of PDF files when the PDF library doesn't support them
 
 ## Known differences
@@ -80,6 +80,11 @@
 - When the upgraded book is in the trash, a file at its former address is not replaced.
 - Moving a book from a directory which is read-only is refused before anything is copied.
 - If the server is killed in the last step of a conversion or an upgrade to another name, both the old and the new file can be there. The next scan adds the second one as another book.
+- `/actuator/metrics` only has the metrics named `komga.*`. Those of the JVM, of Spring, of connection pools, and of HTTP requests don't exist. The maximum time of tasks is the one since the start, not of the last days.
+- `/actuator/info` has the commit of Komga which this version is based on, the branch `komga-rs`, and no `java`.
+- Unknown paths below `/actuator` need an administrator. Komga shows the web interface to anyone.
+- The actuator is not available with `management.endpoints.web.base-path=/`. Roles in `management.endpoint.health.roles` are ignored: details are for administrators.
+- The generic HTML error page shows its date in GMT, not in the timezone of the server.
 
 ## Verification
 

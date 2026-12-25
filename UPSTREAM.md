@@ -24,7 +24,7 @@ The git tag `upstream-1.30.3` in this repository marks the first version of the 
 5. Port new and changed Kotlin tests.
 6. Create the files of `crates/db/tests/reference` again from a new database of the new version: the queries are in `crates/db/src/migrate/tests.rs`. Run `scripts/db-interop` and `scripts/copy-interop` with `KOMGA_IMAGE` set to the new version.
 7. Run `./dev check`, `./dev upstream-check`, and `./dev parity` against the image of the new Komga version.
-8. Update the baseline and the source map, add a sync log entry, and tag `upstream-<version>`.
+8. Update the baseline, `UPSTREAM_COMMIT` in `crates/server/src/actuator/mod.rs`, and the source map, add a sync log entry, and tag `upstream-<version>`.
 
 ## Unmodified copies
 
@@ -56,7 +56,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `flyway/kotlin/db/migration/sqlite/V20210624165023__missing_series_metadata.kt` | `crates/db/src/migrate/kotlin.rs` |
 | `flyway/kotlin/db/migration/sqlite/V20230801104436__fix_incorrect_language_codes.kt` | `crates/db/src/migrate/kotlin.rs` |
 | `flyway/kotlin/db/migration/sqlite/V20240422132621__fix_read_progress_locators.kt` | `crates/db/src/migrate/kotlin.rs` |
-| `main/kotlin/org/gotson/komga/Application.kt` | TODO |
+| `main/kotlin/org/gotson/komga/Application.kt` | `crates/server/src/main.rs` |
 | `main/kotlin/org/gotson/komga/application/events/AsynchronousSpringEventsConfig.kt` | n/a: subscribers have their own queue, see `crates/service/src/events.rs` |
 | `main/kotlin/org/gotson/komga/application/query/BuildPage.kt` | `crates/core/src/page.rs` |
 | `main/kotlin/org/gotson/komga/application/query/PageableExtension.kt` | `crates/db/src/connection.rs` |
@@ -190,13 +190,13 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaProperties.kt` | `crates/core/src/config.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaSettingsProvider.kt` | `crates/service/src/settings.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/SettingChangedEvent.kt` | `crates/service/src/settings.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/configuration/StaticConfiguration.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/configuration/StaticConfiguration.kt` | `crates/service/src/book_analyzer.rs`, `crates/media/src/mediacontainer/pdf_extractor.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/DataSourcesConfiguration.kt` | `crates/db/src/databases.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywaySessionsMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywayTasksMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/SqliteUdfDataSource.kt` | `crates/db/src/udf.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/hash/Hasher.kt` | `crates/media/src/hash.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/httpexchange/HttpExchangeConfiguration.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/httpexchange/HttpExchangeConfiguration.kt` | n/a: the endpoint `httpexchanges` is left out |
 | `main/kotlin/org/gotson/komga/infrastructure/image/ImageAnalyzer.kt` | `crates/media/src/image/analyzer.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/image/ImageConverter.kt` | `crates/media/src/image/converter.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/image/ImageType.kt` | `crates/media/src/image/mod.rs` |
@@ -325,7 +325,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/session/SmartHttpSessionIdResolver.kt` | `crates/server/src/web/authentication.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarBookConsumer.kt` | `crates/service/src/file_system_scanner.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarSeriesConsumer.kt` | `crates/service/src/file_system_scanner.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/transaction/TransactionConfiguration.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/transaction/TransactionConfiguration.kt` | n/a: `Db::begin` starts transactions |
 | `main/kotlin/org/gotson/komga/infrastructure/unicode/Collators.kt` | `crates/db/src/udf.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/util/TempDirectoryChecker.kt` | `crates/service/src/temp_directory_checker.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/util/ZipFileUtils.kt` | `crates/media/src/zip_file.rs` |
@@ -384,9 +384,9 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/kobo/dto/TestsDto.kt` | `crates/core/src/dto/kobo.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/kobo/KoboController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/kobo/persistence/KoboDtoRepository.kt` | n/a: interface with a single implementation |
-| `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/DocumentProgressDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/UserAuthenticationDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/kosync/KoreaderSyncController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/DocumentProgressDto.kt` | `crates/server/src/api/kosync.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/UserAuthenticationDto.kt` | `crates/server/src/api/kosync.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/kosync/KoreaderSyncController.kt` | `crates/server/src/api/kosync.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/OpdsCommonController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsAuthor.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsEntry.kt` | TODO |
@@ -490,7 +490,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/mvc/ResourceNotFoundController.kt` | `crates/server/src/mvc/mod.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/AuthenticationActivityCleanupController.kt` | `crates/service/src/authentication_activity.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/InitialUserController.kt` | `crates/service/src/initial_users.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/scheduler/MetricsPublisherController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/scheduler/MetricsPublisherController.kt` | `crates/service/src/metrics_publisher_controller.rs`, `crates/server/src/actuator/metrics.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/PeriodicScannerController.kt` | `crates/service/src/periodic_scanner_controller.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/SearchIndexController.kt` | `crates/service/src/search_index_controller.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/sse/dto/BookImportSseDto.kt` | `crates/server/src/api/sse.rs` |
