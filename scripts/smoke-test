@@ -21,8 +21,8 @@ echo "server"
 # any user must work, with a directory that this user can write to
 start=$(now)
 docker run -d --name $name "${platform[@]}" --user 1234:1234 --tmpfs /config:uid=1234 -p 127.0.0.1::25600 "$image" >/dev/null
-url=http://$(docker port $name 25600/tcp | head -1)
-until curl -fsS -o /dev/null "$url/" 2>/dev/null; do
+# Docker does not always know the port at once
+until url=http://$(docker port $name 25600/tcp | head -1); curl -fsS -o /dev/null "$url/" 2>/dev/null; do
   [ "$(docker inspect -f '{{.State.Running}}' $name)" = true ] || fail "stopped"
   [ $(($(now) - start)) -lt 60000 ] || fail "not ready after 60 seconds"
   sleep 0.05
