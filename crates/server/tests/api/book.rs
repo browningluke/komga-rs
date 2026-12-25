@@ -838,3 +838,64 @@ async fn damaged_files_are_errors() {
         }
     }
 }
+
+/// Fonts don't need a user, so what the book says about them can't be trusted.
+#[tokio::test]
+async fn resources_without_a_user_have_the_type_of_their_extension() {
+    const DECLARED: &str = "text/html";
+    let server = Server::new(&[]).await;
+    let library = add_library(&server, "1").await;
+    let names = ["a.svg", "a.WOFF", "a.woff2", "a.ttf", "a.otf", "a.eot", "a.xhtml"];
+    let mut content = vec![];
+    let mut zip = komga_media::zip_file::ZipStream::default();
+    for name in names {
+        zip.start_entry(name, &mut content).unwrap();
+        zip.write_content(b"<form>", &mut content);
+        zip.end_entry(&mut content);
+    }
+    zip.finish(&mut content);
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("a.epub");
+    std::fs::write(&path, content).unwrap();
+    let url = komga_core::url::path_to_url(&path, false);
+    let (_, books) = add_series(&server, &library, "series", &[("a", &url)]).await;
+    edit_media(&server, &books[0].id, |media| {
+        media.status = MediaStatus::Ready;
+        media.media_type = Some("application/epub+zip".into());
+        let file = |name: &str| MediaFile {
+            file_name: name.into(),
+            media_type: Some(DECLARED.into()),
+            sub_type: None,
+            file_size: None,
+        };
+        media.files = names.map(file).into();
+    })
+    .await;
+    let reader = user(DEFAULT_ROLES);
+    for (name, expected) in [
+        ("a.svg", "image/svg+xml"),
+        ("a.WOFF", "font/woff"),
+        ("a.woff2", "font/woff2"),
+        ("a.ttf", "font/ttf"),
+        ("a.otf", "font/otf"),
+        ("a.eot", "application/vnd.ms-fontobject"),
+    ] {
+        let path = format!("/api/v1/books/{}/resource/{name}", books[0].id);
+        let answer = server.get(&path, &[]).await;
+        assert_eq!(
+            (answer.status.as_u16(), answer.body.as_str()),
+            (200, "<form>"),
+            "{name}"
+        );
+        assert_eq!(answer.header("content-type"), Some(expected));
+        let policy = answer.header("content-security-policy").unwrap();
+        assert!(policy.split(';').any(|p| p.trim() == "sandbox"), "{policy}");
+        // the web reader puts them in frames
+        let answer = server.send_as(&reader, Method::GET, &path, "").await;
+        assert_eq!(answer.header("content-type"), Some(DECLARED));
+        let policy = answer.header("content-security-policy");
+        assert_eq!(policy, Some("script-src 'none'; object-src 'none';"));
+    }
+    let path = format!("/api/v1/books/{}/resource/a.xhtml", books[0].id);
+    assert_eq!(server.get(&path, &[]).await.status, 401);
+}

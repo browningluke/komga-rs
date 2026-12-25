@@ -8,7 +8,8 @@ use crate::web::json::JsonBody;
 use crate::web::negotiation::{JSON, MediaRange, OCTET_STREAM, accept, produces};
 use crate::web::params::path_int;
 use crate::web::response::{
-    check_not_modified, content_disposition, download, media_type_or_default, not_modified, not_modified_headers,
+    check_not_modified, content_disposition, download, media_type_of_file, media_type_or_default, not_modified,
+    not_modified_headers,
 };
 use crate::web::security::KomgaPrincipal;
 use axum::extract::{Path, State};
@@ -302,7 +303,13 @@ async fn get_book_epub_resource(
     let mut c = state.db.read().await?;
     let book = find_book_with_media(&mut c, &book_id).await?;
     let last_modified = get_book_last_modified(&book.media);
-    let policy = [(header::CONTENT_SECURITY_POLICY, RESOURCE_SECURITY_POLICY)];
+    // anyone can open these, so the book can't choose what they are
+    let is_anonymous = principal.is_none();
+    let policy = match is_anonymous {
+        true => PAGE_SECURITY_POLICY,
+        false => RESOURCE_SECURITY_POLICY,
+    };
+    let policy = [(header::CONTENT_SECURITY_POLICY, policy)];
     if check_not_modified(&method, &headers, last_modified) {
         return Ok((policy, not_modified(last_modified)).into_response());
     }
@@ -314,7 +321,11 @@ async fn get_book_epub_resource(
     }
     drop(c);
     let file = book.media.files.iter().find(|f| f.file_name == resource);
-    let media_type = media_type_or_default(file.ok_or(StatusCode::NOT_FOUND)?.media_type.as_deref());
+    let declared = file.ok_or(StatusCode::NOT_FOUND)?.media_type.as_deref();
+    let media_type = media_type_or_default(match is_anonymous {
+        true => media_type_of_file(file_name),
+        false => declared,
+    });
     let headers = [
         (header::CONTENT_DISPOSITION, content_disposition("inline", file_name)),
         (header::CONTENT_TYPE, media_type),
