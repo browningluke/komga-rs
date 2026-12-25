@@ -4,7 +4,7 @@ use komga_core::task::{DEFAULT_PRIORITY, HIGHEST_PRIORITY};
 use komga_service::search_index_lifecycle::rebuild_index;
 
 /// Waits until the queue is empty.
-async fn wait_for_tasks(s: &Services) {
+pub async fn wait_for_tasks(s: &Services) {
     for _ in 0..600 {
         if tasks(s).await.is_empty() {
             return;

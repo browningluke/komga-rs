@@ -1,8 +1,9 @@
 //! Ports `TaskHandler.kt`.
 use crate::services::Services;
 use crate::{
-    book_converter, book_lifecycle, book_metadata_lifecycle, library_content_lifecycle, local_artwork_lifecycle,
-    page_hash_lifecycle, search_index_lifecycle, series_lifecycle, series_metadata_lifecycle,
+    book_converter, book_importer, book_lifecycle, book_metadata_lifecycle, book_page_editor,
+    library_content_lifecycle, local_artwork_lifecycle, page_hash_lifecycle, search_index_lifecycle, series_lifecycle,
+    series_metadata_lifecycle,
 };
 use futures::FutureExt;
 use komga_core::model::{Book, BookAction, BookMetadataPatchCapability, Library, Series};
@@ -11,6 +12,7 @@ use komga_core::{Error, Result};
 use komga_db::dao;
 use std::collections::BTreeMap;
 use std::panic::AssertUnwindSafe;
+use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -154,10 +156,40 @@ async fn execute(s: &Services, task: &Task) -> Result<()> {
             Some(series) => local_artwork_lifecycle::refresh_series_local_artwork(s, &series).await,
             None => Ok(()),
         },
-        // Services which are not ported yet. The task fails, with an error in the log.
-        TaskKind::ImportBook { .. } => Err(not_ported("BookImporter")),
-        TaskKind::ConvertBook { .. } | TaskKind::RepairExtension { .. } => Err(not_ported("BookConverter")),
-        TaskKind::RemoveHashedPages { .. } => Err(not_ported("BookPageEditor")),
+        TaskKind::ImportBook {
+            source_file,
+            series_id,
+            copy_mode,
+            destination_name,
+            upgrade_book_id,
+        } => {
+            let Some(series) = find_series(s, series_id, task).await? else {
+                return Ok(());
+            };
+            let (name, upgrade) = (destination_name.as_deref(), upgrade_book_id.as_deref());
+            let source = Path::new(source_file);
+            let book = book_importer::import_book(s, source, &series, *copy_mode, name, upgrade).await?;
+            emitter.analyze_book(&[book], priority + 1).await
+        }
+        TaskKind::ConvertBook { book_id } => match find_book(s, book_id, task).await? {
+            Some(book) => book_converter::convert_to_cbz(s, &book).await,
+            None => Ok(()),
+        },
+        TaskKind::RepairExtension { book_id } => match find_book(s, book_id, task).await? {
+            Some(book) => book_converter::repair_extension(s, &book).await,
+            None => Ok(()),
+        },
+        TaskKind::RemoveHashedPages { book_id, pages } => {
+            let Some(book) = find_book(s, book_id, task).await? else {
+                return Ok(());
+            };
+            match book_page_editor::remove_hashed_pages(s, &book, pages).await? {
+                Some(BookAction::GenerateThumbnail) => {
+                    emitter.generate_book_thumbnail(vec![book.id], priority + 1).await
+                }
+                _ => Ok(()),
+            }
+        }
         TaskKind::HashBook { book_id } => match find_book(s, book_id, task).await? {
             Some(book) => book_lifecycle::hash_and_persist(s, &book).await,
             None => Ok(()),
@@ -194,10 +226,6 @@ async fn execute(s: &Services, task: &Task) -> Result<()> {
             emitter.generate_book_thumbnail(ids, priority).await
         }
     }
-}
-
-fn not_ported(service: &str) -> Error {
-    Error::Internal(format!("{service} is not available yet, nothing was changed"))
 }
 
 async fn find_library(s: &Services, id: &str, task: &Task) -> Result<Option<Library>> {

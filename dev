@@ -26,7 +26,7 @@ run() {
   local tty=(); [ -t 0 ] && [ -t 1 ] && tty=(-it)
   docker run --rm ${tty[@]+"${tty[@]}"} "${label[@]}" --network komga-rs \
     --memory "${DEV_MEMORY:-4g}" --cpus "${DEV_CPUS:-3}" -e CARGO_BUILD_JOBS="${DEV_JOBS:-3}" \
-    -e TEST_POSTGRES_URLS="${TEST_POSTGRES_URLS-}" \
+    -e TEST_POSTGRES_URLS="${TEST_POSTGRES_URLS-}" --tmpfs /small-disk:size=2m,mode=1777 -e TEST_SMALL_DISK=/small-disk \
     -v "$root:/src" -v "komga-rs-target-$name:/target" \
     -v komga-rs-cargo:/usr/local/cargo/registry -v komga-rs-sccache:/cache/sccache \
     $image "$@"

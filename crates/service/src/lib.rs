@@ -2,9 +2,12 @@
 //! `infrastructure`.
 pub mod authentication_activity;
 pub mod book_analyzer;
+mod book_archive;
 pub mod book_converter;
+pub mod book_importer;
 pub mod book_lifecycle;
 pub mod book_metadata_lifecycle;
+pub mod book_page_editor;
 pub mod events;
 pub mod file_system_scanner;
 pub mod initial_users;
@@ -19,6 +22,7 @@ pub mod local_artwork_lifecycle;
 pub mod metadata;
 pub mod metadata_aggregator;
 pub mod metadata_applier;
+mod new_file;
 pub mod page_hash_lifecycle;
 pub mod password_encoder;
 pub mod path;
@@ -37,6 +41,8 @@ pub mod task_emitter;
 pub mod task_handler;
 mod task_processor;
 pub mod temp_directory_checker;
+pub mod transient_book_cache;
+pub mod transient_book_lifecycle;
 mod xml;
 
 #[cfg(test)]

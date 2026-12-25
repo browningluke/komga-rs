@@ -376,7 +376,7 @@ async fn restore_series(c: &mut Conn, deleted_id: &str, new_id: &str) -> Result<
     Ok(())
 }
 
-async fn move_thumbnails(
+pub(crate) async fn move_thumbnails(
     c: &mut Conn,
     owner: ThumbnailOwner,
     from_id: &str,
@@ -442,23 +442,27 @@ async fn restore_book(c: &mut Conn, deleted: &Book, book: &Book, changes: &mut C
     }
     dao::book_metadata::update(c, &metadata).await?;
 
-    let mut progresses = dao::read_progress::find_all_by_book_id(c, &deleted.id).await?;
+    move_progress_and_read_lists(c, &deleted.id, &book.id).await?;
+    book_lifecycle::delete_in(c, std::slice::from_ref(deleted)).await?;
+    changes.events.push(DomainEvent::BookDeleted(deleted.clone()));
+    Ok(())
+}
+
+pub(crate) async fn move_progress_and_read_lists(c: &mut Conn, from_id: &str, to_id: &str) -> Result<()> {
+    let mut progresses = dao::read_progress::find_all_by_book_id(c, from_id).await?;
     for progress in &mut progresses {
-        progress.book_id = book.id.clone();
+        progress.book_id = to_id.to_owned();
     }
     dao::read_progress::save_all(c, &progresses).await?;
 
     let context = SearchContext::empty();
-    for mut read_list in dao::read_list::find_all_containing_book_id(c, &deleted.id, &context).await? {
+    for mut read_list in dao::read_list::find_all_containing_book_id(c, from_id, &context).await? {
         // like in the original, the numbers start again from 0
         let ids = std::mem::take(&mut read_list.book_ids).into_values();
-        let ids = ids.map(|id| if id == deleted.id { book.id.clone() } else { id });
+        let ids = ids.map(|id| if id == from_id { to_id.to_owned() } else { id });
         read_list.book_ids = (0..).zip(ids).collect();
         dao::read_list::update(c, &read_list).await?;
     }
-
-    book_lifecycle::delete_in(c, std::slice::from_ref(deleted)).await?;
-    changes.events.push(DomainEvent::BookDeleted(deleted.clone()));
     Ok(())
 }
 

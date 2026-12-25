@@ -5,6 +5,7 @@ use crate::library_scan_scheduler::LibraryScanScheduler;
 use crate::settings::SettingsProvider;
 use crate::task_emitter::TaskEmitter;
 use crate::task_handler::TaskMetrics;
+use crate::transient_book_cache::TransientBookCache;
 use crate::{periodic_scanner_controller, search_index_controller, search_index_lifecycle, task_processor};
 use komga_core::config::Config;
 use komga_core::task::DEFAULT_PRIORITY;
@@ -12,12 +13,13 @@ use komga_core::{Error, Result};
 use komga_db::Databases;
 use komga_db::{Conn, dao};
 use komga_search::{Options, SearchIndex, index_directory};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Deref;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, PoisonError};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
+use tracing::Instrument;
 
 /// Cheap to clone. The lifecycles are modules with functions which take this as their first parameter.
 #[derive(Clone)]
@@ -36,6 +38,11 @@ pub struct Inner {
     /// Held while documents are read from the database and written to the index, so that an old one never replaces a
     /// new one.
     pub(crate) indexing: tokio::sync::Mutex<()>,
+    pub transient_books: TransientBookCache,
+    /// Ids of books, until the server stops.
+    pub(crate) failed_conversions: BookIds,
+    pub(crate) skipped_repairs: BookIds,
+    pub(crate) failed_page_removals: BookIds,
     /// Increased each time books go to the trash.
     pub(crate) soft_deletions: AtomicU64,
     /// Held while a library is scanned or its trash is emptied, by library id.
@@ -45,6 +52,22 @@ pub struct Inner {
     /// Stops after what is left to index.
     stop_indexing: CancellationToken,
     background: Mutex<Vec<(Stage, JoinHandle<()>)>>,
+}
+
+#[derive(Default)]
+pub(crate) struct BookIds(Mutex<HashSet<String>>);
+
+impl BookIds {
+    pub fn contains(&self, id: &str) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).contains(id)
+    }
+
+    pub fn insert(&self, id: &str) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(id.to_owned());
+    }
 }
 
 /// The order in which the background jobs are stopped.
@@ -97,6 +120,10 @@ impl Services {
             task_emitter,
             task_metrics: TaskMetrics::default(),
             kepub_converter,
+            transient_books: Default::default(),
+            failed_conversions: Default::default(),
+            skipped_repairs: Default::default(),
+            failed_page_removals: Default::default(),
             indexing: Default::default(),
             soft_deletions: Default::default(),
             library_locks: Default::default(),
@@ -181,6 +208,15 @@ impl Services {
 pub async fn blocking<T: Send + 'static>(code: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     let span = tracing::Span::current();
     tokio::task::spawn_blocking(move || span.in_scope(code))
+        .await
+        .unwrap_or_else(|e| Err(Error::internal(e)))
+}
+
+/// Runs code which must not stop in the middle, even when the server stops its tasks: closing the databases waits for it.
+pub(crate) async fn uninterrupted<T: Send + 'static>(
+    code: impl Future<Output = Result<T>> + Send + 'static,
+) -> Result<T> {
+    tokio::spawn(code.in_current_span())
         .await
         .unwrap_or_else(|e| Err(Error::internal(e)))
 }

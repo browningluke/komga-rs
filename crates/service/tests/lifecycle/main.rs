@@ -2,7 +2,13 @@
 //!
 //! The original replaces the scanner, the analyzer, and the hasher by mocks. Here they are the real ones, with real
 //! files. Each test runs on SQLite, and on the servers of `TEST_POSTGRES_URLS`.
+
+mod book_converter;
+mod book_importer;
 mod book_lifecycle;
+mod book_page_editor;
+
+mod failures;
 mod kepub_converter;
 mod library_content_lifecycle;
 mod library_lifecycle;
@@ -13,6 +19,7 @@ mod search_index_lifecycle;
 mod series_lifecycle;
 mod sets_lifecycle;
 mod tasks;
+mod transient_book_lifecycle;
 
 use komga_core::config::Config;
 use komga_core::event::DomainEvent;
@@ -291,4 +298,26 @@ fn kinds(events: &[Arc<DomainEvent>]) -> Vec<String> {
         text[..end].to_owned()
     };
     events.iter().map(kind).collect()
+}
+
+fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures")
+        .join(name)
+}
+
+/// Names in a directory, also the hidden ones.
+fn files_in(directory: &Path) -> Vec<String> {
+    let names = std::fs::read_dir(directory).unwrap();
+    sorted(names.map(|e| e.unwrap().file_name().into_string().unwrap()))
+}
+
+/// Types of the events in the history, in their order.
+async fn history(s: &Services) -> Vec<String> {
+    use komga_core::page::Pageable;
+    let mut c = conn(s).await;
+    let page = dao::historical_event::find_all(&mut c, &Pageable::unpaged()).await;
+    let mut events = page.unwrap().content;
+    events.sort_by_key(|e| e.timestamp);
+    events.into_iter().map(|e| e.kind).collect()
 }
