@@ -1,6 +1,7 @@
 use komga_core::config::Config;
 use komga_server::state::AppState;
 use komga_server::{background, copy_to_postgresql, logging, server};
+use komga_service::temp_directory_checker;
 use std::time::Duration;
 
 #[global_allocator]
@@ -19,6 +20,7 @@ fn main() -> anyhow::Result<()> {
     if let Some(i) = arguments.iter().position(|a| a == copy_to_postgresql::COMMAND) {
         return copy_to_postgresql::run(&arguments[..i], &arguments[i + 1..]);
     }
+    temp_directory_checker::check_temp_directory()?;
     let config = Config::load()?;
     logging::init(&config.logging)?;
     // requests spend their time waiting for the database or the disk
