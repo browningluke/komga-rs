@@ -1686,7 +1686,9 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.24",
  "tokio",
+ "tokio-stream",
  "tracing",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -3709,6 +3711,7 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]

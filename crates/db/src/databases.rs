@@ -112,7 +112,8 @@ fn sessions_file(file: &str) -> String {
     path.with_file_name(name).to_string_lossy().into_owned()
 }
 
-fn postgres_options(connection: &PostgresConnection) -> Result<PgConnectOptions> {
+/// The application has a name, so that copying a database can check that no server uses it.
+pub fn postgres_options(connection: &PostgresConnection) -> Result<PgConnectOptions> {
     let mut options = PgConnectOptions::new_without_pgpass()
         .host(&connection.host)
         .port(connection.port)

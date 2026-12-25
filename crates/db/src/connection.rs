@@ -20,6 +20,8 @@ pub enum DbError {
     Migration(String),
     #[error("invalid data: {0}")]
     InvalidData(String),
+    #[error("{0}")]
+    Copy(String),
 }
 
 impl DbError {

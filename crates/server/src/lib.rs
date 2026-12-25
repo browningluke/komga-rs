@@ -1,6 +1,7 @@
 //! The web server.
 pub mod api;
 pub mod background;
+pub mod copy_to_postgresql;
 pub mod logging;
 pub mod mvc;
 pub mod server;
