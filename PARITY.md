@@ -17,6 +17,8 @@
 - `komga.postgresql.url` only supports a single host. Parameters which are specific to the Java driver are ignored.
 - These ways to configure Spring Boot are not supported: `spring.config.location`, `spring.config.import`, `spring.config.name`, `${random.*}` placeholders, Java system properties, and profiles which are activated in a file.
 - Pool sizes and other sizes of 0 for SQLite databases are refused at startup.
+- The deprecated parameter `search_regex` uses the syntax of the `regex` crate with SQLite. Expressions with features that only Java has, like lookaheads, are errors.
+- Numbers with decimals from 10 million are written in another notation in JSON, like `20240116.0` instead of `2.0240116E7`. The value is the same.
 - Page hashes of JPEG images are the same, except for CMYK images with a colour profile, and images with a colour profile that Java does not recognize as sRGB. Duplicates marked by the other server are not found for these pages.
 - Converted images and thumbnails can differ slightly in colour: JPEG XL, images with a colour profile, CMYK TIFF, and gray images with transparency. Thumbnails use another filter of similar quality.
 - 16 bit images are converted with 8 bits per channel. Komga returns an empty file when they are converted to JPEG.

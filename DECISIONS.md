@@ -88,3 +88,17 @@ The access rules are applied before the routes, like in Komga. A path which is n
 Komga sends the message of any exception to clients, which can have paths or SQL. Here it is only in the log.
 
 - To reverse: use the cause as the message in `ApiError::internal`, in `crates/server/src/web/error.rs`.
+
+## Long lists of ids are bound as JSON for SQLite
+
+The original writes long lists of values to a temporary table. Here they are bound as a single JSON value, read with `json_each`. PostgreSQL still uses an array.
+
+- Reason: a request which is cancelled would leave its temporary table on the connection. It is also faster, with fewer statements.
+- Alternative: temporary tables, and removing the ones which are left behind.
+- To reverse: change `crates/db/src/temp_table.rs`.
+
+## On Deck uses other join conditions
+
+The On Deck query returns the same books, but two of its conditions are different. With 100,000 books, the ones of the original need several seconds with SQLite, and minutes with PostgreSQL.
+
+- To reverse: use the conditions of the original in `crates/db/src/dao/book_common.rs`.
