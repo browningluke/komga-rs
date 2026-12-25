@@ -2,6 +2,7 @@
 pub mod authentication;
 pub mod cache;
 pub mod cookies;
+pub mod download;
 pub mod error;
 pub mod filters;
 pub mod json;
