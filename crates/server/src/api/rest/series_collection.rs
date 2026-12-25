@@ -15,6 +15,7 @@ use axum::{Json, Router};
 use bytes::Bytes;
 use chrono::{DateTime, FixedOffset, TimeZone, Utc};
 use komga_core::dto::{CollectionDto, SeriesDto};
+use komga_core::event::DomainEvent;
 use komga_core::model::{Dimension, KomgaUser, SeriesCollection, Thumbnail, ThumbnailType, UserRole};
 use komga_core::page::Pageable;
 use komga_core::search::{
@@ -224,8 +225,12 @@ async fn mark_collection_thumbnail_selected(
 ) -> Result<StatusCode, ApiError> {
     principal.require(UserRole::Admin)?;
     let collection = find_collection(&state, &principal.user, &id).await?;
-    let poster = find_poster(&state, ThumbnailOwner::Collection, &collection.id, &thumbnail_id).await?;
-    lifecycle::mark_selected_thumbnail(&state.services, poster).await?;
+    let mut poster = find_poster(&state, ThumbnailOwner::Collection, &collection.id, &thumbnail_id).await?;
+    poster.thumbnail = None;
+    poster.selected = true;
+    lifecycle::mark_selected_thumbnail(&state.services, poster.clone()).await?;
+    // a second time, like the original
+    state.events.publish(DomainEvent::ThumbnailCollectionAdded(poster));
     Ok(StatusCode::ACCEPTED)
 }
 

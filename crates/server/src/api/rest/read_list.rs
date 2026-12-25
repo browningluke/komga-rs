@@ -20,6 +20,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use komga_core::dto::{BookDto, ReadListDto, TachiyomiReadProgressDto};
+use komga_core::event::DomainEvent;
 use komga_core::model::{KomgaUser, ReadList, UserRole};
 use komga_core::page::Pageable;
 use komga_core::search::{AuthorMatch, BookCondition, Equality, EqualityNullable, SearchContext};
@@ -162,8 +163,12 @@ async fn mark_read_list_thumbnail_selected(
 ) -> Result<StatusCode, ApiError> {
     principal.require(UserRole::Admin)?;
     let read_list = find_read_list(&state, &principal.user, &id).await?;
-    let poster = find_poster(&state, ThumbnailOwner::ReadList, &read_list.id, &thumbnail_id).await?;
-    lifecycle::mark_selected_thumbnail(&state.services, poster).await?;
+    let mut poster = find_poster(&state, ThumbnailOwner::ReadList, &read_list.id, &thumbnail_id).await?;
+    poster.thumbnail = None;
+    poster.selected = true;
+    lifecycle::mark_selected_thumbnail(&state.services, poster.clone()).await?;
+    // a second time, like the original
+    state.events.publish(DomainEvent::ThumbnailReadListAdded(poster));
     Ok(StatusCode::ACCEPTED)
 }
 
