@@ -41,7 +41,11 @@ pub async fn sort_books(s: &Services, series: &Series) -> Result<()> {
         BookMetadataPatchCapability::Number,
         BookMetadataPatchCapability::NumberSort,
     ];
-    for batch in books.chunks_mut(SORT_BATCH_SIZE) {
+    let mut batches = books.chunks_mut(SORT_BATCH_SIZE).peekable();
+    // also once for a series without books
+    loop {
+        let batch = batches.next().unwrap_or_default();
+        let is_last = batches.peek().is_none();
         let ids: Vec<String> = batch.iter().map(|(_, b)| b.id.clone()).collect();
         let mut to_refresh = vec![];
         let mut c = s.begin().await?;
@@ -75,19 +79,19 @@ pub async fn sort_books(s: &Services, series: &Series) -> Result<()> {
                 to_refresh.push(book.clone());
             }
         }
+        if is_last && let Some(mut series) = dao::series::find_by_id_or_null(&mut c, &series.id).await? {
+            series.book_count = count as i32;
+            dao::series::update(&mut c, &series, false).await?;
+        }
         c.commit().await?;
         // the number in the files would be lost otherwise
         s.task_emitter
             .refresh_book_metadata(&to_refresh, &capabilities, DEFAULT_PRIORITY)
             .await?;
+        if is_last {
+            return Ok(());
+        }
     }
-
-    let mut c = s.begin().await?;
-    if let Some(mut series) = dao::series::find_by_id_or_null(&mut c, &series.id).await? {
-        series.book_count = count as i32;
-        dao::series::update(&mut c, &series, false).await?;
-    }
-    Ok(c.commit().await?)
 }
 
 /// Without accents, and with single spaces.
