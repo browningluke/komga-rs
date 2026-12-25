@@ -1,4 +1,5 @@
 //! What handlers share.
+use crate::api::rest::fonts::Fonts;
 use crate::web::oauth2::ClientRegistrations;
 use komga_core::config::{Config, LogLevel};
 use komga_db::{Databases, Db};
@@ -37,6 +38,7 @@ pub struct Inner {
     pub authentication_activity: AuthenticationActivityRecorder,
     pub kepub_converter: KepubConverter,
     pub oauth2: ClientRegistrations,
+    pub fonts: Fonts,
     /// Cancelled when the server stops. Responses which never end, like events, must stop then.
     pub shutdown: CancellationToken,
     /// For requests to other servers.
@@ -85,6 +87,7 @@ impl AppState {
                 .levels
                 .iter()
                 .any(|(name, level)| name.eq_ignore_ascii_case(filter) && *level == LogLevel::Debug),
+            fonts: Fonts::load(config.komga.fonts_data_directory.as_ref()),
             web_interfaces: crate::mvc::WebInterfaces::load(directory),
             shutdown: CancellationToken::new(),
             user_lifecycle: KomgaUserLifecycle::new(

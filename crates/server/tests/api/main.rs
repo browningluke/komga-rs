@@ -2,8 +2,13 @@
 mod authentication;
 mod claim;
 mod client_settings;
+mod content_restriction_checker;
+mod file_system;
+mod fonts;
 mod oauth2;
+mod referential;
 mod settings;
+mod small_controllers;
 mod user;
 
 use axum::body::Body;
@@ -21,6 +26,14 @@ use std::path::Path;
 use tower::ServiceExt;
 
 const PASSWORD: &str = "password";
+
+/// Not in the database.
+fn user(roles: &[UserRole]) -> KomgaUser {
+    KomgaUser {
+        roles: roles.iter().copied().collect(),
+        ..KomgaUser::new("user@example.org", "")
+    }
+}
 
 struct Server {
     state: AppState,
