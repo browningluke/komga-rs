@@ -466,3 +466,126 @@ fn dos_time(time: chrono::NaiveDateTime) -> [u16; 2] {
         (year as u32) as u16 * 512 + (time.month() << 5 | time.day()) as u16,
     ]
 }
+
+/// Writes an archive in pieces, for downloads: each call adds what has to be sent to `out`. Files are not compressed,
+/// and can have any size.
+///
+/// Same format as `ZipArchiveOutputStream` with `Deflater.NO_COMPRESSION` and `Zip64Mode.Always`.
+#[derive(Default)]
+pub struct ZipStream {
+    position: u64,
+    directory: Vec<u8>,
+    count: u64,
+    entry: Option<StreamEntry>,
+}
+
+struct StreamEntry {
+    name: String,
+    time: [u16; 2],
+    offset: u64,
+    start: u64,
+    crc: flate2::Crc,
+    size: u64,
+}
+
+impl ZipStream {
+    /// The version, the flags for sizes after the content and for a UTF-8 name, and the method.
+    const COMMON: [u16; 3] = [45, 0x0808, DEFLATED];
+    /// Real sizes are in the extra field.
+    const IN_EXTRA_FIELD: [u8; 8] = [0xff; 8];
+
+    pub fn start_entry(&mut self, name: &str, out: &mut Vec<u8>) -> io::Result<()> {
+        let name_len = u16::try_from(name.len()).map_err(|_| invalid("entry name is too long"))?;
+        let time = dos_time(chrono::Local::now().naive_local());
+        let (offset, before) = (self.position, out.len());
+        out.extend(b"PK\x03\x04");
+        push(out, &Self::COMMON);
+        push(out, &time);
+        out.extend([0; 4]);
+        out.extend(Self::IN_EXTRA_FIELD);
+        push(out, &[name_len, 20]);
+        out.extend(name.as_bytes());
+        push(out, &[1, 16]);
+        out.extend([0; 16]);
+        self.position += (out.len() - before) as u64;
+        self.entry = Some(StreamEntry {
+            name: name.to_owned(),
+            time,
+            offset,
+            start: self.position,
+            crc: flate2::Crc::new(),
+            size: 0,
+        });
+        Ok(())
+    }
+
+    pub fn write_content(&mut self, content: &[u8], out: &mut Vec<u8>) {
+        let Some(entry) = &mut self.entry else { return };
+        let before = out.len();
+        entry.crc.update(content);
+        entry.size += content.len() as u64;
+        // blocks of deflate which are only stored
+        for block in content.chunks(u16::MAX.into()) {
+            let len = block.len() as u16;
+            out.push(0);
+            push(out, &[len, !len]);
+            out.extend(block);
+        }
+        self.position += (out.len() - before) as u64;
+    }
+
+    pub fn end_entry(&mut self, out: &mut Vec<u8>) {
+        let Some(entry) = self.entry.take() else { return };
+        let before = out.len();
+        // the last block, which is empty
+        out.push(1);
+        push(out, &[0, !0]);
+        let compressed_size = self.position + 5 - entry.start;
+        let mut sizes = compressed_size.to_le_bytes().to_vec();
+        sizes.extend(entry.size.to_le_bytes());
+        let crc = entry.crc.sum().to_le_bytes();
+        out.extend(b"PK\x07\x08");
+        out.extend(crc);
+        out.extend(&sizes);
+        self.position += (out.len() - before) as u64;
+
+        let directory = &mut self.directory;
+        directory.extend(b"PK\x01\x02");
+        push(directory, &[45]);
+        push(directory, &Self::COMMON);
+        push(directory, &entry.time);
+        directory.extend(crc);
+        directory.extend(Self::IN_EXTRA_FIELD);
+        push(directory, &[entry.name.len() as u16, 28, 0, 0, 0, 0, 0]);
+        directory.extend([0xff; 4]);
+        directory.extend(entry.name.as_bytes());
+        push(directory, &[1, 24]);
+        // the uncompressed size is first here
+        directory.extend(entry.size.to_le_bytes());
+        directory.extend(compressed_size.to_le_bytes());
+        directory.extend(entry.offset.to_le_bytes());
+        self.count += 1;
+    }
+
+    /// Without this the archive is not valid.
+    pub fn finish(self, out: &mut Vec<u8>) {
+        let len = self.directory.len() as u64;
+        out.extend(self.directory);
+        out.extend(b"PK\x06\x06");
+        out.extend(44u64.to_le_bytes());
+        push(out, &[45, 45, 0, 0, 0, 0]);
+        for value in [self.count, self.count, len, self.position] {
+            out.extend(value.to_le_bytes());
+        }
+        out.extend(b"PK\x06\x07\0\0\0\0");
+        out.extend((self.position + len).to_le_bytes());
+        out.extend(1u32.to_le_bytes());
+        out.extend(b"PK\x05\x06");
+        let count = self.count.min(u16::MAX.into()) as u16;
+        push(out, &[0, 0, count, count]);
+        for value in [len, self.position] {
+            out.extend((value.min(u32::MAX.into()) as u32).to_le_bytes());
+        }
+        push(out, &[0]);
+    }
+}

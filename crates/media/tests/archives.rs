@@ -4,7 +4,7 @@ use komga_core::{Error, Result};
 use komga_media::hash::compute_hash;
 use komga_media::mediacontainer::content_detector::detect_media_type_file;
 use komga_media::mediacontainer::divina::DivinaExtractor::{self, Rar, Zip};
-use komga_media::zip_file::{ZipFile, ZipWriter, get_zip_entry_bytes};
+use komga_media::zip_file::{ZipFile, ZipStream, ZipWriter, get_zip_entry_bytes};
 use std::path::{Path, PathBuf};
 
 const PNG: &str = "b7fe3281eff6157695ecbb76bb89f8a2";
@@ -262,4 +262,33 @@ fn converts_rar_to_zip() {
         large.size == 200_000 && large.compressed_size > large.size,
         "deflate without compression"
     );
+}
+
+#[test]
+fn streams_archives() {
+    let mut zip = ZipStream::default();
+    let mut out = vec![];
+    let large = vec![7; 200_000];
+    zip.start_entry("1 - \u{e9}.cbz", &mut out).unwrap();
+    for piece in large.chunks(70_000) {
+        zip.write_content(piece, &mut out);
+    }
+    zip.end_entry(&mut out);
+    zip.start_entry("2 - empty.cbz", &mut out).unwrap();
+    zip.end_entry(&mut out);
+    zip.finish(&mut out);
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(&file, &out).unwrap();
+    let zip = ZipFile::open(file.path()).unwrap();
+    let entries: Vec<_> = zip.entries.iter().map(|e| (e.name.as_str(), e.size)).collect();
+    assert_eq!(entries, [("1 - \u{e9}.cbz", 200_000), ("2 - empty.cbz", 0)]);
+    assert_eq!(get_zip_entry_bytes(file.path(), "1 - \u{e9}.cbz").unwrap(), large);
+    assert_eq!(get_zip_entry_bytes(file.path(), "2 - empty.cbz").unwrap(), b"");
+
+    let mut out = vec![];
+    ZipStream::default().finish(&mut out);
+    std::fs::write(&file, &out).unwrap();
+    assert!(ZipFile::open(file.path()).unwrap().entries.is_empty());
+    let name = "x".repeat(usize::from(u16::MAX) + 1);
+    assert!(ZipStream::default().start_entry(&name, &mut vec![]).is_err());
 }
