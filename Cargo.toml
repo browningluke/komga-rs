@@ -47,7 +47,7 @@ rust-embed = "8"
 rxing = { version = "0.9", default-features = false }
 scraper = "0.29"
 sea-query = "1"
-sea-query-sqlx = { version = "0.9", features = ["sqlx-sqlite", "sqlx-postgres", "with-chrono"] }
+sea-query-sqlx = { version = "0.9", features = ["sqlx-sqlite", "sqlx-postgres", "with-chrono", "postgres-array"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml_ng = "0.10"

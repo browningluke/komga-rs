@@ -1,0 +1,33 @@
+1|20231013114850|tasks|SQL|V20231013114850__tasks.sql|1745982750||1
+2|20261002175358|missing indices|SQL|V20261002175358__missing_indices.sql|530930435||1
+index|flyway_schema_history_s_idx|flyway_schema_history|CREATE INDEX "flyway_schema_history_s_idx" ON "flyway_schema_history" ("success")
+index|idx__tasks__owner_group_id|TASK|CREATE INDEX idx__tasks__owner_group_id
+    on TASK (OWNER, GROUP_ID)
+index|idx__tasks__queue_poll|TASK|CREATE INDEX idx__tasks__queue_poll ON TASK (OWNER, PRIORITY DESC, LAST_MODIFIED_DATE)
+index|idx__tasks__simple_type|TASK|CREATE INDEX idx__tasks__simple_type ON TASK (SIMPLE_TYPE)
+index|sqlite_autoindex_TASK_1|TASK|-
+index|sqlite_autoindex_flyway_schema_history_1|flyway_schema_history|-
+table|TASK|TASK|CREATE TABLE TASK
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    PRIORITY           int      NOT NULL,
+    GROUP_ID           varchar  NULL,
+    CLASS              varchar  NOT NULL,
+    SIMPLE_TYPE        varchar  NOT NULL,
+    PAYLOAD            varchar  NOT NULL,
+    OWNER              varchar  NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+)
+table|flyway_schema_history|flyway_schema_history|CREATE TABLE "flyway_schema_history" (
+    "installed_rank" INT NOT NULL PRIMARY KEY,
+    "version" VARCHAR(50),
+    "description" VARCHAR(200) NOT NULL,
+    "type" VARCHAR(20) NOT NULL,
+    "script" VARCHAR(1000) NOT NULL,
+    "checksum" INT,
+    "installed_by" VARCHAR(100) NOT NULL,
+    "installed_on" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
+    "execution_time" INT NOT NULL,
+    "success" BOOLEAN NOT NULL
+)

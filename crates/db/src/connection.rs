@@ -1,9 +1,12 @@
-use crate::udf;
-use sea_query::{PostgresQueryBuilder, SqliteQueryBuilder};
+use crate::{sql, udf};
+use komga_core::page::{Page, Pageable};
+use sea_query::{Expr, OnConflict, PostgresQueryBuilder, Query, SelectStatement, SqliteQueryBuilder};
 use sea_query_sqlx::{SqlxBinder, SqlxValues};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions, PgRow};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteRow};
 use sqlx::{AssertSqlSafe, Column, PgPool, Postgres, Sqlite, SqlitePool, Transaction};
+use std::fmt::Display;
+use std::str::FromStr;
 use std::time::Duration;
 
 #[derive(Debug, thiserror::Error)]
@@ -17,6 +20,9 @@ pub enum DbError {
     #[error("invalid data: {0}")]
     InvalidData(String),
 }
+
+/// Values in a single statement. SQLite allows 32766, PostgreSQL 65535.
+pub(crate) const MAX_BINDS: usize = 30_000;
 
 pub type Result<T, E = DbError> = std::result::Result<T, E>;
 
@@ -39,6 +45,7 @@ enum Pool {
 pub struct Db {
     ro: Pool,
     rw: Pool,
+    schema: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -106,6 +113,7 @@ impl Db {
         Ok(Db {
             ro: Pool::Sqlite(ro),
             rw: Pool::Sqlite(rw),
+            schema: None,
         })
     }
 
@@ -117,6 +125,7 @@ impl Db {
         Ok(Db {
             ro: Pool::Postgres(pool(read_pool).await?),
             rw: Pool::Postgres(pool(write_pool).await?),
+            schema: Some(schema.to_string()),
         })
     }
 
@@ -125,6 +134,11 @@ impl Db {
             Pool::Sqlite(_) => Dialect::Sqlite,
             Pool::Postgres(_) => Dialect::Postgres,
         }
+    }
+
+    /// Only for PostgreSQL.
+    pub(crate) fn schema(&self) -> Option<&str> {
+        self.schema.as_deref()
     }
 
     /// A connection for reads only.
@@ -195,6 +209,18 @@ macro_rules! on_connection {
     };
 }
 
+/// Statements with many values are not worth keeping, and use memory.
+fn is_cacheable(sql: &AssertSqlSafe<String>) -> bool {
+    sql.0.len() < 8192
+}
+
+macro_rules! query {
+    ($sql:ident, $values:ident) => {{
+        let persistent = is_cacheable(&$sql);
+        sqlx::query_with($sql, $values).persistent(persistent)
+    }};
+}
+
 impl Conn {
     pub fn dialect(&self) -> Dialect {
         match self.0 {
@@ -216,15 +242,15 @@ impl Conn {
     pub async fn fetch_all(&mut self, statement: &impl SqlxBinder) -> Result<Vec<Row>> {
         let (sql, values) = self.build(statement);
         Ok(on_connection!(self,
-            sqlite c => sqlx::query_with(sql, values).fetch_all(c).await?.into_iter().map(Row::Sqlite).collect(),
-            postgres c => sqlx::query_with(sql, values).fetch_all(c).await?.into_iter().map(Row::Postgres).collect()))
+            sqlite c => query!(sql, values).fetch_all(c).await?.into_iter().map(Row::Sqlite).collect(),
+            postgres c => query!(sql, values).fetch_all(c).await?.into_iter().map(Row::Postgres).collect()))
     }
 
     pub async fn fetch_optional(&mut self, statement: &impl SqlxBinder) -> Result<Option<Row>> {
         let (sql, values) = self.build(statement);
         Ok(on_connection!(self,
-            sqlite c => sqlx::query_with(sql, values).fetch_optional(c).await?.map(Row::Sqlite),
-            postgres c => sqlx::query_with(sql, values).fetch_optional(c).await?.map(Row::Postgres)))
+            sqlite c => query!(sql, values).fetch_optional(c).await?.map(Row::Sqlite),
+            postgres c => query!(sql, values).fetch_optional(c).await?.map(Row::Postgres)))
     }
 
     pub async fn fetch_one(&mut self, statement: &impl SqlxBinder) -> Result<Row> {
@@ -237,8 +263,82 @@ impl Conn {
     pub async fn execute(&mut self, statement: &impl SqlxBinder) -> Result<u64> {
         let (sql, values) = self.build(statement);
         Ok(on_connection!(self,
-            sqlite c => sqlx::query_with(sql, values).execute(c).await?.rows_affected(),
-            postgres c => sqlx::query_with(sql, values).execute(c).await?.rows_affected()))
+            sqlite c => query!(sql, values).execute(c).await?.rows_affected(),
+            postgres c => query!(sql, values).execute(c).await?.rows_affected()))
+    }
+
+    /// Values of the first column.
+    pub async fn fetch_column<T>(&mut self, statement: &impl SqlxBinder) -> Result<Vec<T>>
+    where
+        T: for<'r> sqlx::Decode<'r, Sqlite> + sqlx::Type<Sqlite>,
+        T: for<'r> sqlx::Decode<'r, Postgres> + sqlx::Type<Postgres>,
+    {
+        self.fetch_all(statement).await?.iter().map(|r| r.at(0)).collect()
+    }
+
+    /// Number of rows of a query.
+    pub async fn count(&mut self, query: SelectStatement) -> Result<i64> {
+        let count = Query::select().expr(sql::count_all()).from_subquery(query, "q").take();
+        self.fetch_one(&count).await?.at(0)
+    }
+
+    pub async fn exists(&mut self, query: SelectStatement) -> Result<bool> {
+        self.fetch_one(Query::select().expr(Expr::exists(query))).await?.at(0)
+    }
+
+    /// Inserts many rows, with as few statements as possible.
+    pub async fn insert_all<const N: usize>(
+        &mut self,
+        table: &'static str,
+        columns: [&'static str; N],
+        rows: impl IntoIterator<Item = [Expr; N]>,
+    ) -> Result<()> {
+        self.insert_all_or(table, columns, rows, None).await
+    }
+
+    /// Same as [`Conn::insert_all`], for rows which can exist already. PostgreSQL requires that rows are all different.
+    pub async fn insert_all_or<const N: usize>(
+        &mut self,
+        table: &'static str,
+        columns: [&'static str; N],
+        rows: impl IntoIterator<Item = [Expr; N]>,
+        on_conflict: Option<OnConflict>,
+    ) -> Result<()> {
+        let mut rows = rows.into_iter().peekable();
+        while rows.peek().is_some() {
+            let mut insert = Query::insert().into_table(table).columns(columns).take();
+            for row in rows.by_ref().take(MAX_BINDS / N) {
+                insert.values_panic(row);
+            }
+            if let Some(o) = &on_conflict {
+                insert.on_conflict(o.clone());
+            }
+            self.execute(&insert).await?;
+        }
+        Ok(())
+    }
+
+    /// Fetches a page of a query, which must be sorted already. `sorted` is whether the requested sort was applied.
+    pub async fn fetch_page<T>(
+        &mut self,
+        mut query: SelectStatement,
+        pageable: &Pageable,
+        sorted: bool,
+        map: impl FnMut(&Row) -> Result<T>,
+    ) -> Result<Page<T>> {
+        let mut total = None;
+        if let Some((limit, offset)) = pageable.limit_offset() {
+            let mut unsorted = query.clone();
+            unsorted.clear_order_by();
+            total = Some(self.count(unsorted).await? as u64);
+            query.limit(limit).offset(offset);
+        }
+        let items: Vec<T> = match pageable.page {
+            Some((_, 0)) => vec![],
+            _ => self.fetch_all(&query).await?.iter().map(map).collect::<Result<_>>()?,
+        };
+        let total = total.unwrap_or(items.len() as u64);
+        Ok(Page::new(items, pageable, total, sorted))
     }
 
     /// Executes a script which can have multiple statements. Never use it with values from users.
@@ -281,6 +381,18 @@ impl Row {
             Row::Sqlite(r) => self.at(index(r, column)?),
             Row::Postgres(r) => self.at(index(r, column)?),
         }
+    }
+
+    /// Gets a column stored as text, like enums.
+    pub fn parse<T: FromStr<Err: Display>>(&self, column: &str) -> Result<T> {
+        self.parse_opt(column)?
+            .ok_or_else(|| DbError::InvalidData(format!("{column} is null")))
+    }
+
+    pub fn parse_opt<T: FromStr<Err: Display>>(&self, column: &str) -> Result<Option<T>> {
+        self.get::<Option<&str>>(column)?
+            .map(|s| s.parse().map_err(|e| DbError::InvalidData(format!("{column}: {e}"))))
+            .transpose()
     }
 
     /// Gets a column by position.

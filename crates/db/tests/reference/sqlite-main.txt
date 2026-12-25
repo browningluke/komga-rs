@@ -1,0 +1,702 @@
+1|20200706141854|initial migration|SQL|V20200706141854__initial_migration.sql|-1579414329||1
+2|20200730135746|image dimension|SQL|V20200730135746__image_dimension.sql|-368811859||1
+3|20200810154729|thumbnails part 1|SQL|V20200810154729__thumbnails_part_1.sql|955708630||1
+4|20200810154730|thumbnails part 2|JDBC|db.migration.sqlite.V20200810154730__thumbnails_part_2|-||1
+5|20200810165912|thumbnails part 3|SQL|V20200810165912__thumbnails_part_3.sql|-1605352325||1
+6|20200812161631|thumbnails series|SQL|V20200812161631__thumbnails_series.sql|-820738460||1
+7|20200814142406|library scan options|SQL|V20200814142406__library_scan_options.sql|2109890463||1
+8|20200814145800|library import local artwork|SQL|V20200814145800__library_import_local_artwork.sql|247989727||1
+9|20200817115957|readlists|SQL|V20200817115957__readlists.sql|648707355||1
+10|20200820141405|metadata fields part 1|SQL|V20200820141405__metadata_fields_part_1.sql|-2076432936||1
+11|20200820150923|metadata fields part 2|JDBC|db.migration.sqlite.V20200820150923__metadata_fields_part_2|-||1
+12|20200820154318|metadata fields part 3|SQL|V20200820154318__metadata_fields_part_3.sql|-1721771857||1
+13|20200827103627|index|SQL|V20200827103627__index.sql|-932649379||1
+14|20200906115600|lower trim tags|SQL|V20200906115600__lower_trim_tags.sql|-1427170007||1
+15|20210111113543|book metadata aggregation|SQL|V20210111113543__book_metadata_aggregation.sql|1526145110||1
+16|20210308163522|book isbn|SQL|V20210308163522__book_isbn.sql|1323384868||1
+17|20210504171645|library convert to cbz|SQL|V20210504171645__library_convert_to_cbz.sql|-1994573068||1
+18|20210505150806|library repair extensions|SQL|V20210505150806__library_repair_extensions.sql|-1583888143||1
+19|20210517145427|fix rar|SQL|V20210517145427__fix_rar.sql|2082451396||1
+20|20210525172240|index|SQL|V20210525172240__index.sql|-770277647||1
+21|20210526113555|series book count|SQL|V20210526113555__series_book_count.sql|388590445||1
+22|20210527100741|index book created|SQL|V20210527100741__index_book_created.sql|2135658710||1
+23|20210609165742|sidecars|SQL|V20210609165742__sidecars.sql|-2054389171||1
+24|20210617114814|sidecar cleanup|SQL|V20210617114814__sidecar_cleanup.sql|-1211528263||1
+25|20210624165023|missing series metadata|JDBC|db.migration.sqlite.V20210624165023__missing_series_metadata|-||1
+26|20210625155626|authentication activity|SQL|V20210625155626__authentication_activity.sql|1166195072||1
+27|20210706162229|trash bin|SQL|V20210706162229__trash_bin.sql|778359019||1
+28|20210716153910|library import mylar metadata|SQL|V20210716153910__library_import_mylar_metadata.sql|-70265313||1
+29|20210726140759|cover preference|SQL|V20210726140759__cover_preference.sql|-2076971090||1
+30|20210727102041|full text search|SQL|V20210727102041__full_text_search.sql|257922951||1
+31|20210729173532|series metadata total book count|SQL|V20210729173532__series_metadata_total_book_count.sql|1020154612||1
+32|20210730111835|book metadata aggregation tag|SQL|V20210730111835__book_metadata_aggregation_tag.sql|1694976089||1
+33|20210730151147|readlist summary|SQL|V20210730151147__readlist_summary.sql|302841846||1
+34|20210805174355|remove full text search|SQL|V20210805174355__remove_full_text_search.sql|1423075588||1
+35|20210816113108|library unavailable|SQL|V20210816113108__library_unavailable.sql|431110354||1
+36|20210831113524|temp table urls|SQL|V20210831113524__temp_table_urls.sql|1171221477||1
+37|20210902100930|series thumbnail blob|SQL|V20210902100930__series_thumbnail_blob.sql|1583883387||1
+38|20210906163333|series metadata lowercase language|SQL|V20210906163333__series_metadata_lowercase_language.sql|1645870869||1
+39|20210907115532|spring session|SQL|V20210907115532__spring_session.sql|488074276||1
+40|20210914111439|read progress read date|SQL|V20210914111439__read_progress_read_date.sql|-626974443||1
+41|20210926222612|authentication activity source|SQL|V20210926222612__authentication_activity_source.sql|594575108||1
+42|20211006141333|remove spring session|SQL|V20211006141333__remove_spring_session.sql|1515890898||1
+43|20211206100610|temp table ids|SQL|V20211206100610__temp_table_ids.sql|778637496||1
+44|20211206124920|collection and readlist thumbnails|SQL|V20211206124920__collection_and_readlist_thumbnails.sql|14470211||1
+45|20211228152113|book metadata link|SQL|V20211228152113__book_metadata_link.sql|664461664||1
+46|20220101120232|page hash|SQL|V20220101120232__page_hash.sql|430765098||1
+47|20220105143154|library hashing options|SQL|V20220105143154__library_hashing_options.sql|883026061||1
+48|20220106143755|page file size|SQL|V20220106143755__page_file_size.sql|1246392110||1
+49|20220128152310|page hash|SQL|V20220128152310__page_hash.sql|-1023175890||1
+50|20220208193203|fix books with missing pages|SQL|V20220208193203__fix_books_with_missing_pages.sql|-246909168||1
+51|20220218111455|historical events|SQL|V20220218111455__historical_events.sql|699978551||1
+52|20220224112015|series sharing labels|SQL|V20220224112015__series_sharing_labels.sql|-1158628910||1
+53|20220225164240|user restrictions|SQL|V20220225164240__user_restrictions.sql|-1790627319||1
+54|20220715213721|perf indices|SQL|V20220715213721__perf_indices.sql|581987457||1
+55|20230112151202|library comicinfo append volume|SQL|V20230112151202__library_comicinfo_append_volume.sql|-566941395||1
+56|20230113140806|series metadata link|SQL|V20230113140806__series_metadata_link.sql|1311246267||1
+57|20230116112647|series alternate title|SQL|V20230116112647__series_alternate_title.sql|-384608623||1
+58|20230221170726|readlist ordered|SQL|V20230221170726__readlist_ordered.sql|573966059||1
+59|20230310121946|series metadata index|SQL|V20230310121946__series_metadata_index.sql|-1073414762||1
+60|20230626150454|xxhash128|SQL|V20230626150454__xxhash128.sql|889381746||1
+61|20230626151717|missing page size|SQL|V20230626151717__missing_page_size.sql|-596069615||1
+62|20230626170856|page hash remove columns|SQL|V20230626170856__page_hash_remove_columns.sql|1236684829||1
+63|20230629114356|remove library scandeep column|SQL|V20230629114356__remove_library_scandeep_column.sql|-1727777030||1
+64|20230711173700|read announcements|SQL|V20230711173700__read_announcements.sql|81292970||1
+65|20230724114349|oneshots|SQL|V20230724114349__oneshots.sql|-814355204||1
+66|20230801104436|fix incorrect language codes|JDBC|db.migration.sqlite.V20230801104436__fix_incorrect_language_codes|-||1
+67|20230918114751|library settings|SQL|V20230918114751__library_settings.sql|-978403491||1
+68|20230921112923|library directory exclusions|SQL|V20230921112923__library_directory_exclusions.sql|906147727||1
+69|20230922143307|server settings|SQL|V20230922143307__server_settings.sql|-720629045||1
+70|20231005165322|thumbnails additional info|SQL|V20231005165322__thumbnails_additional_info.sql|1048932436||1
+71|20231026164836|thumbnail book indices|SQL|V20231026164836__thumbnail_book_indices.sql|868386092||1
+72|20231115163730|analyze pdf|SQL|V20231115163730__analyze_pdf.sql|773285701||1
+73|20231116162048|epub|SQL|V20231116162048__epub.sql|488710080||1
+74|20231201115954|media extension blob|SQL|V20231201115954__media_extension_blob.sql|652028694||1
+75|20231206152158|progression|SQL|V20231206152158__progression.sql|-855866233||1
+76|20231213170042|cleanup empty thumbnails|SQL|V20231213170042__cleanup_empty_thumbnails.sql|-1204783596||1
+77|20231214152305|epub divina compatibility|SQL|V20231214152305__epub_divina_compatibility.sql|-667546632||1
+78|20231214163213|reanalyze epub|SQL|V20231214163213__reanalyze_epub.sql|-1383845654||1
+79|20240422132621|fix read progress locators|JDBC|db.migration.sqlite.V20240422132621__fix_read_progress_locators|-||1
+80|20240529120933|apikey|SQL|V20240529120933__apikey.sql|-936468172||1
+81|20240529120934|syncpoint|SQL|V20240529120934__syncpoint.sql|-1785029921||1
+82|20240614170012|user kobo role|SQL|V20240614170012__user_kobo_role.sql|1562592185||1
+83|20240906152500|read progress series read date|SQL|V20240906152500__read_progress_series_read_date.sql|1166398891||1
+84|20240909112827|syncpoint readlists|SQL|V20240909112827__syncpoint_readlists.sql|-343432778||1
+85|20240911175419|kepub|SQL|V20240911175419__kepub.sql|775875819||1
+86|20240925174446|syncpoint covers|SQL|V20240925174446__syncpoint_covers.sql|307108804||1
+87|20250108115503|user roles|SQL|V20250108115503__user_roles.sql|-575580624||1
+88|20250108172343|koreader hash|SQL|V20250108172343__koreader_hash.sql|-15629625||1
+89|20250205151235|client settings|SQL|V20250205151235__client_settings.sql|-874405478||1
+90|20250730173126|remove temp string table|SQL|V20250730173126__remove_temp_string_table.sql|-1127543637||1
+91|20260225161438|tags view|SQL|V20260225161438__tags_view.sql|-1967167222||1
+92|20260921111319|book projection|SQL|V20260921111319__book_projection.sql|-1799608113||1
+93|20260929165528|notable entities|SQL|V20260929165528__notable_entities.sql|54001996||1
+94|20261002174155|missing indices|SQL|V20261002174155__missing_indices.sql|910054004||1
+95|20261020111142|recompute koreader hash|SQL|V20261020111142__recompute_koreader_hash.sql|539728577||1
+index|flyway_schema_history_s_idx|flyway_schema_history|CREATE INDEX "flyway_schema_history_s_idx" ON "flyway_schema_history" ("success")
+index|idx__authentication_activity__user_id|AUTHENTICATION_ACTIVITY|CREATE INDEX idx__authentication_activity__user_id
+    on AUTHENTICATION_ACTIVITY (USER_ID)
+index|idx__book__created_date|BOOK|CREATE INDEX idx__book__created_date    on BOOK (CREATED_DATE)
+index|idx__book__library_id|BOOK|CREATE INDEX idx__book__library_id on BOOK (LIBRARY_ID)
+index|idx__book__series_id|BOOK|CREATE INDEX idx__book__series_id on BOOK (SERIES_ID)
+index|idx__book_metadata__number_sort|BOOK_METADATA|CREATE INDEX idx__book_metadata__number_sort
+    on BOOK_METADATA (NUMBER_SORT)
+index|idx__book_metadata__release_date|BOOK_METADATA|CREATE INDEX idx__book_metadata__release_date
+    on BOOK_METADATA (RELEASE_DATE)
+index|idx__book_metadata_aggregation_author__series_id|BOOK_METADATA_AGGREGATION_AUTHOR|CREATE INDEX idx__book_metadata_aggregation_author__series_id on BOOK_METADATA_AGGREGATION_AUTHOR (SERIES_ID)
+index|idx__book_metadata_aggregation_notable_entities__series_id|BOOK_METADATA_AGGREGATION_NOTABLE_ENTITIES|CREATE INDEX idx__book_metadata_aggregation_notable_entities__series_id on BOOK_METADATA_AGGREGATION_NOTABLE_ENTITIES (SERIES_ID)
+index|idx__book_metadata_aggregation_tag__series_id|BOOK_METADATA_AGGREGATION_TAG|CREATE INDEX idx__book_metadata_aggregation_tag__series_id
+    on BOOK_METADATA_AGGREGATION_TAG (SERIES_ID)
+index|idx__book_metadata_author__book_id|BOOK_METADATA_AUTHOR|CREATE INDEX idx__book_metadata_author__book_id on BOOK_METADATA_AUTHOR (BOOK_ID)
+index|idx__book_metadata_link__book_id|BOOK_METADATA_LINK|CREATE INDEX idx__book_metadata_link__book_id
+    on BOOK_METADATA_LINK (BOOK_ID)
+index|idx__book_metadata_notable_entities__book_id|BOOK_METADATA_NOTABLE_ENTITIES|CREATE INDEX idx__book_metadata_notable_entities__book_id on BOOK_METADATA_NOTABLE_ENTITIES (BOOK_ID)
+index|idx__book_metadata_tag__book_id|BOOK_METADATA_TAG|CREATE INDEX idx__book_metadata_tag__book_id on BOOK_METADATA_TAG (BOOK_ID)
+index|idx__client_settings_user__user_id|CLIENT_SETTINGS_USER|CREATE INDEX idx__client_settings_user__user_id on CLIENT_SETTINGS_USER (USER_ID)
+index|idx__collection_series__series_id|COLLECTION_SERIES|CREATE INDEX idx__collection_series__series_id on COLLECTION_SERIES (SERIES_ID)
+index|idx__media__status|MEDIA|CREATE INDEX idx__media__status
+    on MEDIA (STATUS)
+index|idx__media_file__book_id|MEDIA_FILE|CREATE INDEX idx__media_file__book_id on MEDIA_FILE (BOOK_ID)
+index|idx__read_progress__last_modified_date|READ_PROGRESS|CREATE INDEX idx__read_progress__last_modified_date
+    on READ_PROGRESS (LAST_MODIFIED_DATE)
+index|idx__read_progress__user_id|READ_PROGRESS|CREATE INDEX idx__read_progress__user_id on READ_PROGRESS (USER_ID)
+index|idx__read_progress_series__user_id|READ_PROGRESS_SERIES|CREATE INDEX idx__read_progress_series__user_id on READ_PROGRESS_SERIES (USER_ID)
+index|idx__readlist_book__book_id|READLIST_BOOK|CREATE INDEX idx__readlist_book__book_id on READLIST_BOOK (BOOK_ID)
+index|idx__series__created_date|SERIES|CREATE INDEX idx__series__created_date
+    on SERIES (CREATED_DATE)
+index|idx__series__last_modified_date|SERIES|CREATE INDEX idx__series__last_modified_date
+    on SERIES (LAST_MODIFIED_DATE)
+index|idx__series__library_id|SERIES|CREATE INDEX idx__series__library_id on SERIES (LIBRARY_ID)
+index|idx__series_metadata__title|SERIES_METADATA|CREATE INDEX idx__series_metadata__title
+    on SERIES_METADATA (TITLE)
+index|idx__series_metadata_alternate_title__series_id|SERIES_METADATA_ALTERNATE_TITLE|CREATE INDEX idx__series_metadata_alternate_title__series_id
+    on SERIES_METADATA_ALTERNATE_TITLE (SERIES_ID)
+index|idx__series_metadata_genre__series_id|SERIES_METADATA_GENRE|CREATE INDEX idx__series_metadata_genre__series_id on SERIES_METADATA_GENRE (SERIES_ID)
+index|idx__series_metadata_link__series_id|SERIES_METADATA_LINK|CREATE INDEX idx__series_metadata_link__series_id
+    on SERIES_METADATA_LINK (SERIES_ID)
+index|idx__series_metadata_sharing__series_id|SERIES_METADATA_SHARING|CREATE INDEX idx__series_metadata_sharing__series_id
+    on SERIES_METADATA_SHARING (SERIES_ID)
+index|idx__series_metadata_tag__series_id|SERIES_METADATA_TAG|CREATE INDEX idx__series_metadata_tag__series_id on SERIES_METADATA_TAG (SERIES_ID)
+index|idx__sync_point__user_id|SYNC_POINT|CREATE INDEX idx__sync_point__user_id
+    on SYNC_POINT (USER_ID)
+index|idx__thumbnail_book__book_id|THUMBNAIL_BOOK|CREATE INDEX idx__thumbnail_book__book_id on THUMBNAIL_BOOK (BOOK_ID)
+index|idx__thumbnail_book__file_size|THUMBNAIL_BOOK|CREATE INDEX idx__thumbnail_book__file_size
+    on THUMBNAIL_BOOK (FILE_SIZE)
+index|idx__thumbnail_book__height|THUMBNAIL_BOOK|CREATE INDEX idx__thumbnail_book__height
+    on THUMBNAIL_BOOK (HEIGHT)
+index|idx__thumbnail_book__width|THUMBNAIL_BOOK|CREATE INDEX idx__thumbnail_book__width
+    on THUMBNAIL_BOOK (WIDTH)
+index|idx__thumbnail_collection__collection_id|THUMBNAIL_COLLECTION|CREATE INDEX idx__thumbnail_collection__collection_id
+    on THUMBNAIL_COLLECTION (COLLECTION_ID)
+index|idx__thumbnail_readlist__readlist_id|THUMBNAIL_READLIST|CREATE INDEX idx__thumbnail_readlist__readlist_id
+    on THUMBNAIL_READLIST (READLIST_ID)
+index|idx__thumbnail_series__series_id|THUMBNAIL_SERIES|CREATE INDEX idx__thumbnail_series__series_id
+    on THUMBNAIL_SERIES (SERIES_ID)
+index|idx__user_api_key__user_id|USER_API_KEY|CREATE INDEX idx__user_api_key__user_id
+    on USER_API_KEY (USER_ID)
+index|idx__user_library_sharing__library_id|USER_LIBRARY_SHARING|CREATE INDEX idx__user_library_sharing__library_id on USER_LIBRARY_SHARING (LIBRARY_ID)
+index|idx__user_sharing__user_id|USER_SHARING|CREATE INDEX idx__user_sharing__user_id on USER_SHARING (USER_ID)
+index|sqlite_autoindex_ANNOUNCEMENTS_READ_1|ANNOUNCEMENTS_READ|-
+index|sqlite_autoindex_BOOK_1|BOOK|-
+index|sqlite_autoindex_BOOK_METADATA_1|BOOK_METADATA|-
+index|sqlite_autoindex_BOOK_METADATA_AGGREGATION_1|BOOK_METADATA_AGGREGATION|-
+index|sqlite_autoindex_BOOK_PROJECTION_1|BOOK_PROJECTION|-
+index|sqlite_autoindex_CLIENT_SETTINGS_GLOBAL_1|CLIENT_SETTINGS_GLOBAL|-
+index|sqlite_autoindex_CLIENT_SETTINGS_USER_1|CLIENT_SETTINGS_USER|-
+index|sqlite_autoindex_COLLECTION_1|COLLECTION|-
+index|sqlite_autoindex_COLLECTION_SERIES_1|COLLECTION_SERIES|-
+index|sqlite_autoindex_HISTORICAL_EVENT_1|HISTORICAL_EVENT|-
+index|sqlite_autoindex_HISTORICAL_EVENT_PROPERTIES_1|HISTORICAL_EVENT_PROPERTIES|-
+index|sqlite_autoindex_LIBRARY_1|LIBRARY|-
+index|sqlite_autoindex_LIBRARY_EXCLUSIONS_1|LIBRARY_EXCLUSIONS|-
+index|sqlite_autoindex_MEDIA_1|MEDIA|-
+index|sqlite_autoindex_MEDIA_PAGE_1|MEDIA_PAGE|-
+index|sqlite_autoindex_PAGE_HASH_1|PAGE_HASH|-
+index|sqlite_autoindex_PAGE_HASH_THUMBNAIL_1|PAGE_HASH_THUMBNAIL|-
+index|sqlite_autoindex_READLIST_1|READLIST|-
+index|sqlite_autoindex_READLIST_BOOK_1|READLIST_BOOK|-
+index|sqlite_autoindex_READ_PROGRESS_1|READ_PROGRESS|-
+index|sqlite_autoindex_READ_PROGRESS_SERIES_1|READ_PROGRESS_SERIES|-
+index|sqlite_autoindex_SERIES_1|SERIES|-
+index|sqlite_autoindex_SERIES_METADATA_1|SERIES_METADATA|-
+index|sqlite_autoindex_SERVER_SETTINGS_1|SERVER_SETTINGS|-
+index|sqlite_autoindex_SIDECAR_1|SIDECAR|-
+index|sqlite_autoindex_SYNC_POINT_1|SYNC_POINT|-
+index|sqlite_autoindex_SYNC_POINT_BOOK_1|SYNC_POINT_BOOK|-
+index|sqlite_autoindex_SYNC_POINT_BOOK_REMOVED_SYNCED_1|SYNC_POINT_BOOK_REMOVED_SYNCED|-
+index|sqlite_autoindex_SYNC_POINT_READLIST_1|SYNC_POINT_READLIST|-
+index|sqlite_autoindex_SYNC_POINT_READLIST_BOOK_1|SYNC_POINT_READLIST_BOOK|-
+index|sqlite_autoindex_SYNC_POINT_READLIST_REMOVED_SYNCED_1|SYNC_POINT_READLIST_REMOVED_SYNCED|-
+index|sqlite_autoindex_THUMBNAIL_BOOK_1|THUMBNAIL_BOOK|-
+index|sqlite_autoindex_THUMBNAIL_COLLECTION_1|THUMBNAIL_COLLECTION|-
+index|sqlite_autoindex_THUMBNAIL_READLIST_1|THUMBNAIL_READLIST|-
+index|sqlite_autoindex_THUMBNAIL_SERIES_1|THUMBNAIL_SERIES|-
+index|sqlite_autoindex_USER_1|USER|-
+index|sqlite_autoindex_USER_2|USER|-
+index|sqlite_autoindex_USER_API_KEY_1|USER_API_KEY|-
+index|sqlite_autoindex_USER_API_KEY_2|USER_API_KEY|-
+index|sqlite_autoindex_USER_LIBRARY_SHARING_1|USER_LIBRARY_SHARING|-
+index|sqlite_autoindex_USER_ROLE_1|USER_ROLE|-
+index|sqlite_autoindex_USER_SHARING_1|USER_SHARING|-
+index|sqlite_autoindex_flyway_schema_history_1|flyway_schema_history|-
+table|ANNOUNCEMENTS_READ|ANNOUNCEMENTS_READ|CREATE TABLE ANNOUNCEMENTS_READ
+(
+    USER_ID         varchar NOT NULL,
+    ANNOUNCEMENT_ID varchar NOT NULL,
+    PRIMARY KEY (USER_ID, ANNOUNCEMENT_ID),
+    FOREIGN KEY (USER_ID) references USER (ID)
+)
+table|AUTHENTICATION_ACTIVITY|AUTHENTICATION_ACTIVITY|CREATE TABLE AUTHENTICATION_ACTIVITY
+(
+    USER_ID    varchar  NULL     DEFAULT NULL,
+    EMAIL      varchar  NULL     DEFAULT NULL,
+    IP         varchar  NULL     DEFAULT NULL,
+    USER_AGENT varchar  NULL     DEFAULT NULL,
+    SUCCESS    boolean  NOT NULL,
+    ERROR      varchar  NULL     DEFAULT NULL,
+    DATE_TIME  datetime NOT NULL DEFAULT CURRENT_TIMESTAMP, SOURCE varchar NULL DEFAULT NULL, API_KEY_ID varchar NULL DEFAULT NULL, API_KEY_COMMENT varchar NULL DEFAULT NULL,
+    FOREIGN KEY (USER_ID) references USER (ID)
+)
+table|BOOK|BOOK|CREATE TABLE BOOK
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FILE_LAST_MODIFIED datetime NOT NULL,
+    NAME               varchar  NOT NULL,
+    URL                varchar  NOT NULL,
+    SERIES_ID          varchar  NOT NULL,
+    FILE_SIZE          int8     NOT NULL DEFAULT 0,
+    NUMBER             int      NOT NULL DEFAULT 0,
+    LIBRARY_ID         varchar  NOT NULL, FILE_HASH varchar NOT NULL DEFAULT '', DELETED_DATE datetime NULL DEFAULT NULL, oneshot boolean NOT NULL DEFAULT 0, FILE_HASH_KOREADER varchar NOT NULL DEFAULT '',
+    FOREIGN KEY (LIBRARY_ID) REFERENCES LIBRARY (ID),
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|BOOK_METADATA|BOOK_METADATA|CREATE TABLE BOOK_METADATA
+(
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    NUMBER             varchar  NOT NULL,
+    NUMBER_LOCK        boolean  NOT NULL DEFAULT 0,
+    NUMBER_SORT        real     NOT NULL,
+    NUMBER_SORT_LOCK   boolean  NOT NULL DEFAULT 0,
+    RELEASE_DATE       date     NULL,
+    RELEASE_DATE_LOCK  boolean  NOT NULL DEFAULT 0,
+    SUMMARY            varchar  NOT NULL DEFAULT '',
+    SUMMARY_LOCK       boolean  NOT NULL DEFAULT 0,
+    TITLE              varchar  NOT NULL,
+    TITLE_LOCK         boolean  NOT NULL DEFAULT 0,
+    AUTHORS_LOCK       boolean  NOT NULL DEFAULT 0,
+    TAGS_LOCK          boolean  NOT NULL DEFAULT 0,
+    BOOK_ID            varchar  NOT NULL PRIMARY KEY, ISBN varchar NOT NULL DEFAULT '', ISBN_LOCK boolean NOT NULL DEFAULT 0, LINKS_LOCK boolean NOT NULL DEFAULT 0, NOTABLE_ENTITIES_LOCK boolean NOT NULL DEFAULT 0,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|BOOK_METADATA_AGGREGATION|BOOK_METADATA_AGGREGATION|CREATE TABLE BOOK_METADATA_AGGREGATION
+(
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    RELEASE_DATE       date     NULL,
+    SUMMARY            varchar  NOT NULL DEFAULT '',
+    SUMMARY_NUMBER     varchar  NOT NULL DEFAULT '',
+    SERIES_ID          varchar  NOT NULL PRIMARY KEY,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|BOOK_METADATA_AGGREGATION_AUTHOR|BOOK_METADATA_AGGREGATION_AUTHOR|CREATE TABLE BOOK_METADATA_AGGREGATION_AUTHOR
+(
+    NAME      varchar NOT NULL,
+    ROLE      varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|BOOK_METADATA_AGGREGATION_NOTABLE_ENTITIES|BOOK_METADATA_AGGREGATION_NOTABLE_ENTITIES|CREATE TABLE BOOK_METADATA_AGGREGATION_NOTABLE_ENTITIES
+(
+    KIND      varchar NOT NULL,
+    NAME      varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|BOOK_METADATA_AGGREGATION_TAG|BOOK_METADATA_AGGREGATION_TAG|CREATE TABLE BOOK_METADATA_AGGREGATION_TAG
+(
+    TAG       varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|BOOK_METADATA_AUTHOR|BOOK_METADATA_AUTHOR|CREATE TABLE BOOK_METADATA_AUTHOR
+(
+    NAME    varchar NOT NULL,
+    ROLE    varchar NOT NULL,
+    BOOK_ID varchar NOT NULL,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|BOOK_METADATA_LINK|BOOK_METADATA_LINK|CREATE TABLE BOOK_METADATA_LINK
+(
+    LABEL   varchar NOT NULL,
+    URL     varchar NOT NULL,
+    BOOK_ID varchar NOT NULL,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|BOOK_METADATA_NOTABLE_ENTITIES|BOOK_METADATA_NOTABLE_ENTITIES|CREATE TABLE BOOK_METADATA_NOTABLE_ENTITIES
+(
+    KIND    varchar NOT NULL,
+    NAME    varchar NOT NULL,
+    BOOK_ID varchar NOT NULL,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|BOOK_METADATA_TAG|BOOK_METADATA_TAG|CREATE TABLE BOOK_METADATA_TAG
+(
+    TAG     varchar NOT NULL,
+    BOOK_ID varchar NOT NULL,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|BOOK_PROJECTION|BOOK_PROJECTION|CREATE TABLE BOOK_PROJECTION
+(
+    BOOK_ID            varchar  NOT NULL,
+    PROFILE            varchar  NOT NULL,
+    FILE_SIZE          int8     NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (BOOK_ID, PROFILE),
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|CLIENT_SETTINGS_GLOBAL|CLIENT_SETTINGS_GLOBAL|CREATE TABLE CLIENT_SETTINGS_GLOBAL
+(
+    KEY                varchar NOT NULL PRIMARY KEY,
+    VALUE              varchar NOT NULL,
+    ALLOW_UNAUTHORIZED boolean NOT NULL default 0
+)
+table|CLIENT_SETTINGS_USER|CLIENT_SETTINGS_USER|CREATE TABLE CLIENT_SETTINGS_USER
+(
+    USER_ID varchar NOT NULL,
+    KEY     varchar NOT NULL,
+    VALUE   varchar NOT NULL,
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID),
+    PRIMARY KEY (KEY, USER_ID)
+)
+table|COLLECTION|COLLECTION|CREATE TABLE COLLECTION
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    NAME               varchar  NOT NULL,
+    ORDERED            boolean  NOT NULL DEFAULT 0,
+    SERIES_COUNT       int      NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+)
+table|COLLECTION_SERIES|COLLECTION_SERIES|CREATE TABLE COLLECTION_SERIES
+(
+    COLLECTION_ID varchar NOT NULL,
+    SERIES_ID     varchar NOT NULL,
+    NUMBER        int     NOT NULL,
+    PRIMARY KEY (COLLECTION_ID, SERIES_ID),
+    FOREIGN KEY (COLLECTION_ID) REFERENCES COLLECTION (ID),
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|HISTORICAL_EVENT|HISTORICAL_EVENT|CREATE TABLE HISTORICAL_EVENT
+(
+    ID        varchar PRIMARY KEY,
+    TYPE      varchar  NOT NULL,
+    BOOK_ID   varchar  NULL,
+    SERIES_ID varchar  NULL,
+    TIMESTAMP datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+)
+table|HISTORICAL_EVENT_PROPERTIES|HISTORICAL_EVENT_PROPERTIES|CREATE TABLE HISTORICAL_EVENT_PROPERTIES
+(
+    ID    varchar NOT NULL,
+    KEY   varchar NOT NULL,
+    VALUE varchar NOT NULL,
+    PRIMARY KEY (ID, KEY),
+    FOREIGN KEY (ID) REFERENCES HISTORICAL_EVENT (ID)
+)
+table|LIBRARY|LIBRARY|CREATE TABLE LIBRARY
+(
+    ID                          varchar  NOT NULL PRIMARY KEY,
+    CREATED_DATE                datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE          datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    NAME                        varchar  NOT NULL,
+    ROOT                        varchar  NOT NULL,
+    IMPORT_COMICINFO_BOOK       boolean  NOT NULL DEFAULT 1,
+    IMPORT_COMICINFO_SERIES     boolean  NOT NULL DEFAULT 1,
+    IMPORT_COMICINFO_COLLECTION boolean  NOT NULL DEFAULT 1,
+    IMPORT_EPUB_BOOK            boolean  NOT NULL DEFAULT 1,
+    IMPORT_EPUB_SERIES          boolean  NOT NULL DEFAULT 1
+, SCAN_FORCE_MODIFIED_TIME boolean NOT NULL DEFAULT 0, SCAN_STARTUP boolean NOT NULL DEFAULT 0, IMPORT_LOCAL_ARTWORK boolean NOT NULL DEFAULT 1, IMPORT_COMICINFO_READLIST boolean NOT NULL DEFAULT 1, IMPORT_BARCODE_ISBN boolean NOT NULL DEFAULT 1, CONVERT_TO_CBZ boolean NOT NULL DEFAULT 0, REPAIR_EXTENSIONS boolean NOT NULL DEFAULT 0, EMPTY_TRASH_AFTER_SCAN boolean NOT NULL DEFAULT 0, IMPORT_MYLAR_SERIES boolean NOT NULL DEFAULT 1, SERIES_COVER varchar NOT NULL DEFAULT 'FIRST', UNAVAILABLE_DATE datetime NULL DEFAULT NULL, HASH_FILES boolean NOT NULL DEFAULT true, HASH_PAGES boolean NOT NULL DEFAULT 0, ANALYZE_DIMENSIONS boolean NOT NULL DEFAULT 1, IMPORT_COMICINFO_SERIES_APPEND_VOLUME boolean NOT NULL DEFAULT 1, ONESHOTS_DIRECTORY varchar NULL DEFAULT NULL, SCAN_CBX boolean NOT NULL DEFAULT 1, SCAN_PDF boolean NOT NULL DEFAULT 1, SCAN_EPUB boolean NOT NULL DEFAULT 1, SCAN_INTERVAL varchar NOT NULL DEFAULT 'EVERY_6H', HASH_KOREADER boolean NOT NULL DEFAULT 0)
+table|LIBRARY_EXCLUSIONS|LIBRARY_EXCLUSIONS|CREATE TABLE LIBRARY_EXCLUSIONS
+(
+    LIBRARY_ID varchar NOT NULL,
+    EXCLUSION  varchar NOT NULL,
+    PRIMARY KEY (LIBRARY_ID, EXCLUSION),
+    FOREIGN KEY (LIBRARY_ID) REFERENCES LIBRARY (ID)
+)
+table|MEDIA|MEDIA|CREATE TABLE MEDIA
+(
+    MEDIA_TYPE         varchar  NULL,
+    STATUS             varchar  NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    COMMENT            varchar  NULL,
+    BOOK_ID            varchar  NOT NULL PRIMARY KEY,
+    PAGE_COUNT         int      NOT NULL DEFAULT 0, EXTENSION_CLASS varchar NULL, _UNUSED varchar NULL, EXTENSION_VALUE_BLOB blob NULL, EPUB_DIVINA_COMPATIBLE boolean NOT NULL DEFAULT 0, EPUB_IS_KEPUB boolean NOT NULL DEFAULT 0,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|MEDIA_FILE|MEDIA_FILE|CREATE TABLE MEDIA_FILE
+(
+    FILE_NAME varchar NOT NULL,
+    BOOK_ID   varchar NOT NULL, MEDIA_TYPE varchar NULL, SUB_TYPE varchar NULL, FILE_SIZE int8 NULL,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|MEDIA_PAGE|MEDIA_PAGE|CREATE TABLE MEDIA_PAGE
+(
+    FILE_NAME  varchar NOT NULL,
+    MEDIA_TYPE varchar NOT NULL,
+    NUMBER     int     NOT NULL,
+    BOOK_ID    varchar NOT NULL, width int NULL, height int NULL, FILE_HASH varchar NOT NULL DEFAULT '', FILE_SIZE int8 NULL,
+    PRIMARY KEY (BOOK_ID, NUMBER),
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|PAGE_HASH|PAGE_HASH|CREATE TABLE PAGE_HASH
+(
+    HASH               varchar  NOT NULL PRIMARY KEY,
+    SIZE               int8     NULL,
+    ACTION             varchar  NOT NULL,
+    DELETE_COUNT       int      NOT NULL default 0,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+)
+table|PAGE_HASH_THUMBNAIL|PAGE_HASH_THUMBNAIL|CREATE TABLE PAGE_HASH_THUMBNAIL
+(
+    HASH      varchar NOT NULL PRIMARY KEY,
+    THUMBNAIL blob    NOT NULL
+)
+table|READLIST|READLIST|CREATE TABLE READLIST
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    NAME               varchar  NOT NULL,
+    BOOK_COUNT         int      NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+, SUMMARY varchar not NULL default '', ORDERED boolean NOT NULL DEFAULT 1)
+table|READLIST_BOOK|READLIST_BOOK|CREATE TABLE READLIST_BOOK
+(
+    READLIST_ID varchar NOT NULL,
+    BOOK_ID     varchar NOT NULL,
+    NUMBER      int     NOT NULL,
+    PRIMARY KEY (READLIST_ID, BOOK_ID),
+    FOREIGN KEY (READLIST_ID) REFERENCES READLIST (ID),
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|READ_PROGRESS|READ_PROGRESS|CREATE TABLE READ_PROGRESS
+(
+    BOOK_ID            varchar  NOT NULL,
+    USER_ID            varchar  NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PAGE               int      NOT NULL,
+    COMPLETED          boolean  NOT NULL,
+    READ_DATE          datetime NULL     DEFAULT CURRENT_TIMESTAMP, device_id varchar default '', device_name varchar default '', locator blob null,
+    PRIMARY KEY (BOOK_ID, USER_ID),
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID),
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID)
+)
+table|READ_PROGRESS_SERIES|READ_PROGRESS_SERIES|CREATE TABLE READ_PROGRESS_SERIES
+(
+    SERIES_ID         varchar NOT NULL,
+    USER_ID           varchar NOT NULL,
+    READ_COUNT        int     NOT NULL,
+    IN_PROGRESS_COUNT int     NOT NULL, MOST_RECENT_READ_DATE datetime NULL, LAST_MODIFIED_DATE datetime NULL,
+    PRIMARY KEY (SERIES_ID, USER_ID),
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID),
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID)
+)
+table|SERIES|SERIES|CREATE TABLE SERIES
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FILE_LAST_MODIFIED datetime NOT NULL,
+    NAME               varchar  NOT NULL,
+    URL                varchar  NOT NULL,
+    LIBRARY_ID         varchar  NOT NULL, BOOK_COUNT int NOT NULL DEFAULT 0, DELETED_DATE datetime NULL DEFAULT NULL, oneshot boolean NOT NULL DEFAULT 0,
+    FOREIGN KEY (LIBRARY_ID) REFERENCES LIBRARY (ID)
+)
+table|SERIES_METADATA|SERIES_METADATA|CREATE TABLE SERIES_METADATA
+(
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    STATUS             varchar  NOT NULL,
+    STATUS_LOCK        boolean  NOT NULL DEFAULT 0,
+    TITLE              varchar  NOT NULL,
+    TITLE_LOCK         boolean  NOT NULL DEFAULT 0,
+    TITLE_SORT         varchar  NOT NULL,
+    TITLE_SORT_LOCK    boolean  NOT NULL DEFAULT 0,
+    SERIES_ID          varchar  NOT NULL PRIMARY KEY, PUBLISHER varchar NOT NULL DEFAULT '', PUBLISHER_LOCK boolean NOT NULL DEFAULT 0, READING_DIRECTION varchar NULL, READING_DIRECTION_LOCK boolean NOT NULL DEFAULT 0, AGE_RATING int NULL, AGE_RATING_LOCK boolean NOT NULL DEFAULT 0, SUMMARY varchar NOT NULL DEFAULT '', SUMMARY_LOCK boolean NOT NULL DEFAULT 0, LANGUAGE varchar NOT NULL DEFAULT '', LANGUAGE_LOCK boolean NOT NULL DEFAULT 0, GENRES_LOCK boolean NOT NULL DEFAULT 0, TAGS_LOCK boolean NOT NULL DEFAULT 0, TOTAL_BOOK_COUNT int NULL, TOTAL_BOOK_COUNT_LOCK boolean NOT NULL DEFAULT 0, SHARING_LABELS_LOCK boolean NOT NULL DEFAULT 0, LINKS_LOCK boolean NOT NULL DEFAULT 0, ALTERNATE_TITLES_LOCK boolean NOT NULL DEFAULT 0,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|SERIES_METADATA_ALTERNATE_TITLE|SERIES_METADATA_ALTERNATE_TITLE|CREATE TABLE SERIES_METADATA_ALTERNATE_TITLE
+(
+    LABEL     varchar NOT NULL,
+    TITLE     varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|SERIES_METADATA_GENRE|SERIES_METADATA_GENRE|CREATE TABLE SERIES_METADATA_GENRE
+(
+    GENRE     varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|SERIES_METADATA_LINK|SERIES_METADATA_LINK|CREATE TABLE SERIES_METADATA_LINK
+(
+    LABEL     varchar NOT NULL,
+    URL       varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|SERIES_METADATA_SHARING|SERIES_METADATA_SHARING|CREATE TABLE SERIES_METADATA_SHARING
+(
+    LABEL     varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|SERIES_METADATA_TAG|SERIES_METADATA_TAG|CREATE TABLE SERIES_METADATA_TAG
+(
+    TAG       varchar NOT NULL,
+    SERIES_ID varchar NOT NULL,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|SERVER_SETTINGS|SERVER_SETTINGS|CREATE TABLE SERVER_SETTINGS
+(
+    KEY   varchar NOT NULL PRIMARY KEY,
+    VALUE varchar NULL
+)
+table|SIDECAR|SIDECAR|CREATE TABLE SIDECAR
+(
+    URL                varchar  NOT NULL PRIMARY KEY,
+    PARENT_URL         varchar  NOT NULL,
+    LAST_MODIFIED_TIME datetime NOT NULL,
+    LIBRARY_ID         varchar  NOT NULL
+)
+table|SYNC_POINT|SYNC_POINT|CREATE TABLE SYNC_POINT
+(
+    ID           varchar  NOT NULL PRIMARY KEY,
+    CREATED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    USER_ID      varchar  NOT NULL,
+    API_KEY_ID   varchar  NULL,
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID)
+)
+table|SYNC_POINT_BOOK|SYNC_POINT_BOOK|CREATE TABLE SYNC_POINT_BOOK
+(
+    SYNC_POINT_ID                         varchar  NOT NULL,
+    BOOK_ID                               varchar  NOT NULL,
+    BOOK_CREATED_DATE                     datetime NOT NULL,
+    BOOK_LAST_MODIFIED_DATE               datetime NOT NULL,
+    BOOK_FILE_LAST_MODIFIED               datetime NOT NULL,
+    BOOK_FILE_SIZE                        int8     NOT NULL,
+    BOOK_FILE_HASH                        varchar  NOT NULL,
+    BOOK_METADATA_LAST_MODIFIED_DATE      datetime NOT NULL,
+    BOOK_READ_PROGRESS_LAST_MODIFIED_DATE datetime NULL,
+    SYNCED                                boolean  NOT NULL default false, BOOK_THUMBNAIL_ID varchar NULL,
+    PRIMARY KEY (SYNC_POINT_ID, BOOK_ID),
+    FOREIGN KEY (SYNC_POINT_ID) REFERENCES SYNC_POINT (ID)
+)
+table|SYNC_POINT_BOOK_REMOVED_SYNCED|SYNC_POINT_BOOK_REMOVED_SYNCED|CREATE TABLE SYNC_POINT_BOOK_REMOVED_SYNCED
+(
+    SYNC_POINT_ID varchar NOT NULL,
+    BOOK_ID       varchar NOT NULL,
+    PRIMARY KEY (SYNC_POINT_ID, BOOK_ID),
+    FOREIGN KEY (SYNC_POINT_ID) REFERENCES SYNC_POINT (ID)
+)
+table|SYNC_POINT_READLIST|SYNC_POINT_READLIST|CREATE TABLE SYNC_POINT_READLIST
+(
+    SYNC_POINT_ID               varchar  NOT NULL,
+    READLIST_ID                 varchar  NOT NULL,
+    READLIST_NAME               varchar  NOT NULL,
+    READLIST_CREATED_DATE       datetime NOT NULL,
+    READLIST_LAST_MODIFIED_DATE datetime NOT NULL,
+    SYNCED                      boolean  NOT NULL default false,
+    PRIMARY KEY (SYNC_POINT_ID, READLIST_ID),
+    FOREIGN KEY (SYNC_POINT_ID) REFERENCES SYNC_POINT (ID)
+)
+table|SYNC_POINT_READLIST_BOOK|SYNC_POINT_READLIST_BOOK|CREATE TABLE SYNC_POINT_READLIST_BOOK
+(
+    SYNC_POINT_ID varchar NOT NULL,
+    READLIST_ID   varchar NOT NULL,
+    BOOK_ID       varchar NOT NULL,
+    PRIMARY KEY (SYNC_POINT_ID, READLIST_ID, BOOK_ID),
+    FOREIGN KEY (SYNC_POINT_ID) REFERENCES SYNC_POINT (ID)
+)
+table|SYNC_POINT_READLIST_REMOVED_SYNCED|SYNC_POINT_READLIST_REMOVED_SYNCED|CREATE TABLE SYNC_POINT_READLIST_REMOVED_SYNCED
+(
+    SYNC_POINT_ID varchar NOT NULL,
+    READLIST_ID   varchar NOT NULL,
+    PRIMARY KEY (SYNC_POINT_ID, READLIST_ID),
+    FOREIGN KEY (SYNC_POINT_ID) REFERENCES SYNC_POINT (ID)
+)
+table|THUMBNAIL_BOOK|THUMBNAIL_BOOK|CREATE TABLE THUMBNAIL_BOOK
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    THUMBNAIL          blob     NULL,
+    URL                varchar  NULL,
+    SELECTED           boolean  NOT NULL DEFAULT 0,
+    TYPE               varchar  NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    BOOK_ID            varchar  NOT NULL, WIDTH int NOT NULL default 0, HEIGHT int NOT NULL default 0, MEDIA_TYPE varchar NOT NULL default '', FILE_SIZE int8 NOT NULL default 0,
+    FOREIGN KEY (BOOK_ID) REFERENCES BOOK (ID)
+)
+table|THUMBNAIL_COLLECTION|THUMBNAIL_COLLECTION|CREATE TABLE THUMBNAIL_COLLECTION
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    SELECTED           boolean  NOT NULL DEFAULT 0,
+    THUMBNAIL          blob     NOT NULL,
+    TYPE               varchar  NOT NULL,
+    COLLECTION_ID      varchar  NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP, WIDTH int NOT NULL default 0, HEIGHT int NOT NULL default 0, MEDIA_TYPE varchar NOT NULL default '', FILE_SIZE int8 NOT NULL default 0,
+    FOREIGN KEY (COLLECTION_ID) REFERENCES COLLECTION (ID)
+)
+table|THUMBNAIL_READLIST|THUMBNAIL_READLIST|CREATE TABLE THUMBNAIL_READLIST
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    SELECTED           boolean  NOT NULL DEFAULT 0,
+    THUMBNAIL          blob     NOT NULL,
+    TYPE               varchar  NOT NULL,
+    READLIST_ID        varchar  NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP, WIDTH int NOT NULL default 0, HEIGHT int NOT NULL default 0, MEDIA_TYPE varchar NOT NULL default '', FILE_SIZE int8 NOT NULL default 0,
+    FOREIGN KEY (READLIST_ID) REFERENCES READLIST (ID)
+)
+table|THUMBNAIL_SERIES|THUMBNAIL_SERIES|CREATE TABLE THUMBNAIL_SERIES
+(
+    ID                  varchar  NOT NULL PRIMARY KEY,
+    URL                 varchar  NULL DEFAULT NULL,
+    SELECTED            boolean  NOT NULL DEFAULT 0,
+    THUMBNAIL           blob  NULL DEFAULT NULL,
+    TYPE                varchar not null,
+    CREATED_DATE        datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE  datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    SERIES_ID           varchar  NOT NULL, WIDTH int NOT NULL default 0, HEIGHT int NOT NULL default 0, MEDIA_TYPE varchar NOT NULL default '', FILE_SIZE int8 NOT NULL default 0,
+    FOREIGN KEY (SERIES_ID) REFERENCES SERIES (ID)
+)
+table|USER|USER|CREATE TABLE "USER"
+(
+    ID                         varchar                            not null
+        primary key,
+    CREATED_DATE               datetime default CURRENT_TIMESTAMP not null,
+    LAST_MODIFIED_DATE         datetime default CURRENT_TIMESTAMP not null,
+    EMAIL                      varchar                            not null
+        unique,
+    PASSWORD                   varchar                            not null,
+    SHARED_ALL_LIBRARIES       boolean  default 1                 not null,
+    AGE_RESTRICTION            integer,
+    AGE_RESTRICTION_ALLOW_ONLY boolean
+)
+table|USER_API_KEY|USER_API_KEY|CREATE TABLE USER_API_KEY
+(
+    ID                 varchar  NOT NULL PRIMARY KEY,
+    USER_ID            varchar  NOT NULL,
+    CREATED_DATE       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LAST_MODIFIED_DATE datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    API_KEY            varchar  NOT NULL UNIQUE,
+    COMMENT            varchar  NOT NULL,
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID)
+)
+table|USER_LIBRARY_SHARING|USER_LIBRARY_SHARING|CREATE TABLE USER_LIBRARY_SHARING
+(
+    USER_ID    varchar NOT NULL,
+    LIBRARY_ID varchar NOT NULL,
+    PRIMARY KEY (USER_ID, LIBRARY_ID),
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID),
+    FOREIGN KEY (LIBRARY_ID) REFERENCES LIBRARY (ID)
+)
+table|USER_ROLE|USER_ROLE|CREATE TABLE USER_ROLE
+(
+    USER_ID varchar NOT NULL,
+    ROLE    varchar NOT NULL,
+    PRIMARY KEY (USER_ID, ROLE),
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID)
+)
+table|USER_SHARING|USER_SHARING|CREATE TABLE USER_SHARING
+(
+    LABEL   varchar NOT NULL,
+    ALLOW   boolean NOT NULL,
+    USER_ID varchar NOT NULL,
+    PRIMARY KEY (LABEL, ALLOW, USER_ID),
+    FOREIGN KEY (USER_ID) REFERENCES USER (ID)
+)
+table|flyway_schema_history|flyway_schema_history|CREATE TABLE "flyway_schema_history" (
+    "installed_rank" INT NOT NULL PRIMARY KEY,
+    "version" VARCHAR(50),
+    "description" VARCHAR(200) NOT NULL,
+    "type" VARCHAR(20) NOT NULL,
+    "script" VARCHAR(1000) NOT NULL,
+    "checksum" INT,
+    "installed_by" VARCHAR(100) NOT NULL,
+    "installed_on" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')),
+    "execution_time" INT NOT NULL,
+    "success" BOOLEAN NOT NULL
+)
+view|SERIES_AND_BOOK_TAG|SERIES_AND_BOOK_TAG|CREATE VIEW SERIES_AND_BOOK_TAG AS
+SELECT BMAT.TAG, BMAT.SERIES_ID
+FROM BOOK_METADATA_AGGREGATION_TAG BMAT
+UNION ALL
+SELECT SMT.TAG, SMT.SERIES_ID
+FROM SERIES_METADATA_TAG SMT
