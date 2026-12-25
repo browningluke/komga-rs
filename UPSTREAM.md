@@ -67,7 +67,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/application/tasks/Task.kt` | `crates/core/src/task.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskAddedEvent.kt` | `crates/service/src/task_emitter.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskEmitter.kt` | `crates/service/src/task_emitter.rs` |
-| `main/kotlin/org/gotson/komga/application/tasks/TaskHandler.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/tasks/TaskHandler.kt` | `crates/service/src/task_handler.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskProcessor.kt` | `crates/service/src/task_processor.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/TasksRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/model/AgeRestriction.kt` | `crates/core/src/model/user.rs` |
@@ -163,13 +163,13 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailReadListRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesCollectionRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesRepository.kt` | n/a: interface with a single implementation |
-| `main/kotlin/org/gotson/komga/domain/persistence/TransientBookRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/persistence/TransientBookRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/service/BookAnalyzer.kt` | `crates/service/src/book_analyzer.rs` |
-| `main/kotlin/org/gotson/komga/domain/service/BookConverter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/BookImporter.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/BookConverter.kt` | `crates/service/src/book_converter.rs`, `crates/service/src/book_archive.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/BookImporter.kt` | `crates/service/src/book_importer.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/BookLifecycle.kt` | `crates/service/src/book_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/BookMetadataLifecycle.kt` | `crates/service/src/book_metadata_lifecycle.rs` |
-| `main/kotlin/org/gotson/komga/domain/service/BookPageEditor.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/BookPageEditor.kt` | `crates/service/src/book_page_editor.rs`, `crates/service/src/book_archive.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/FileSystemScanner.kt` | `crates/service/src/file_system_scanner.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/KomgaUserLifecycle.kt` | `crates/service/src/komga_user_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/LibraryContentLifecycle.kt` | `crates/service/src/library_content_lifecycle.rs` |
@@ -184,8 +184,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/service/SeriesLifecycle.kt` | `crates/service/src/series_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/SeriesMetadataLifecycle.kt` | `crates/service/src/series_metadata_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/SyncPointLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/TransientBookLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/cache/TransientBookCache.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/TransientBookLifecycle.kt` | `crates/service/src/transient_book_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/cache/TransientBookCache.kt` | `crates/service/src/transient_book_cache.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/ConfigurationChecker.kt` | `crates/core/src/config.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaProperties.kt` | `crates/core/src/config.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaSettingsProvider.kt` | `crates/service/src/settings.rs` |
@@ -468,6 +468,9 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/OAuth2Controller.kt` | `crates/server/src/api/rest/oauth2.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/PageHashController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReadListController.kt` | `crates/server/src/api/rest/read_list.rs` |
+
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/PageHashController.kt` | `crates/server/src/api/rest/page_hash.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/ReadListController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReferentialV1Controller.kt` | `crates/server/src/api/rest/referential_v1.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReferentialV2Controller.kt` | `crates/server/src/api/rest/referential_v2.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReleaseController.kt` | `crates/server/src/api/rest/release.rs` |
@@ -477,6 +480,9 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SyncPointController.kt` | `crates/server/src/api/rest/sync_point.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/TaskController.kt` | `crates/server/src/api/rest/task.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/TransientBooksController.kt` | TODO |
+
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/TaskController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/TransientBooksController.kt` | `crates/server/src/api/rest/transient_books.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/UserController.kt` | `crates/server/src/api/rest/user.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/v3/ApiV3ErrorHandlingControllerAdvice.kt` | `crates/server/src/web/error.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/v3/ReferentialV3Controller.kt` | `crates/server/src/api/rest/v3/referential_v3.rs` |

@@ -67,6 +67,15 @@
 - A client of the event stream which is thousands of events late is disconnected. Komga waits for it, and delays everyone else.
 - The types of tasks in the event `TaskQueueStatus` are sorted by name.
 
+- Files are written, checked, and renamed before anything is deleted. When an import, a conversion, or a removal of pages fails, the books are the same as before.
+- Archives with a damaged page, several files of the same name, or files which are missing from the analysis are not converted, and their pages are not removed. Komga writes the damaged page with a valid checksum, or loses a file.
+- One-shots keep their read progress and metadata when they are converted. Komga replaces them by new ones.
+- Books can't be imported from a library, or scanned there as transient books, through links or `..` either. Komga only compares the text of the paths.
+- The name given to an imported book is never a path, also for its images. Komga writes the images in another directory if there is one.
+- When the upgraded book is in the trash, a file at its former address is not replaced.
+- Moving a book from a directory which is read-only is refused before anything is copied.
+- If the server is killed in the last step of a conversion or an upgrade to another name, both the old and the new file can be there. The next scan adds the second one as another book.
+
 ## Verification
 
 In progress.

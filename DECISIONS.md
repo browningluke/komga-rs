@@ -174,3 +174,18 @@ Each client of `/sse/v1/events` can be 4 MB of events late, which is about 40,00
 - Reason: Komga waits for each client in turn, so one which doesn't read delays all the others, and the task which published the event.
 - Alternative: leave out events without telling the client, which would then show old data.
 - To reverse: change `MAX_QUEUE_SIZE` and `push` in `crates/server/src/api/sse.rs`.
+
+## Files of users are only deleted at the end
+
+Imports, conversions, and the removal of pages first write a hidden temporary file next to the destination, read it again, and compare it. Then the file is renamed and the database is changed together. The old file, or the source of a move, is only deleted after that.
+
+- Reason: Komga deletes the old book before it copies the new one. With a full disk, both the file and its replacement are gone. An interrupted conversion leaves half of a book, which the next scan adds to the library.
+- Consequence: an upgrade needs space for both files until it's finished.
+- To reverse: no reason to. The result is the same when nothing fails.
+
+## One-shots are kept after a conversion
+
+When a one-shot is converted or gets another extension, the address of its series changes too.
+
+- Reason: Komga only changes the book. The next scan moves the series to the trash and adds a new one, without the read progress, the metadata, and the lists.
+- To reverse: remove `update_oneshot_series` in `crates/service/src/book_converter.rs`, and don't copy `oneshot`.
