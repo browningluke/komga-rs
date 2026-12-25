@@ -326,7 +326,10 @@ pub async fn get_thumbnail_bytes_original(s: &Services, book_id: &str) -> Result
         return Ok(None);
     };
     let book = with_media(s, &book).await?;
-    blocking(move || book_analyzer::get_poster(&book)).await
+    let cost = page_cost(&book.media, 1, 0);
+    s.memory_budget
+        .run(cost, move |_| book_analyzer::get_poster(&book))
+        .await
 }
 
 pub async fn get_thumbnail_bytes_by_thumbnail_id(s: &Services, thumbnail_id: &str) -> Result<Option<TypedBytes>> {
