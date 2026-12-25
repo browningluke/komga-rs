@@ -1,6 +1,10 @@
-//! Services: scanning, analysis, metadata, and users. Ports `domain/service` and parts of `infrastructure`.
+//! Services: scanning, analysis, metadata, and users. Ports `domain/service`, `application`, and parts of
+//! `infrastructure`.
 pub mod authentication_activity;
 pub mod book_analyzer;
+pub mod book_converter;
+pub mod book_lifecycle;
+pub mod book_metadata_lifecycle;
 pub mod events;
 pub mod file_system_scanner;
 pub mod initial_users;
@@ -8,13 +12,30 @@ pub mod kepub_converter;
 pub mod kobo;
 pub mod komga_user_lifecycle;
 pub mod koreader;
+pub mod library_content_lifecycle;
+pub mod library_lifecycle;
+pub mod library_scan_scheduler;
+pub mod local_artwork_lifecycle;
 pub mod metadata;
 pub mod metadata_aggregator;
 pub mod metadata_applier;
+pub mod page_hash_lifecycle;
 pub mod password_encoder;
 pub mod path;
+mod periodic_scanner_controller;
+pub mod read_list_lifecycle;
+pub mod read_list_matcher;
+mod search_index_controller;
+pub mod search_index_lifecycle;
+pub mod series_collection_lifecycle;
+pub mod series_lifecycle;
+pub mod series_metadata_lifecycle;
+pub mod services;
 pub mod session_repository;
 pub mod settings;
+pub mod task_emitter;
+pub mod task_handler;
+mod task_processor;
 pub mod temp_directory_checker;
 mod xml;
 

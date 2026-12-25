@@ -1,7 +1,10 @@
-//! Finds kepubify. Ports the configuration part of `KepubConverter.kt`, the conversion is in
-//! [`komga_media::kepub_converter`].
+//! Ports `KepubConverter.kt`. The program is started by [`komga_media::kepub_converter`].
+use crate::book_lifecycle::save_kepub_size;
+use crate::services::{Services, blocking};
 use crate::settings::SettingsProvider;
-use komga_media::kepub_converter::is_executable;
+use komga_core::model::{BookWithMedia, MediaType};
+use komga_core::{Error, Result};
+use komga_media::kepub_converter::{convert_epub_to_kepub as convert, is_executable};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
 use tokio::task::spawn_blocking;
@@ -18,7 +21,8 @@ struct Inner {
 #[derive(Clone, Debug, Default, PartialEq)]
 struct State {
     kepubify_path: Option<PathBuf>,
-    is_available: bool,
+    /// The one which is used, if there is any.
+    program: Option<PathBuf>,
 }
 
 impl KepubConverter {
@@ -57,7 +61,12 @@ impl KepubConverter {
     }
 
     pub fn is_available(&self) -> bool {
-        self.state().is_available
+        self.state().program.is_some()
+    }
+
+    /// The program, if conversion is available.
+    pub fn program(&self) -> Option<PathBuf> {
+        self.state().program
     }
 
     fn state(&self) -> State {
@@ -76,24 +85,68 @@ impl KepubConverter {
 
 /// The setting is used first, then the configuration.
 ///
-/// Like the original, an invalid setting is still shown as the current path, even if the configuration is valid.
+/// Like the original, an invalid setting is still shown as the current path, even if the program of the configuration is used.
 fn find(setting: Option<&str>, configuration: Option<&str>) -> State {
     let not_blank = |path: &&str| !path.trim().is_empty();
     let configuration = configuration.filter(not_blank);
     let Some(path) = setting.filter(not_blank) else {
         return configuration.map_or_else(State::default, |c| find(Some(c), None));
     };
-    let is_available = if is_executable(Path::new(path)) {
+    let program = if is_executable(Path::new(path)) {
         tracing::info!("Kepub conversion available. kepubify path: {path}");
-        true
+        Some(path.into())
     } else {
         tracing::warn!("kepubify path is not executable, not found or not valid: {path}");
-        configuration.is_some_and(|c| find(Some(c), None).is_available)
+        configuration.and_then(|c| find(Some(c), None).program)
     };
     State {
         kepubify_path: Some(path.into()),
-        is_available,
+        program,
     }
+}
+
+/// Converts a book, and saves its new size for the synchronization with Kobo devices. The name of the file is made from
+/// the one of the book. Returns None if the conversion failed, and [`Error::InvalidArgument`] if the book can't be
+/// converted.
+pub async fn convert_epub_to_kepub(
+    s: &Services,
+    book: &BookWithMedia,
+    destination_dir: &Path,
+) -> Result<Option<PathBuf>> {
+    let path = book.book.path();
+    let refuse = |reason: &str| Err(Error::InvalidArgument(format!("{reason}: {}", path.display())));
+    if book.media.media_type.as_deref() != Some(MediaType::Epub.as_str()) {
+        return refuse("Cannot convert, not an EPUB");
+    }
+    if book.media.epub_is_kepub {
+        return refuse("Cannot convert, EPUB is already a KEPUB");
+    }
+    let Some(kepubify) = s.kepub_converter.program() else {
+        let message = "Kepub conversion is not available, kepubify path may not be set, or may be invalid";
+        return Err(Error::IllegalState(message.to_owned()));
+    };
+    let destination_dir = destination_dir.to_owned();
+    let converted = blocking(move || {
+        if !path.exists() {
+            let message = format!("Source file does not exist: {}", path.display());
+            return Err(Error::InvalidArgument(message));
+        }
+        let converted = convert(&kepubify, &path, &destination_dir)?;
+        let size = converted.metadata()?.len();
+        Ok((converted, size))
+    });
+    let (converted, size) = match converted.await {
+        Ok(converted) => converted,
+        Err(e @ Error::InvalidArgument(_)) => return Err(e),
+        Err(e) => {
+            tracing::error!("Could not convert {}: {e}", book.book.url);
+            return Ok(None);
+        }
+    };
+    let mut c = s.begin().await?;
+    save_kepub_size(&mut c, &book.book.id, size).await?;
+    c.commit().await?;
+    Ok(Some(converted))
 }
 
 #[cfg(test)]
@@ -104,17 +157,17 @@ mod tests {
 
     #[test]
     fn the_setting_is_used_before_the_configuration() {
-        for (setting, configuration, path, is_available) in [
-            (None, None, None, false),
-            (Some(" "), None, None, false),
-            (None, Some("true"), Some("true"), true),
-            (Some("/nope"), None, Some("/nope"), false),
-            (Some("/nope"), Some("true"), Some("/nope"), true),
-            (Some("true"), Some("/nope"), Some("true"), true),
+        for (setting, configuration, path, program) in [
+            (None, None, None, None),
+            (Some(" "), None, None, None),
+            (None, Some("true"), Some("true"), Some("true")),
+            (Some("/nope"), None, Some("/nope"), None),
+            (Some("/nope"), Some("true"), Some("/nope"), Some("true")),
+            (Some("true"), Some("/nope"), Some("true"), Some("true")),
         ] {
             let expected = State {
                 kepubify_path: path.map(PathBuf::from),
-                is_available,
+                program: program.map(PathBuf::from),
             };
             assert_eq!(find(setting, configuration), expected, "{setting:?} {configuration:?}");
         }

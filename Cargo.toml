@@ -51,6 +51,7 @@ rand = "0.10"
 quick-xml = { version = "0.43", features = ["serialize"] }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream"] }
+rustix = { version = "1", features = ["fs"] }
 rust-embed = "8"
 rxing = { version = "0.9", default-features = false, features = ["decoders", "encoding_rs", "oned"] }
 scraper = "0.29"
