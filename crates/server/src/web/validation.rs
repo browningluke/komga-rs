@@ -18,21 +18,30 @@ pub trait Validate {
 
 /// Collects all violations. Hibernate gives them in a random order, here it is the one of the calls.
 #[derive(Debug, Default)]
-pub struct Violations(Vec<Violation>);
+pub struct Violations {
+    of_fields: Vec<Violation>,
+    /// The whole object is not valid. The original refuses it with an empty list.
+    of_object: bool,
+}
 
 impl Violations {
     pub fn into_result(self) -> Result<(), ApiError> {
-        match self.0.is_empty() {
+        match self.of_fields.is_empty() && !self.of_object {
             true => Ok(()),
-            false => Err(ApiError::violations(self.0)),
+            false => Err(ApiError::violations(self.of_fields)),
         }
     }
 
     pub fn add(&mut self, field: impl Into<String>, message: impl Into<String>) {
-        self.0.push(Violation {
+        self.of_fields.push(Violation {
             field_name: field.into(),
             message: message.into(),
         });
+    }
+
+    /// For a constraint on the class, which clients don't see.
+    pub fn add_for_object(&mut self) {
+        self.of_object = true;
     }
 
     /// `field` is like `name` or `links[0].url`.
@@ -368,7 +377,7 @@ mod tests {
         violations.null_or_not_blank("other", None);
         violations.null_or_blank_or_isbn("isbn", Some("123"));
         violations.null_or_blank_or_isbn("isbn", Some(""));
-        let messages: Vec<_> = violations.0.iter().map(|v| v.message.as_str()).collect();
+        let messages: Vec<_> = violations.of_fields.iter().map(|v| v.message.as_str()).collect();
         let expected = [
             "must be null",
             "must not be blank",
@@ -386,8 +395,8 @@ mod tests {
         let mut violations = Violations::default();
         violations.pattern("path", Some("/komga"), &pattern, shown);
         violations.pattern("path", None, &pattern, shown);
-        assert!(violations.0.is_empty());
+        assert!(violations.of_fields.is_empty());
         violations.pattern("path", Some("foo"), &pattern, shown);
-        assert_eq!(violations.0[0].message, r#"must match "^/[\w-/]*[a-zA-Z0-9]$""#);
+        assert_eq!(violations.of_fields[0].message, r#"must match "^/[\w-/]*[a-zA-Z0-9]$""#);
     }
 }

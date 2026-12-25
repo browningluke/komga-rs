@@ -47,6 +47,16 @@ pub fn content_disposition(kind: &str, name: &str) -> HeaderValue {
     HeaderValue::try_from(value).unwrap_or_else(|_| HeaderValue::from_static("attachment"))
 }
 
+/// Same as `ContentDisposition.attachment().filename(name)`, without a character set.
+///
+/// Tomcat writes headers in ISO-8859-1, and leaves out the ones with other characters: then this is `None`.
+pub fn attachment(name: &str) -> Option<HeaderValue> {
+    let quoted = name.replace('\\', "\\\\").replace('"', "\\\"");
+    let value = format!("attachment; filename=\"{quoted}\"");
+    let latin1: Vec<u8> = value.chars().map(|c| u8::try_from(c).ok()).collect::<Option<_>>()?;
+    HeaderValue::from_bytes(&latin1).ok()
+}
+
 /// Ports `getMediaTypeOrDefault`.
 pub fn media_type_or_default(media_type: Option<&str>) -> HeaderValue {
     let parsed = media_type.and_then(|text| {
@@ -251,6 +261,14 @@ mod tests {
             let expected = format!("attachment; filename=\"=?UTF-8?Q?{quoted}?=\"; filename*=UTF-8''{extended}");
             assert_eq!(content_disposition("attachment", name), expected);
         }
+    }
+
+    #[test]
+    fn attachments() {
+        assert_eq!(attachment("a b.css").unwrap(), "attachment; filename=\"a b.css\"");
+        assert_eq!(attachment(r#"a"\b"#).unwrap(), r#"attachment; filename="a\"\\b""#);
+        assert_eq!(attachment("é").unwrap().as_bytes(), b"attachment; filename=\"\xe9\"");
+        assert_eq!(attachment("日"), None);
     }
 
     #[test]

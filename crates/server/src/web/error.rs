@@ -116,6 +116,15 @@ impl ApiError {
         &self.0.message
     }
 
+    /// The names in the violations.
+    pub fn field_names(&self) -> impl Iterator<Item = &str> {
+        let violations = match &self.0.body {
+            ErrorBody::Violations(violations) => violations.as_slice(),
+            _ => &[],
+        };
+        violations.iter().map(|v| v.field_name.as_str())
+    }
+
     /// Writes the body, in the format the client accepts.
     pub fn render(self, method: &Method, info: &RequestInfo, headers: &HeaderMap) -> Response {
         let Inner {

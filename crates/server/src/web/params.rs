@@ -4,6 +4,7 @@ use super::error::ApiError;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use chrono::NaiveDate;
+use indexmap::IndexSet;
 use komga_core::model::Author;
 use komga_core::page::{Pageable, SortOrder};
 use percent_encoding::percent_decode_str;
@@ -83,6 +84,11 @@ impl Params {
             [value] => Some(value.split(',').map(|v| v.trim().to_string()).collect()),
             ref values => Some(values.iter().map(|v| v.to_string()).collect()),
         }
+    }
+
+    /// For `Set<String> = emptySet()`.
+    pub fn set(&self, name: &str) -> IndexSet<String> {
+        self.list(name).unwrap_or_default().into_iter().collect()
     }
 
     /// For a `List` of an enum. Names must have the exact case.
@@ -196,6 +202,15 @@ impl Params {
             page: Some((page, size)),
             sort: self.sort(),
         }
+    }
+
+    /// For controllers with `unpaged` which are not sorted. Ports `unpackPageParams`.
+    pub fn unpack_page_params(&self) -> Result<Pageable, ApiError> {
+        let page = match self.bool("unpaged", false)? {
+            true => None,
+            false => self.pageable().page,
+        };
+        Ok(Pageable { page, sort: vec![] })
     }
 
     /// For `Sort`: `sort=property1,property2,desc`. The direction applies to all properties of the value.
@@ -345,6 +360,8 @@ mod tests {
         assert_eq!(params("a=").list("a").unwrap(), Vec::<String>::new());
         assert_eq!(params("a=&a=").list("a").unwrap(), ["", ""]);
         assert_eq!(params("b=1").list("a"), None);
+        assert!(params("a=1,1,2").set("a").iter().eq(["1", "2"]));
+        assert!(params("a=").set("a").is_empty());
     }
 
     #[test]
@@ -442,6 +459,14 @@ mod tests {
         ] {
             assert_eq!(params(query).pageable().page, Some(expected), "{query}");
         }
+    }
+
+    #[test]
+    fn pages_without_sort() {
+        let page = |query: &str| params(query).unpack_page_params();
+        assert_eq!(page("page=1&size=2&sort=name").unwrap(), Pageable::paged(1, 2));
+        assert_eq!(page("page=1&unpaged=true").unwrap(), Pageable::unpaged());
+        assert!(page("unpaged=x").is_err());
     }
 
     #[test]

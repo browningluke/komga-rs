@@ -7,10 +7,10 @@ use super::negotiation::MediaRange;
 use super::params::parse_date;
 use super::validation::{Validate, Violations};
 use axum::body::{Body, to_bytes};
-use axum::extract::{FromRequest, Request};
+use axum::extract::{FromRequest, OptionalFromRequest, Request};
 use axum::http::{Method, StatusCode, header};
-use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, SecondsFormat, Utc};
-use indexmap::IndexMap;
+use chrono::{DateTime, Datelike, Local, NaiveDate, NaiveDateTime, SecondsFormat, TimeZone, Utc};
+use indexmap::{IndexMap, IndexSet};
 use komga_core::page::{Page, Pageable};
 use serde::de::value::{MapAccessDeserializer, MapDeserializer, SeqDeserializer, StrDeserializer};
 use serde::de::{DeserializeOwned, DeserializeSeed, Error as _, IntoDeserializer, MapAccess, Visitor};
@@ -38,11 +38,29 @@ impl<S: Sync, T: DeserializeOwned> FromRequest<S> for JsonBody<T> {
     }
 }
 
+/// `Option<JsonBody<T>>` is for `@RequestBody(required = false)`: nothing, or `null`, is `None`.
+impl<S: Sync, T: DeserializeOwned> OptionalFromRequest<S> for JsonBody<T> {
+    type Rejection = ApiError;
+
+    async fn from_request(request: Request, _: &S) -> Result<Option<Self>, ApiError> {
+        let has_type = request.headers().contains_key(header::CONTENT_TYPE);
+        let is_supported = check_content_type(&request);
+        let bytes = read_body(request.into_body()).await?;
+        if has_type || !bytes.is_empty() {
+            is_supported?;
+        }
+        match bytes.is_empty() {
+            true => Ok(None),
+            false => Ok(from_slice_or_null(&bytes)?.map(JsonBody)),
+        }
+    }
+}
+
 impl<S: Sync, T: DeserializeOwned + Validate> FromRequest<S> for ValidJson<T> {
     type Rejection = ApiError;
 
     async fn from_request(request: Request, state: &S) -> Result<Self, ApiError> {
-        let JsonBody(body) = JsonBody::<T>::from_request(request, state).await?;
+        let JsonBody(body) = <JsonBody<T> as FromRequest<S>>::from_request(request, state).await?;
         let mut violations = Violations::default();
         body.validate(&mut violations);
         violations.into_result()?;
@@ -80,13 +98,17 @@ fn check_content_type(request: &Request) -> Result<(), ApiError> {
 }
 
 pub fn from_slice<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, ApiError> {
+    from_slice_or_null(bytes)?.ok_or_else(|| ApiError::bad_request("Required request body is missing"))
+}
+
+fn from_slice_or_null<T: DeserializeOwned>(bytes: &[u8]) -> Result<Option<T>, ApiError> {
     let parse_error = |e: &dyn Display| ApiError::bad_request(format!("JSON parse error: {e}"));
     // anything after the first value is ignored
     let value = Value::deserialize(&mut serde_json::Deserializer::from_slice(bytes)).map_err(|e| parse_error(&e))?;
-    if value.is_null() {
-        return Err(ApiError::bad_request("Required request body is missing"));
+    match value.is_null() {
+        true => Ok(None),
+        false => T::deserialize(Lenient(value)).map(Some).map_err(|e| parse_error(&e)),
     }
-    T::deserialize(Lenient(value)).map_err(|e| parse_error(&e))
 }
 
 #[derive(Debug)]
@@ -486,6 +508,30 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Patch<T> {
     }
 }
 
+/// A `Set<String>` in a body. Jackson makes a `HashSet` of it, and its order is the one which is stored and shown.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(from = "Vec<String>")]
+pub struct HashSetOrder(pub IndexSet<String>);
+
+impl From<Vec<String>> for HashSetOrder {
+    fn from(values: Vec<String>) -> Self {
+        let mut set: IndexSet<String> = values.into_iter().collect();
+        let mut capacity = 16;
+        while set.len() > capacity / 4 * 3 {
+            capacity *= 2;
+        }
+        let bucket = |text: &String| {
+            let hash = text
+                .encode_utf16()
+                .fold(0u32, |hash, c| hash.wrapping_mul(31).wrapping_add(c.into()));
+            (hash ^ (hash >> 16)) as usize & (capacity - 1)
+        };
+        // stable, like the lists in the buckets
+        set.sort_by_cached_key(bucket);
+        HashSetOrder(set)
+    }
+}
+
 /// `#[serde(default, deserialize_with = "json::local_date")]`, for `Option<NaiveDate>` or `Patch<NaiveDate>`.
 pub fn local_date<'de, D: Deserializer<'de>, T: From<Option<NaiveDate>>>(deserializer: D) -> Result<T, D::Error> {
     let value = Value::deserialize(deserializer)?;
@@ -574,6 +620,26 @@ pub mod zoned_date_time {
 
     pub fn serialize<S: Serializer>(value: &DateTime<Utc>, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&format(value))
+    }
+
+    /// In the timezone of the server, for a date made with `toZonedDateTime()`.
+    pub mod local {
+        use super::*;
+
+        pub fn format(value: &DateTime<Utc>, zone: &impl TimeZone<Offset: Display>) -> String {
+            let value = value.with_timezone(zone);
+            let offset = value.format("%:z").to_string();
+            let offset = if offset == "+00:00" { "Z" } else { &offset };
+            let seconds = value.format("%Y-%m-%dT%H:%M:%S");
+            match value.timestamp_subsec_nanos() {
+                0 => format!("{seconds}{offset}"),
+                _ => format!("{}{offset}", local_date_time::format(&value.naive_local())),
+            }
+        }
+
+        pub fn serialize<S: Serializer>(value: &DateTime<Utc>, serializer: S) -> Result<S::Ok, S::Error> {
+            serializer.serialize_str(&format(value, &Local))
+        }
     }
 
     pub mod option {
@@ -893,6 +959,33 @@ mod tests {
             json(120_500_000),
             r#"{"pattern":"2026-12-25T10:25:00Z","local":"2026-12-25T10:25:00.1205","zoned":"2026-12-25T10:25:00.1205Z"}"#
         );
+    }
+
+    #[test]
+    fn writes_dates_in_the_timezone_of_the_server() {
+        let format = |nanos, zone: chrono_tz::Tz| {
+            zoned_date_time::local::format(&DateTime::from_timestamp(1_798_194_292, nanos).unwrap(), &zone)
+        };
+        let new_york = chrono_tz::America::New_York;
+        assert_eq!(format(515_000_000, new_york), "2026-12-25T05:24:52.515-05:00");
+        assert_eq!(format(0, new_york), "2026-12-25T05:24:52-05:00");
+        assert_eq!(format(0, chrono_tz::UTC), "2026-12-25T10:24:52Z");
+    }
+
+    /// Results taken from the original server.
+    #[test]
+    fn sets_have_the_order_of_a_hash_set() {
+        let order = |json: &str| from_slice::<HashSetOrder>(json.as_bytes()).unwrap().0;
+        let twelve = r#"["Zebra","apple","Mango","kiwi","pear","fig","plum"]"#;
+        let expected = ["plum", "apple", "kiwi", "pear", "Zebra", "fig", "Mango"];
+        assert!(order(twelve).iter().eq(expected), "{:?}", order(twelve));
+        // the table grows after 12 values
+        let thirteen =
+            r#"["Zebra","apple","Mango","kiwi","pear","fig","plum"," sea ","b2","b1","aa","bb","cc","Zebra"]"#;
+        let expected = [
+            "plum", "aa", "bb", "cc", "kiwi", "Zebra", "fig", "Mango", " sea ", "b1", "b2", "apple", "pear",
+        ];
+        assert!(order(thirteen).iter().eq(expected), "{:?}", order(thirteen));
     }
 
     #[test]
