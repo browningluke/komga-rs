@@ -129,7 +129,7 @@ With `./dev parity`, on generated libraries, against the image of the original s
 | Comparison | SQLite | PostgreSQL |
 |---|---|---|
 | Requests which read | 717 of 9127 differ | 705 of 9127 differ |
-| Requests which change something, then the databases | 79 of 16973 differ | 73 of 16973 differ |
+| Requests which change something, then the databases | 80 of 16973 differ | 73 of 16973 differ |
 | Databases after a first scan | 53 of 1510 differ | 53 of 1510 differ |
 | The original server on databases changed by this one | 543 of 8490 differ | 846 of 8490 differ |
 

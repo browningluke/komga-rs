@@ -56,8 +56,9 @@ def main():
         row(f"{kind}, median, ms", values("median_ms"))
         row(f"{kind}, 95 %, ms", values("p95_ms"))
         row(f"{kind}, requests per second", values("per_second"))
+        row(f"{kind}, CPU time for each request, ms", values("cpu_ms"))
         if any(max(values("refused_percent")(side)) for side in sides):
-            row(f"{kind}, answered with an error, %", values("refused_percent"))
+            row(f"{kind}, without an answer or with an error, %", values("refused_percent"))
 
     for side, image in zip(sides, (left, right)):
         others = [s["first_scan"]["others"] for s in side["scan"]] + [r["others"] for s in side["load"] for r in s["requests"].values()]

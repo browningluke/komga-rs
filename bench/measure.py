@@ -217,10 +217,11 @@ def load(args, group):
             tries.append((others.cpus(), group.cpu() - before, one))
         # speed depends on what else runs: keep the one which was disturbed least
         disturbed, cpu, one = min(tries, key=lambda t: t[0])
-        # the original runs out of memory for some PDF pages: this belongs in the results
-        if one["failed"] or one["refused"] > one["requests"] * 0.1:
+        # the original runs out of memory for some PDF pages, and can drop a few connections: this belongs in the results
+        errors = one["failed"] + one["refused"]
+        if errors > one["requests"] * 0.1:
             raise SystemExit(f"{name}: of {one['requests']} requests, {one['failed']} had no answer, and {one['refused']} an error status")
-        results[name] = {"median_ms": one["median_ms"], "p95_ms": one["p95_ms"], "per_second": one["requests"] / one["seconds"], "others": disturbed, "cpu_ms": cpu * 1000 / one["requests"], "bytes": one["bytes"] / one["requests"], "refused_percent": 100 * one["refused"] / one["requests"]}
+        results[name] = {"median_ms": one["median_ms"], "p95_ms": one["p95_ms"], "per_second": one["requests"] / one["seconds"], "others": disturbed, "cpu_ms": cpu * 1000 / one["requests"], "bytes": one["bytes"] / one["requests"], "refused_percent": 100 * errors / one["requests"]}
     results = {"requests": results, "memory_after_load": group.average()}
     time.sleep(args.rest)
     results["memory_after_load_and_rest"] = group.average()
