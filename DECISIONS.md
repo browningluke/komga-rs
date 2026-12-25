@@ -103,7 +103,7 @@ The On Deck query returns the same books, but two of its conditions are differen
 
 - To reverse: use the conditions of the original in `crates/db/src/dao/book_common.rs`.
 
-## The web interfaces are built without type checking
+## 16. The web interfaces are built without type checking
 
 `docker/webui.Dockerfile` removes the type checker from the build of the legacy interface. It needs more than 4 GB of memory, and does not change the result: these are unmodified copies, already checked upstream. `./dev parity webui` compares the built files with the ones of Komga.
 
