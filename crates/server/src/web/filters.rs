@@ -225,6 +225,8 @@ fn check_cors(allowed_origins: &[String], is_preflight: bool, headers: &HeaderMa
 
 async fn after_handler(mut response: Response, method: &Method, headers: &HeaderMap, info: &Values) -> Response {
     if response.extensions().get::<BeforeHandler>().is_some() {
+        // the router adds it to refused requests
+        response.headers_mut().remove(header::ALLOW);
         return response;
     }
     // the router found the path, but not the method
