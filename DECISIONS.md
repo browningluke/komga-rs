@@ -126,7 +126,7 @@ In Komga, a new key or duration for remember-me cookies is only used after a res
 
 ## 19. OAuth2 without a library
 
-The login with OAuth2 and OpenID Connect is about 500 lines of our own code, on top of the HTTP client and the cryptography which are already used for TLS. ID tokens must be signed with RS256, like in Komga.
+The login with OAuth2 and OpenID Connect is about 700 lines of our own code, on top of the HTTP client and the cryptography which are already used for TLS. ID tokens must be signed with RS256, like in Komga.
 
 - Reason: error codes, defaults, and checks have to be the same as with Spring Security. A library has its own, and brings another implementation of RSA.
 - Alternative: the `openidconnect` crate.
@@ -202,7 +202,7 @@ When a one-shot is converted or gets another extension, the address of its serie
 - Choice: `/actuator/info` has the commit of Komga which this version is based on, and the branch `komga-rs`. The version is also the one of Komga.
 - Reason: the new web interface links to this commit in the repository of Komga, and the version is compared with the releases of Komga. The old interface shows the branch next to the version, so users see which server is running.
 - Alternative: the commit of this repository. The link would not work.
-- To reverse: change `info` in `crates/server/src/actuator/mod.rs`. `UPSTREAM_COMMIT` is there too, and a test compares it with `UPSTREAM.md`.
+- To reverse: change `info` in `crates/server/src/actuator/mod.rs`. `UPSTREAM_COMMIT` is there too, and a test compares it with `upstream.env`.
 
 ## 30. Kobo devices get all changes when a response is exactly full
 

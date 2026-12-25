@@ -1,49 +1,173 @@
 # Upstream tracking
 
-komga-rs is a Rust port of the [Komga](https://github.com/gotson/komga) server. It follows upstream and adds no features of its own. This file records what the port is based on, and how to update it.
+komga-rs is a Rust port of the [Komga](https://github.com/gotson/komga) server. It follows upstream and adds no features of its own. This file says what the port is based on, and how to update it.
 
 ## Baseline
 
-| Source | Commit | Notes |
-|---|---|---|
-| `gotson/komga` `master` | `83356fe962fa6f238ffd1291a963471cfb823ee9` | 2026-12-15, version 1.30.3 |
-| `browningluke/komga` `feat/postgresql` | `1a164be73f53f08ec04f211929417242b162e246` | PostgreSQL support, 5 commits on top of the above |
+[upstream.env](upstream.env) has the version, the commits, the image of the original server, and the versions of dependencies which matter here. There are two sources:
 
-The upstream commit is 5 commits after the `1.30.3` tag. They only touch documentation, web UI dependencies, and one next-ui fix (`4c6f8666`).
+- `gotson/komga`: the original
+- `browningluke/komga`, branch `feat/postgresql`: the same with support for PostgreSQL, as a few commits on top. PostgreSQL support here is a port of these.
 
-The git tag `upstream-1.30.3` in this repository marks the first version of the port that completed this baseline.
+Version 1.30.3 here has 5 commits which came after the tag `1.30.3`. They only touch documentation, dependencies of the web interface, and one fix of next-ui (`4c6f8666`).
+
+The git tag `upstream-<version>` in this repository marks the first commit which completed a version.
 
 ## How to update
 
-"Pull in the latest changes of Komga" means: from the `gotson/komga` commit above, to the latest upstream release tag. Unreleased commits on `master` are only included when asked for.
+"Pull in the latest changes of Komga" means: port everything from `KOMGA_COMMIT` in `upstream.env` to the latest release of `gotson/komga`. Commits on `master` which are not released are only included when asked for.
 
-1. Clone the PostgreSQL fork to `.work/reference` if it is missing, add `gotson/komga` as the `upstream` remote, and fetch its tags.
-2. List the range: `git log --reverse <baseline>..<new tag>`. Also check if `feat/postgresql` moved.
-3. Go through every commit. Port it using the source map below, or note in the sync log why it does not apply.
-4. Replace the unmodified copies listed below. A new SQLite migration needs a PostgreSQL migration with the same version: take it from the fork, or write it.
-5. Port new and changed Kotlin tests.
-6. Create the files of `crates/db/tests/reference` again from a new database of the new version: the queries are in `crates/db/src/migrate/tests.rs`. Run `scripts/db-interop` and `scripts/copy-interop` with `KOMGA_IMAGE` set to the new version.
-7. Run `./dev check`, `./dev upstream-check`, and `./dev parity` against the image of the new Komga version.
-8. Update the baseline, `UPSTREAM_COMMIT` in `crates/server/src/actuator/mod.rs`, and the source map, add a sync log entry, and tag `upstream-<version>`.
+The Kotlin code is the specification, with its quirks. Files, functions, and DAOs have the names of the Kotlin ones, so that a change is easy to find here. Differences on purpose are in [PARITY.md](PARITY.md) and [DECISIONS.md](DECISIONS.md): read both first, so that an update doesn't undo them.
+
+### 1. Preparation
+
+Only git and Docker (26 or later) are needed. Cargo, Node, Python, and databases run in containers, with `./dev`. Docker needs about 20 GB of free disk. In a new clone:
+
+```
+cp scripts/commit-msg .git/hooks/      # refuses commits with another author, or with trailers
+./dev upstream-fetch                   # gets both sources in .work/reference, and shows the latest release
+./dev check                            # must pass before anything is changed
+./dev upstream-check --strict
+```
+
+If `upstream-fetch` says that there is no newer release, there is nothing to update. Otherwise work on a new branch, and use what it shows below:
+
+```
+. ./upstream.env
+new=<the latest release, like 1.31.0>
+```
+
+### 2. Find the changes
+
+```
+git -C .work/reference checkout --detach $new        # to read the new code
+git -C .work/reference log --reverse --oneline $KOMGA_COMMIT..$new
+git -C .work/reference diff --stat $KOMGA_COMMIT $new
+```
+
+Go through every commit of the list. Each one is ported, or doesn't apply:
+
+| Changed upstream | Here |
+|---|---|
+| `komga/src/main/kotlin`, `komga/src/flyway/kotlin` | Port it. The [source map](#source-map) says where. New files need a row, and rows of deleted files are removed |
+| `komga/src/main/resources/application*.yml` | `DEFAULTS` and `DOCKER_DEFAULTS` in `crates/core/src/config/sources.rs`. Settings are read in `crates/core/src/config.rs` |
+| `komga/src/test/kotlin` | Port new and changed tests of logic. Those of services and DAOs are in `crates/*/tests`, others are next to the code |
+| `komga-webui`, `next-ui`, `komga/docs/openapi.json`, `komga/src/test/resources`, `komga/src/flyway/resources`, `embeddedFonts` | Copied in step 3 |
+| `komga/build.gradle.kts`, `gradle/libs.versions.toml` | Versions in step 3. A new version of Spring can change defaults, headers, and errors: the comparison in step 6 shows it. The tasks which copy the web interfaces are ported in `docker/webui.Dockerfile` |
+| `komga/docker/Dockerfile.tpl` | `docker/Dockerfile` |
+| `komga-tray`, `conveyor*`, `.github`, `res`, translations of the tray | Nothing |
+
+Then look at the fork:
+
+```
+git -C .work/reference range-diff $KOMGA_COMMIT..$FORK_COMMIT $new..origin/feat/postgresql
+```
+
+This only works if the fork has the release. Port what is different. If it doesn't have it, see [Without the fork](#without-the-fork).
+
+### 3. Update versions and copies
+
+Change `upstream.env`. All other places depend on it:
+
+| In `upstream.env` | Also change |
+|---|---|
+| `KOMGA_VERSION` | `version` in `Cargo.toml`. Then `./dev cargo check` updates `Cargo.lock` |
+| `KOMGA_COMMIT`: the commit of the release tag. `KOMGA_COMMIT_TIME`: `./dev upstream-check` shows the right one | `UPSTREAM_COMMIT` in `crates/server/src/actuator/mod.rs` |
+| `FORK_COMMIT`, and `KOMGA_IMAGE` for the comparisons | Nothing. `upstream-fetch` shows both |
+| `TIKA_VERSION` | `crates/media/assets/tika-mimetypes.xml`, see [below](#unmodified-copies) |
+| `LUCENE_VERSION` | The expected values of the search tests, see `crates/search/tests/data/README.md`. Also when the analyzers in `infrastructure/search` change |
+| `SPRINGDOC_VERSION`, `SWAGGER_UI_VERSION` | Nothing. The second one is `swagger-ui.version` in `https://repo1.maven.org/maven2/org/springdoc/springdoc-openapi/<version>/springdoc-openapi-<version>.pom` |
+
+Then replace the copies:
+
+```
+./dev upstream-check --update
+```
+
+It also lists what is still different: versions, `INDEX_VERSION` of the search index, the versions of Node for the web interfaces, and files which are missing from the source map or were deleted. Run it again until it says nothing.
+
+New operations or changed schemas in `openapi.json` show what to port in the API: `git diff crates/server/assets/openapi.json`. If the web interfaces use a new way to insert the base path, `crates/server/src/mvc/index.rs` has to follow.
+
+### 4. Migrations
+
+- SQL files are found by themselves. Migrations in Kotlin are written in Rust in `crates/db/src/migrate/kotlin.rs`.
+- Each new migration for SQLite needs one for PostgreSQL with the same version, in the sibling directory `postgresql`, even if there is nothing to do. Take it from the fork. Never change or replace a migration which was released, also not the ones named `baseline`: servers check their content, and would not start.
+- Queries of the DAOs which use changed tables have to work with both databases. Their tests run on both.
+- The types of columns which are copied by `copy-to-postgresql` are in `convert` of `crates/db/src/copy_to_postgresql.rs`. Only new types need a change.
+- Create the expected schema for SQLite again. The only changes must be the ones of the new migrations:
+
+  ```
+  scripts/db-interop --update-reference
+  git diff crates/db/tests/reference
+  ```
+
+### 5. Test
+
+```
+./dev check
+./dev upstream-check --strict
+scripts/db-interop                     # both servers open the databases of each other
+scripts/copy-interop                   # copying to PostgreSQL gives the same as the script of the fork
+```
+
+The last two make their data with the image in `KOMGA_IMAGE`.
+
+### 6. Compare with the original server
+
+```
+./dev release-image
+scripts/smoke-test
+./dev parity coverage                  # new operations need a case in parity/corpus or parity/sequences
+./dev parity selftest
+./dev parity all
+./dev parity webui
+./dev e2e
+```
+
+`KOMGA_IMAGE` has to be the new version of the original. `parity all` takes about half an hour. While porting, use `./dev parity read --filter getBooks`. Many differences are known, compare their number with the table in PARITY.md. Each new one is a bug, or needs a line in "Known differences" with the reason. New features need data in `parity/tool/setup.py`, and scenarios in `e2e/scenarios`.
+
+### 7. Finish
+
+- Update the table in "Verification" of PARITY.md, known differences which are gone or new, and the README if settings or steps changed.
+- Decisions which users would want to know about go in DECISIONS.md.
+- Add a row to the [sync log](#sync-log), with the commits which were left out on purpose and why.
+- Commit in small steps, with messages like `feat(api): ...`. When everything is on `main`: `git tag upstream-$KOMGA_VERSION`.
+
+### Without the fork
+
+The image `gotson/komga:<version>` has no support for PostgreSQL: it ignores the settings, and uses SQLite. Until the fork has the release:
+
+- Keep `FORK_COMMIT`, and set `KOMGA_IMAGE` in `upstream.env` to `gotson/komga:<version>`.
+- Write the PostgreSQL migrations here, with the rules in step 4 and in `DEVELOPING.md` of the fork. The tests in `crates/db/src/migrate/tests.rs` compare the tables of both databases.
+- SQLite can be compared completely: `scripts/db-interop --sqlite`, and `read`, `write`, `scan`, `rollback`, `coverage`, and `webui` of `./dev parity`. `parity all` also runs on PostgreSQL, so don't use it.
+- PostgreSQL can only be compared with the last version of the fork. Set the variable for one command: `KOMGA_IMAGE=<its image> ./dev parity read --db postgres`. Differences which SQLite also has between these two versions come from the update, others are bugs.
+- `scripts/copy-interop` needs an image with PostgreSQL support and the same migrations. If there are new migrations it can't run.
+- Say in the sync log that PostgreSQL was not compared. Once the fork has the release and its image is published, set `FORK_COMMIT` and `KOMGA_IMAGE`, look at its changes with `range-diff`, and do steps 5 and 6 for PostgreSQL. If a migration of the fork is not the same as the one written here, and this version was already used, keep the one from here and talk to the owner: both servers can't use the same database then.
 
 ## Unmodified copies
 
-Never edit these here. Adaptations belong in the build or the server.
+Never edit these here. Adaptations belong in the build or the server. `./dev upstream-check --update` replaces all but the last one.
 
 | Here | Upstream |
 |---|---|
 | `webui/komga-webui`, `webui/next-ui` | `komga-webui`, `next-ui` |
-| `crates/db/migrations` | `komga/src/flyway/resources` |
+| `crates/db/migrations` | `komga/src/flyway/resources`. The ones for PostgreSQL are from the fork |
 | `crates/server/assets/openapi.json` | `komga/docs/openapi.json` |
 | `crates/server/assets/embeddedFonts` | `komga/src/main/resources/embeddedFonts`. New files must be added to the list in `crates/server/src/api/rest/fonts.rs`, a test checks it |
 | `tests/fixtures` | `komga/src/test/resources` |
-| `crates/media/assets/tika-mimetypes.xml` | `org/apache/tika/mime/tika-mimetypes.xml` from the sources of `tika-core` 3.3.2, Apache License 2.0. Use the version in `komga/build.gradle.kts`. Not checked by `./dev upstream-check` |
+| `crates/media/assets/tika-mimetypes.xml` | From the sources of `tika-core`, Apache License 2.0, see below |
+
+```
+. ./upstream.env
+curl -fsSLo target-tika.jar https://repo1.maven.org/maven2/org/apache/tika/tika-core/$TIKA_VERSION/tika-core-$TIKA_VERSION-sources.jar
+unzip -p target-tika.jar org/apache/tika/mime/tika-mimetypes.xml > crates/media/assets/tika-mimetypes.xml && rm target-tika.jar
+```
 
 ## Sync log
 
 | Date | From | To | Notes |
 |---|---|---|---|
-| 2026-12-25 | | `83356fe9` (1.30.3) | Initial port, in progress |
+| 2026-12-25 | | `83356fe9` (1.30.3) | Initial port |
 
 ## Source map
 

@@ -73,7 +73,6 @@
 - The previous and the next book of a book which doesn't exist are not found. Komga returns an error 500 to users who can see everything.
 - Downloads of books with OPDS v2 have a `Content-Length`.
 - Control characters which are not allowed in XML are left out of the OPDS v1.2 feeds. In Komga, a single one in a title or a summary makes the whole feed fail with an error 500.
-- The date in the HTML page of an error is in UTC, not in the timezone of the server.
 - Books which were created at the same moment are sorted by id. In Komga with PostgreSQL, their order is not defined.
 - OPDS feeds are always in UTF-8. Komga returns an error 500 when the `Accept` header asks for another character set.
 - Images converted to PNG have 24 or 32 bits per pixel, and keep the transparency of WebP. Komga keeps palettes, and shows what is behind transparent areas. Gray images stay gray in JPEG.
@@ -99,7 +98,7 @@
 - When the Kobo store redirects a request with a body with status 301 or 302, it is followed with GET, without the body. Komga sends the same request again.
 - When the answer of the Kobo store to `initialization` has no valid resources, the default ones are used. Komga returns an error 500 for some of them.
 - JSON bodies from Kobo devices which are not valid are refused with status 400 instead of 500.
-- Books converted for Kobo devices are kept for at most 10 minutes after they were used, and at most 10 of them. Two books are converted at the same time, the others wait.
+- Books converted for Kobo devices are kept for 5 minutes after they were last used, like in Komga, but at most 10 of them. Two books are converted at the same time, the others wait.
 - Requests with more than 16 KB of headers are refused with status 431. Komga refuses them above 8 KB, with status 400.
 - The address, the user agent, and the email in the authentication activity are cut after 512 characters.
 - KOReader only finds books which the user can see. Others are like unknown ones, with status 404, and don't count when several books have the same hash. Komga doesn't check libraries and restrictions there.

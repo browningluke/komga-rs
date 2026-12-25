@@ -1,6 +1,6 @@
 # Parity tool
 
-Compares two servers which should behave the same: by default the original Komga on the left, and komga-rs on the right. Only Docker is needed.
+Compares two servers which should behave the same: by default the original Komga on the left (`KOMGA_IMAGE` in `upstream.env`), and the image of `./dev release-image` on the right. Only Docker is needed.
 
 ```
 ./dev parity read                       # same data, same requests, compares the responses
