@@ -65,8 +65,8 @@ async fn save_global_setting(
     principal: KomgaPrincipal,
     JsonBody(new_settings): Settings<ClientSettingGlobalUpdateDto>,
 ) -> Result<StatusCode, ApiError> {
-    validate("saveGlobalSetting", &new_settings, |s| &s.value)?;
     principal.require(UserRole::Admin)?;
+    validate("saveGlobalSetting", &new_settings, |s| &s.value)?;
     let mut c = state.db.begin().await?;
     for (key, setting) in new_settings {
         if let Some(setting) = setting {
@@ -98,8 +98,8 @@ async fn delete_global_settings(
     principal: KomgaPrincipal,
     JsonBody(keys): JsonBody<Vec<Option<String>>>,
 ) -> Result<StatusCode, ApiError> {
-    let keys = validate_keys("deleteGlobalSettings", keys)?;
     principal.require(UserRole::Admin)?;
+    let keys = validate_keys("deleteGlobalSettings", keys)?;
     dao::delete_global_by_keys(&mut state.db.write().await?, &keys).await?;
     Ok(StatusCode::NO_CONTENT)
 }

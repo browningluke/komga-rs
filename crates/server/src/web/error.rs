@@ -67,9 +67,10 @@ impl ApiError {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error")
     }
 
-    /// Failed validation of a body or parameters.
+    /// Failed validation of a body or parameters. In API v3, add [`ApiError::with_detail`] for parameters, with the same
+    /// text as `ApiV3ErrorHandlingControllerAdvice.kt`.
     pub fn violations(violations: Vec<Violation>) -> Self {
-        let mut error = Self::new(StatusCode::BAD_REQUEST, "Validation failed");
+        let mut error = Self::new(StatusCode::BAD_REQUEST, "Validation failed").with_detail("Invalid request content.");
         error.0.body = ErrorBody::Violations(violations);
         error
     }
@@ -141,16 +142,22 @@ impl ApiError {
         let is_v3 = info.path.starts_with("/api/v3/") && !before_handler && status != StatusCode::INTERNAL_SERVER_ERROR;
         let is_default = matches!(body, ErrorBody::Default) && !is_v3;
         let (content_type, body) = match body {
-            ErrorBody::Violations(violations) => json_body("application/json", &json!({ "violations": violations })),
+            ErrorBody::Violations(violations) if !is_v3 => {
+                json_body("application/json", &json!({ "violations": violations }))
+            }
             ErrorBody::Empty => (None, String::new()),
             ErrorBody::Default if !is_v3 => default_body(status, &message, info, headers),
-            ErrorBody::Default | ErrorBody::Problem => {
+            body => {
                 let mut problem =
                     json!({"type": "about:blank", "title": reason_phrase(status), "status": status.as_u16()});
                 if let Some(detail) = detail {
                     problem["detail"] = detail.into();
                 }
                 problem["instance"] = info.request_uri.as_str().into();
+                if let ErrorBody::Violations(violations) = body {
+                    let violation = |v: &Violation| json!({"field": v.field_name, "message": v.message});
+                    problem["violations"] = violations.iter().map(violation).collect();
+                }
                 json_body("application/problem+json", &problem)
             }
         };

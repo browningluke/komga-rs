@@ -2,7 +2,7 @@
 //! caching headers, and security headers. Ports `EtagFilterConfiguration.kt`, `CorsConfiguration.kt`,
 //! `KoboMissingPortFilterConfiguration.kt`, `RequestLoggingFilterConfig.kt`, and the interceptor of
 //! `WebMvcConfiguration.kt`.
-use super::error::ApiError;
+use super::error::{ApiError, body_without_length};
 use super::request::{RequestInfo, Values, has_forwarded_headers};
 use super::response::CACHE_PRIVATE;
 use super::security::{FilterChain, is_under};
@@ -33,6 +33,11 @@ pub async fn filter(State(state): State<AppState>, mut request: Request, next: N
         method.as_str(),
         "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS"
     );
+    if method == Method::TRACE {
+        // refused by Tomcat, and this is its list
+        let allow = [(header::ALLOW, "HEAD, DELETE, POST, GET, OPTIONS, PUT")];
+        return (StatusCode::BAD_REQUEST, allow).into_response();
+    }
     if !is_known {
         return StatusCode::BAD_REQUEST.into_response();
     }
@@ -195,9 +200,8 @@ fn check_cors(allowed_origins: &[String], is_preflight: bool, headers: &HeaderMa
         return cors;
     }
     if !is_allowed || (is_preflight && !is_known_method) {
-        let mut response = (StatusCode::FORBIDDEN, INVALID_CORS).into_response();
-        response.headers_mut().remove(header::CONTENT_TYPE);
-        cors.response = Some(response);
+        let body = body_without_length(INVALID_CORS.to_string());
+        cors.response = Some((StatusCode::FORBIDDEN, body).into_response());
         return cors;
     }
     let exposed = HeaderValue::from_static("Content-Disposition, X-Auth-Token");
