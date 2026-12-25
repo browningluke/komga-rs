@@ -33,7 +33,7 @@ pg_up() {
   for v in 15 18; do
     docker inspect komga-rs-pg$v >/dev/null 2>&1 || docker run -d --name komga-rs-pg$v "${label[@]}" --network komga-rs --memory 1g \
       --tmpfs /pgdata -e PGDATA=/pgdata/data -e POSTGRES_USER=komga -e POSTGRES_PASSWORD=komga -e POSTGRES_DB=komga \
-      postgres:$v -c fsync=off -c max_connections=200 -c max_locks_per_transaction=256 >/dev/null
+      postgres:$v -c fsync=off -c max_connections=200 -c max_locks_per_transaction=256 -c max_wal_size=128MB -c min_wal_size=32MB >/dev/null
     until docker exec komga-rs-pg$v pg_isready -q -h 127.0.0.1 -U komga; do sleep 0.5; done
   done
   export TEST_POSTGRES_URLS="postgres://komga:komga@komga-rs-pg15/komga,postgres://komga:komga@komga-rs-pg18/komga"
