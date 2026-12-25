@@ -47,11 +47,52 @@ pub struct Page<T> {
 }
 
 impl<T> Page<T> {
+    /// `sorted` is whether the requested sort was applied, `total` is ignored when it does not match the content.
+    /// Ports `BuildPage.kt` and the constructor of `PageImpl`.
+    pub fn new(content: Vec<T>, pageable: &Pageable, total: u64, sorted: bool) -> Self {
+        let (number, size) = pageable.page.unwrap_or((0, total.max(20) as u32));
+        let offset = number as u64 * size as u64;
+        let is_last = !content.is_empty() && offset + size as u64 > total;
+        Page {
+            total: if is_last { offset + content.len() as u64 } else { total },
+            content,
+            pageable: Pageable {
+                page: Some((number, size)),
+                sort: if sorted { pageable.sort.clone() } else { vec![] },
+            },
+        }
+    }
+
     pub fn map<U>(self, f: impl FnMut(T) -> U) -> Page<U> {
         Page {
             content: self.content.into_iter().map(f).collect(),
             pageable: self.pageable,
             total: self.total,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn same_as_page_impl() {
+        let paged = Pageable::paged(1, 2).sorted("name", true);
+        let page = Page::new(vec![1], &paged, 10, true);
+        assert_eq!((page.total, &page.pageable), (10, &paged));
+        assert_eq!(Page::new(vec![1], &paged, 3, false).pageable, Pageable::paged(1, 2));
+        // the content wins over the count on the last page
+        assert_eq!(Page::new(vec![1, 2], &paged, 3, true).total, 4);
+        assert_eq!(Page::<i32>::new(vec![], &paged, 3, true).total, 3);
+
+        assert_eq!(
+            Page::new(vec![1], &Pageable::unpaged(), 1, true).pageable,
+            Pageable::paged(0, 20)
+        );
+        assert_eq!(
+            Page::new(vec![1; 30], &Pageable::unpaged(), 30, true).pageable,
+            Pageable::paged(0, 30)
+        );
     }
 }

@@ -1,4 +1,5 @@
 use super::now;
+use crate::bcp47;
 use crate::language::lower_not_blank;
 use crate::named_enum;
 use chrono::{NaiveDate, NaiveDateTime};
@@ -208,7 +209,7 @@ impl SeriesMetadata {
         ] {
             trim(s);
         }
-        self.language = normalize_language(&self.language);
+        self.language = bcp47::normalize(&self.language);
         for set in [&mut self.genres, &mut self.tags, &mut self.sharing_labels] {
             *set = lower_not_blank(&*set).collect();
         }
@@ -221,13 +222,6 @@ fn trim(s: &mut String) {
     if trimmed.len() != s.len() {
         *s = trimmed.to_string();
     }
-}
-
-/// Canonical form of a BCP 47 tag, or an empty string if it's not valid.
-pub fn normalize_language(tag: &str) -> String {
-    icu_locale::Locale::try_from_str(tag.trim())
-        .map(|l| l.to_string())
-        .unwrap_or_default()
 }
 
 #[derive(Clone, Debug, PartialEq)]
