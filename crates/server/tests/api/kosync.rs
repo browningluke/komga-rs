@@ -255,3 +255,29 @@ async fn only_visible_books_with_the_same_hash_count() {
     };
     assert_eq!(server.get_as(&only_first, &path).await.status, 200);
 }
+
+/// After a move, the former book stays in the trash with the same hash.
+#[tokio::test]
+async fn books_in_the_trash_only_count_when_there_is_no_other() {
+    let (server, user) = server_with_books().await;
+    let path = format!("{PROGRESS}/twice");
+    let body = progress("twice", 0.5, "2");
+    assert_eq!(server.get_as(&user, &path).await.status, 409);
+    let mut c = server.state.db.begin().await.unwrap();
+    let mut books = dao::book::find_all_by_hash_koreader(&mut c, "twice").await.unwrap();
+    books[0].deleted_date = Some(local_now());
+    dao::book::update(&mut c, &books[0]).await.unwrap();
+    c.commit().await.unwrap();
+    assert_eq!(server.send_as(&user, Method::PUT, PROGRESS, &body).await.status, 200);
+    let saved = dao::read_progress::find_all(&mut server.state.db.read().await.unwrap()).await;
+    let saved: Vec<_> = saved.unwrap().into_iter().map(|p| p.book_id).collect();
+    assert_eq!(saved, [books[1].id.clone()]);
+
+    // it can still be restored, with the progress
+    let mut c = server.state.db.begin().await.unwrap();
+    books[1].file_hash_koreader = "other".to_owned();
+    dao::book::update(&mut c, &books[1]).await.unwrap();
+    c.commit().await.unwrap();
+    assert_eq!(server.send_as(&user, Method::PUT, PROGRESS, &body).await.status, 200);
+    assert_eq!(server.get_as(&user, &path).await.json()["progress"], "2");
+}

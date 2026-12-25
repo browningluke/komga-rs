@@ -67,6 +67,10 @@ async fn find_book(c: &mut Conn, user: &KomgaUser, hash: &str) -> Result<Book, A
             Err(e) => return Err(e),
         }
     }
+    // those in the trash only count when there is no other, because the progress is kept when they are restored
+    if books.iter().any(|b| b.deleted_date.is_none()) {
+        books.retain(|b| b.deleted_date.is_none());
+    }
     if books.len() > 1 {
         let count = books.len();
         tracing::debug!("No unique book found with KOReader hash: {hash}. Found {count} books with the same hash.");
