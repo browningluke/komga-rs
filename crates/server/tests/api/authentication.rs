@@ -421,3 +421,15 @@ async fn logins_are_recorded() {
     // only a hash of the wrong key
     assert_eq!(activities[5].api_key_comment.as_ref().unwrap().len(), 32);
 }
+
+/// Browsers don't all have the same default, and this cookie is enough to log in.
+#[tokio::test]
+async fn remember_me_cookies_are_not_sent_by_other_sites() {
+    let (server, _) = server().await;
+    let authorization = basic(EMAIL, PASSWORD);
+    let path = format!("{ME}?remember-me=true");
+    let answer = server.get(&path, &[("authorization", &authorization)]).await;
+    let cookies = answer.set_cookies();
+    let cookie = cookies.iter().find(|c| c.starts_with(REMEMBER_ME)).unwrap();
+    assert!(cookie.ends_with("; Path=/; HttpOnly; SameSite=Lax"), "{cookie}");
+}

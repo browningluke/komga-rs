@@ -70,10 +70,13 @@ pub fn session(config: &SessionCookie, info: &Values, id: Option<&str>) -> Heade
     to_header(cookie)
 }
 
-/// Same as `AbstractRememberMeServices.setCookie`.
+/// Same as `AbstractRememberMeServices.setCookie`, with `SameSite`: this cookie is enough to log in.
 pub fn remember_me(name: &str, info: &Values, value: &str, max_age: Duration) -> HeaderValue {
     let expiration = expiration(max_age, "%a, %d %b %Y %H:%M:%S GMT");
-    to_header(format!("{name}={value}{expiration}{}; HttpOnly", scope(info)))
+    to_header(format!(
+        "{name}={value}{expiration}{}; HttpOnly; SameSite=Lax",
+        scope(info)
+    ))
 }
 
 /// Same as `CookieClearingLogoutHandler` and `AbstractRememberMeServices.cancelCookie`.
@@ -166,7 +169,9 @@ mod tests {
         );
         let cookie = remember_me("a", &http, "b", Duration::from_secs(60));
         let cookie = cookie.to_str().unwrap();
-        assert!(cookie.starts_with("a=b; Max-Age=60; Expires=") && cookie.ends_with(" GMT; Path=/; HttpOnly"));
+        assert!(
+            cookie.starts_with("a=b; Max-Age=60; Expires=") && cookie.ends_with(" GMT; Path=/; HttpOnly; SameSite=Lax")
+        );
         // longer than what dates can have
         assert!(remember_me("a", &http, "b", Duration::MAX).to_str().is_ok());
     }
