@@ -19,6 +19,32 @@ The image is used like the one of Komga: the same `/config` volume, port, settin
 
 Never run it at the same time as Komga on the same databases.
 
+## Memory and speed
+
+2600 CBZ, 200 PDF, and 200 EPUB files, in SQLite, in Docker on an Apple silicon Mac, limited to 2 CPUs and 2 GB of memory. The original image is of the same version. Measured once, with `./dev bench --library bench --rounds 1 --starts 1`. The comics are generated and have only 5 to 8 pages, so real libraries take longer to scan, and the ratio can differ.
+
+| | Komga | komga-rs |
+|---|---:|---:|
+| Size of the image, MB | 595 | 211 |
+| Start, s | 10.2 | 1.0 |
+| First scan, minutes | 32.8 | 2.9 |
+| First scan, CPU seconds | 2392 | 166 |
+| Memory after the start, MB | 502 | 17 |
+| Memory during the first scan, peak, MB | 947 | 158 |
+| Memory 30 s after the scan, MB | 656 | 39 |
+
+| Requests by 4 clients at once | Median, ms | | CPU time for each, ms | |
+|---|---:|---:|---:|---:|
+| | Komga | komga-rs | Komga | komga-rs |
+| Home page lists | 9.8 | 5.4 | 3.9 | 2.4 |
+| Series list | 6.2 | 5.1 | 2.8 | 2.3 |
+| Full text search | 4.1 | 3.2 | 1.8 | 1.5 |
+| Book details | 2.0 | 1.3 | 0.95 | 0.59 |
+| Page of a CBZ | 2.7 | 1.3 | 1.3 | 0.60 |
+| Page as a thumbnail | 75 | 8.1 | 37 | 4.0 |
+| Page of a PDF | 1054 | 105 | 509 | 53 |
+| OPDS feed | 20.5 | 5.1 | 8.0 | 2.4 |
+
 ## Switching from Komga, and back
 
 Both servers use the same databases, as long as they are based on the same version of Komga (see [UPSTREAM.md](UPSTREAM.md)). Try it on a copy of the config directory first, or back it up.
