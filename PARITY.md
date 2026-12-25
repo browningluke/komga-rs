@@ -100,6 +100,7 @@
 - When two devices save their position in a book at the same time, the most recent one is kept. In Komga it can be the older one.
 - KOReader ignores books in the trash when there is another one with the same hash. In Komga this is the error 409.
 - As in Komga, a Kobo device misses the items of a response which it doesn't receive, when the connection is lost at the end of a sync with several responses. They are sent again when they change.
+- Without `pool-size` and `max-pool-size`, SQLite databases have four connections for reads, not one.
 - `/actuator/metrics` only has the metrics named `komga.*`. Those of the JVM, of Spring, of connection pools, and of HTTP requests don't exist. The maximum time of tasks is the one since the start, not of the last days.
 - `/actuator/info` has the commit of Komga which this version is based on, the branch `komga-rs`, and no `java`.
 - Unknown paths below `/actuator` need an administrator. Komga shows the web interface to anyone.

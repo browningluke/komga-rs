@@ -65,7 +65,7 @@ fn defaults() {
     assert!(!komga.oauth2_account_creation);
     assert!(komga.oidc_email_verification && komga.jdbc_session_enabled);
     assert_eq!(komga.database.batch_chunk_size, 1000);
-    assert_eq!((komga.database.pool_size, komga.database.max_pool_size), (None, 1));
+    assert_eq!((komga.database.pool_size, komga.database.max_pool_size), (None, None));
     assert_eq!(komga.database.journal_mode, Some(JournalMode::Wal));
     assert_eq!(komga.database.busy_timeout, None);
     assert!(komga.database.pragmas.is_empty() && komga.database.check_local_filesystem);
@@ -736,7 +736,7 @@ fn sqlite_options() {
     assert_eq!(file.all_pragmas(), [("synchronous".to_string(), "OFF".to_string())]);
     let other = database("/a.sqlite", &[("KOMGA_DATABASE_JOURNALMODE", "DELETE")]);
     assert!(!other.should_separate_read_from_writes());
-    assert_eq!(other.read_pool_size(), 1);
+    assert_eq!(other.read_pool_size(), 4);
 }
 
 #[test]

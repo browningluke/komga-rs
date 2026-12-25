@@ -46,13 +46,16 @@ pub struct KomgaProperties {
     pub fonts_data_directory: String,
 }
 
+/// Without a setting. More than in the original, which has one: each query waits for the thread of its connection.
+const DEFAULT_READ_POOL_SIZE: u32 = 4;
+
 /// A SQLite database.
 #[derive(Clone, Debug)]
 pub struct Database {
     pub file: String,
     pub batch_chunk_size: usize,
     pub pool_size: Option<u32>,
-    pub max_pool_size: u32,
+    pub max_pool_size: Option<u32>,
     pub journal_mode: Option<JournalMode>,
     pub busy_timeout: Option<Duration>,
     pub pragmas: IndexMap<String, String>,
@@ -514,7 +517,7 @@ fn database(binder: &Binder, prefix: &str) -> Result<Database> {
         file: binder.text(&name("file"))?.unwrap_or_default(),
         batch_chunk_size: binder.number(&name("batch-chunk-size"), 1000, 1)? as usize,
         pool_size: binder.optional(&name("pool-size"), |v| parse_number(v, 1))?,
-        max_pool_size: binder.number(&name("max-pool-size"), 1, 1)?,
+        max_pool_size: binder.optional(&name("max-pool-size"), |v| parse_number(v, 1))?,
         journal_mode,
         busy_timeout: binder.positive_seconds(&name("busy-timeout"))?,
         pragmas: binder.0.map(&name("pragmas"))?,
@@ -807,9 +810,11 @@ impl Database {
         if self.is_memory() {
             return 1;
         }
-        self.pool_size.unwrap_or_else(|| {
-            let processors = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
-            processors.min(self.max_pool_size)
+        self.pool_size.unwrap_or_else(|| match self.max_pool_size {
+            Some(max) => std::thread::available_parallelism()
+                .map_or(1, |n| n.get() as u32)
+                .min(max),
+            None => DEFAULT_READ_POOL_SIZE,
         })
     }
 

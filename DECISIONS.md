@@ -310,3 +310,10 @@ A scan, an analysis, or a refresh which is added while the same task is running 
 - Consequence: some tasks run twice. Imports, conversions, and other tasks which change files don't, because the second one would fail.
 - Alternative: a new column. Komga could not open the database anymore. Owners are only used while a server runs, and both servers remove them when they start.
 - To reverse: remove `REPEATABLE` in `crates/db/src/dao/tasks.rs`.
+
+## 42. Four connections to read from SQLite
+
+- Choice: when neither `pool-size` nor `max-pool-size` is set, each SQLite database has four connections for reads. Komga has one. There is still a single one for writes.
+- Reason: with one, requests wait for each other. Lists and book details then answered fewer requests per second than Komga, and with four they answer about three times as many as with one.
+- Consequence: a bit more memory while there are many requests.
+- To reverse: set `komga.database.max-pool-size` and `komga.sessions-db.max-pool-size` to 1.

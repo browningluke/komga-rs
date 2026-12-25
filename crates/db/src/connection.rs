@@ -119,6 +119,8 @@ impl Db {
                 .min_connections(if options.file.is_none() { 1 } else { 0 })
                 .idle_timeout(None)
                 .max_lifetime(None)
+                // a file is always there, and each check waits for the thread of the connection
+                .test_before_acquire(false)
                 .after_connect(|conn, _| {
                     Box::pin(async move {
                         let mut handle = conn.lock_handle().await?;
@@ -194,15 +196,14 @@ impl Db {
     /// then the check uses a new one. Takes a bit more than `timeout` at most.
     pub async fn check(&self, for_writes: bool, timeout: Duration) -> Result<()> {
         let pool = if for_writes { &self.rw } else { &self.ro };
-        // connections are checked when they are taken from the pool
-        let acquired = match pool {
-            Pool::Sqlite(p) => tokio::time::timeout(BUSY_TIMEOUT, p.acquire())
-                .await
-                .map(|c| c.map(drop)),
-            Pool::Postgres(p) => tokio::time::timeout(BUSY_TIMEOUT, p.acquire())
-                .await
-                .map(|c| c.map(drop)),
+        let acquire = async {
+            match pool {
+                Pool::Sqlite(p) => p.acquire().await?.ping().await,
+                // checked when it is taken from the pool
+                Pool::Postgres(p) => p.acquire().await.map(drop),
+            }
         };
+        let acquired = tokio::time::timeout(BUSY_TIMEOUT, acquire).await;
         if let Ok(acquired) = acquired {
             return Ok(acquired?);
         }
