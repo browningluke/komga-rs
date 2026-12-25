@@ -15,6 +15,36 @@ slk:sk slv:sl sme:se smo:sm sna:sn snd:sd som:so sot:st spa:es sqi:sq srd:sc srp
 tah:ty tam:ta tat:tt tel:te tgk:tg tha:th tir:ti ton:to tsn:tn tso:ts tuk:tk tur:tr twi:tw uig:ug ukr:uk urd:ur \
 uzb:uz ven:ve vie:vi vol:vo wln:wa wol:wo xho:xh yid:yi yor:yo zha:za zho:zh zul:zu";
 
+/// Whole tags registered before BCP 47, with their replacement in ICU.
+const GRANDFATHERED: &[(&str, &str)] = &[
+    ("art-lojban", "jbo"),
+    ("cel-gaulish", "xtg"),
+    ("en-gb-oed", "en-GB-x-oed"),
+    ("i-ami", "ami"),
+    ("i-bnn", "bnn"),
+    ("i-default", "en-x-i-default"),
+    ("i-enochian", "und-x-i-enochian"),
+    ("i-hak", "hak"),
+    ("i-klingon", "tlh"),
+    ("i-lux", "lb"),
+    ("i-mingo", "see-x-i-mingo"),
+    ("i-navajo", "nv"),
+    ("i-pwn", "pwn"),
+    ("i-tao", "tao"),
+    ("i-tay", "tay"),
+    ("i-tsu", "tsu"),
+    ("no-bok", "nb"),
+    ("no-nyn", "nn"),
+    ("sgn-be-fr", "sfb"),
+    ("sgn-be-nl", "vgt"),
+    ("sgn-ch-de", "sgg"),
+    ("zh-guoyu", "cmn"),
+    ("zh-hakka", "hak"),
+    ("zh-min", "nan-x-zh-min"),
+    ("zh-min-nan", "nan"),
+    ("zh-xiang", "hsn"),
+];
+
 /// Canonical form of a BCP 47 tag. Anything after the first malformed part is ignored: `und` when nothing is left.
 /// Blank tags give an empty string.
 pub fn normalize(tag: &str) -> String {
@@ -22,6 +52,9 @@ pub fn normalize(tag: &str) -> String {
         return String::new();
     }
     let lower = tag.to_ascii_lowercase();
+    if let Some((_, replacement)) = GRANDFATHERED.iter().find(|(old, _)| *old == lower) {
+        return replacement.to_string();
+    }
     let mut parts: Vec<&str> = lower.split('-').collect();
     // extended languages, like `zh-yue`
     let extended = parts[1..]
@@ -105,6 +138,10 @@ mod tests {
             ("en-x", "en"),
             ("en-a-bb-cc", "en-a-bb-cc"),
             ("en-u-nu-latn-ca-buddhist", "en-u-ca-buddhist-nu-latn"),
+            ("art-lojban", "jbo"),
+            ("i-klingon", "tlh"),
+            ("en-GB-oed", "en-GB-x-oed"),
+            ("zh-min-nan", "nan"),
         ] {
             assert_eq!(normalize(tag), expected, "{tag}");
         }
