@@ -66,6 +66,11 @@
 - The event stream starts as soon as a client connects. Komga only sends the headers with the first event, up to 10 seconds later.
 - A client of the event stream which is thousands of events late is disconnected. Komga waits for it, and delays everyone else.
 - The types of tasks in the event `TaskQueueStatus` are sorted by name.
+- `|` and `^` are accepted in URLs without being encoded. Tomcat refuses them.
+- The previous and the next book of a book which doesn't exist are not found. Komga returns an error 500 to users who can see everything.
+- Downloads of books with OPDS v2 have a `Content-Length`.
+- Images converted to PNG have 24 or 32 bits per pixel, and keep the transparency of WebP. Komga keeps palettes, and shows what is behind transparent areas. Gray images stay gray in JPEG.
+- Updates of the metadata of several books are refused with a short message when one is not valid, and nothing is changed if one of them fails.
 
 - Files are written, checked, and renamed before anything is deleted. When an import, a conversion, or a removal of pages fails, the books are the same as before.
 - Archives with a damaged page, several files of the same name, or files which are missing from the analysis are not converted, and their pages are not removed. Komga writes the damaged page with a valid checksum, or loses a file.

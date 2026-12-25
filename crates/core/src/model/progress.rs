@@ -61,6 +61,7 @@ pub struct R2Device {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct R2Progression {
+    #[serde(serialize_with = "utc")]
     pub modified: chrono::DateTime<chrono::FixedOffset>,
     pub device: R2Device,
     pub locator: R2Locator,
@@ -99,6 +100,10 @@ impl ReadProgress {
     }
 }
 
+fn utc<S: serde::Serializer>(date: &chrono::DateTime<chrono::FixedOffset>, s: S) -> Result<S::Ok, S::Error> {
+    crate::dto::zoned_date_time::serialize(&date.to_utc(), s)
+}
+
 impl From<ReadProgress> for R2Progression {
     /// The original can't read a locator which was stored without an address or a type, like the ones of comics.
     fn from(p: ReadProgress) -> Self {
@@ -111,5 +116,37 @@ impl From<ReadProgress> for R2Progression {
             },
             locator: p.locator.filter(is_complete).unwrap_or_default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn progression_of_a_read_progress() {
+        let json = |locator: R2Locator| {
+            let progress = ReadProgress {
+                read_date: "2024-03-01T10:20:30.5".parse().unwrap(),
+                locator: Some(locator),
+                ..ReadProgress::new("book", "user", 1, false)
+            };
+            serde_json::to_string(&R2Progression::from(progress)).unwrap()
+        };
+        let start = r#"{"modified":"2024-03-01T10:20:30.5Z","device":{"id":"","name":""},"locator":"#;
+        let complete = R2Locator {
+            href: "a.html".into(),
+            media_type: "text/html".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            json(complete.clone()),
+            format!(r#"{start}{{"href":"a.html","type":"text/html"}}}}"#)
+        );
+        let without_address = R2Locator {
+            href: String::new(),
+            ..complete
+        };
+        assert_eq!(json(without_address), format!("{start}{{}}}}"));
     }
 }

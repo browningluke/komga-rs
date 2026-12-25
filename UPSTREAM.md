@@ -351,7 +351,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebServerEffectiveSettings.kt` | `crates/server/src/state.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/xml/MappingJackson2XmlHttpMessageConverterConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/xml/NamespaceXmlFactory.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/CommonBookController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/CommonBookController.kt` | `crates/server/src/api/common_book.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/ContentRestrictionChecker.kt` | `crates/server/src/api/content_restriction_checker.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/dto/Constants.kt` | `crates/server/src/api/dto.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/dto/OpdsLinkRel.kt` | `crates/server/src/api/dto.rs` |
@@ -474,6 +474,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReleaseController.kt` | `crates/server/src/api/rest/release.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesCollectionController.kt` | `crates/server/src/api/rest/series_collection.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesCollectionController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesController.kt` | `crates/server/src/api/rest/series.rs`, `crates/server/src/api/search.rs`, `crates/server/src/web/download.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SettingsController.kt` | `crates/server/src/api/rest/settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SyncPointController.kt` | `crates/server/src/api/rest/sync_point.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/TaskController.kt` | `crates/server/src/api/rest/task.rs` |

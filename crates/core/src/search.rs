@@ -4,7 +4,9 @@ use crate::model::{
 };
 use chrono::{DateTime, FixedOffset};
 use regex::Regex;
-use serde::{Deserialize, Serialize};
+use serde::de::Error;
+use serde::{Deserialize, Deserializer, Serialize};
+use std::str::FromStr;
 use std::sync::LazyLock;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -36,22 +38,81 @@ pub enum StringOp {
     DoesNotEndWith { value: String },
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "operator", rename_all = "camelCase")]
-pub enum Numeric<T> {
-    Is { value: T },
-    IsNot { value: T },
-    GreaterThan { value: T },
-    LessThan { value: T },
+/// Numbers which are read like Jackson does: also from text, and without decimals for integers.
+pub trait LenientNumber: FromStr {
+    fn from_f64(value: f64) -> Self;
+}
+
+impl LenientNumber for f32 {
+    fn from_f64(value: f64) -> Self {
+        value as f32
+    }
+}
+
+impl LenientNumber for i32 {
+    fn from_f64(value: f64) -> Self {
+        value as i32
+    }
+}
+
+fn number<'de, D: Deserializer<'de>, T: LenientNumber>(deserializer: D) -> Result<T, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Value {
+        Number(f64),
+        Text(String),
+    }
+    match Value::deserialize(deserializer)? {
+        Value::Number(value) => Ok(T::from_f64(value)),
+        Value::Text(text) => {
+            let invalid = || D::Error::custom(format!("not a valid number: \"{text}\""));
+            text.trim().parse().map_err(|_| invalid())
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(bound(deserialize = "T: LenientNumber"))]
+#[serde(tag = "operator", rename_all = "camelCase")]
+pub enum Numeric<T> {
+    Is {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
+    IsNot {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
+    GreaterThan {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
+    LessThan {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(bound(deserialize = "T: LenientNumber"))]
 #[serde(tag = "operator", rename_all = "camelCase")]
 pub enum NumericNullable<T> {
-    Is { value: T },
-    IsNot { value: T },
-    GreaterThan { value: T },
-    LessThan { value: T },
+    Is {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
+    IsNot {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
+    GreaterThan {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
+    LessThan {
+        #[serde(deserialize_with = "number")]
+        value: T,
+    },
     IsNull,
     IsNotNull,
 }
@@ -263,6 +324,30 @@ mod tests {
         ] {
             assert_eq!(days(text), expected, "{text}");
         }
+    }
+
+    #[test]
+    fn numbers_are_read_like_jackson_does() {
+        let sort = |value: &str| {
+            let json = format!(r#"{{"operator":"is","value":{value}}}"#);
+            serde_json::from_str::<Numeric<f32>>(&json).ok()
+        };
+        for value in ["2", "2.0", "\"2\"", "\" 2.0 \""] {
+            assert_eq!(sort(value), Some(Numeric::Is { value: 2.0 }), "{value}");
+        }
+        assert!(sort("null").is_none() && sort("\"x\"").is_none());
+        let rating = |value: &str| {
+            let json = format!(r#"{{"operator":"greaterThan","value":{value}}}"#);
+            serde_json::from_str::<NumericNullable<i32>>(&json).ok()
+        };
+        for value in ["1", "1.5", "\"1\""] {
+            assert_eq!(
+                rating(value),
+                Some(NumericNullable::GreaterThan { value: 1 }),
+                "{value}"
+            );
+        }
+        assert!(rating("\"1.5\"").is_none());
     }
 
     #[test]
