@@ -353,7 +353,8 @@ fn log_request(method: &Method, target: &str, headers: &HeaderMap, info: &Values
     let headers: Vec<String> = headers
         .iter()
         .map(|(name, value)| match name.as_str() {
-            "authorization" | "cookie" | "x-auth-token" | "x-api-key" | "x-auth-user" | "x-auth-key" => {
+            "authorization" | "cookie" | "x-auth-token" | "x-api-key" | "x-auth-user" | "x-auth-key"
+            | "x-kobo-userkey" => {
                 format!("{name}:\"masked\"")
             }
             "x-komga-password" => format!("{name}:\"masked\""),
@@ -361,7 +362,28 @@ fn log_request(method: &Method, target: &str, headers: &HeaderMap, info: &Values
         })
         .collect();
     let headers = headers.join(", ");
+    let target = masked_target(target);
     tracing::debug!(target: "requests", "REQUEST DATA: {method} {target}, client={}, headers=[{headers}]", info.remote_address);
+}
+
+/// Without the key of Kobo devices, which is in the path, and what an OAuth2 provider sends.
+fn masked_target(target: &str) -> String {
+    let (path, query) = target.split_once('?').map_or((target, None), |(p, q)| (p, Some(q)));
+    let is_callback = path.contains("/login/oauth2/code/");
+    let mut masked = path.to_owned();
+    if let Some((before, rest)) = path.split_once("/kobo/") {
+        // also in paths which are refused
+        let key = rest.trim_start_matches('/');
+        let slashes = &rest[..rest.len() - key.len()];
+        let after = key.find('/').map_or("", |i| &key[i..]);
+        let shown = if key.is_empty() { "" } else { "masked" };
+        masked = format!("{before}/kobo/{slashes}{shown}{after}");
+    }
+    match query {
+        Some(_) if is_callback => masked + "?masked",
+        Some(query) => format!("{masked}?{query}"),
+        None => masked,
+    }
 }
 
 #[cfg(test)]
@@ -388,6 +410,32 @@ mod tests {
             "/%00",
         ] {
             assert!(!is_normalized(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn secrets_in_addresses_are_not_logged() {
+        for (target, expected) in [
+            ("/kobo/SECRET/v1/library/sync?a=b", "/kobo/masked/v1/library/sync?a=b"),
+            ("/komga/kobo/SECRET", "/komga/kobo/masked"),
+            ("/kobo/SECRET?a=/b", "/kobo/masked?a=/b"),
+            // refused, but still logged
+            ("//kobo//SECRET/v1", "//kobo//masked/v1"),
+            ("/a/../kobo/SECRET;x/v1", "/a/../kobo/masked/v1"),
+            (
+                "/login/oauth2/code/google?code=SECRET&state=SECRET",
+                "/login/oauth2/code/google?masked",
+            ),
+            (
+                "/komga/login/oauth2/code/x?code=SECRET",
+                "/komga/login/oauth2/code/x?masked",
+            ),
+            ("/login/oauth2/code/x", "/login/oauth2/code/x"),
+            ("/api/v1/books?search=kobo", "/api/v1/books?search=kobo"),
+            ("/kobo", "/kobo"),
+            ("/kobo/", "/kobo/"),
+        ] {
+            assert_eq!(masked_target(target), expected);
         }
     }
 
