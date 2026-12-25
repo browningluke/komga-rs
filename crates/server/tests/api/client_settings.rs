@@ -50,6 +50,14 @@ async fn settings_are_shown_and_changed_by_the_right_users() {
     assert_eq!(server.send_as(&user, Method::PATCH, GLOBAL, body).await.status, 403);
     assert_eq!(server.send_as(&admin, Method::PATCH, GLOBAL, body).await.status, 204);
 
+    // the role is checked before the content
+    let invalid = r#"{"KEY": {"value": "", "allowUnauthorized": true}}"#;
+    assert_eq!(server.send_as(&user, Method::PATCH, GLOBAL, invalid).await.status, 403);
+    assert_eq!(
+        server.send_as(&user, Method::DELETE, GLOBAL, r#"["KEY"]"#).await.status,
+        403
+    );
+
     let list = format!("{GLOBAL}/list");
     let forall = r#""forall":{"value":"a","allowUnauthorized":true}"#;
     assert_eq!(server.get(&list, &[]).await.body, format!("{{{forall}}}"));

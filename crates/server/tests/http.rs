@@ -490,6 +490,10 @@ fn controllers() -> Router<AppState> {
             get(|| async { ApiError::from(StatusCode::NOT_FOUND) }),
         )
         .route(
+            "/api/v3/body",
+            post(|ValidJson(body): ValidJson<Creation>| async { body.name }),
+        )
+        .route(
             "/api/v3/notable-entities",
             get(|params: Params| async move { params.bool("unpaged", false).map(|b| b.to_string()) }),
         );
@@ -700,6 +704,14 @@ async fn problem_details() {
         answer.body,
         r#"{"type":"about:blank","title":"Bad Request","status":400,"detail":"Failed to convert 'unpaged' with value: 'xx'","instance":"/api/v3/notable-entities"}"#
     );
+    let headers = [("content-type", "application/json")];
+    let body = r#"{"name":" ","root":"x"}"#;
+    let answer = server.send(admin(Method::POST, "/api/v3/body", &headers, body)).await;
+    assert_eq!(answer.header("content-type"), "application/problem+json");
+    assert_eq!(
+        answer.body,
+        r#"{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/v3/body","violations":[{"field":"name","message":"must not be blank"}]}"#
+    );
     let answer = server.send(admin(Method::GET, "/api/v3/missing", &[], "")).await;
     assert_eq!(
         answer.body,
@@ -879,7 +891,9 @@ async fn cors() {
     assert_eq!(answer.header("access-control-allow-headers"), "x-foo, content-type");
     assert_eq!(answer.header("access-control-max-age"), "1800");
     assert_eq!(preflight(&server, origin.1, "FOO").await.status, 403);
-    assert_eq!(preflight(&server, "http://evil", "GET").await.status, 403);
+    let answer = preflight(&server, "http://evil", "GET").await;
+    assert_eq!((answer.status.as_u16(), answer.header("content-length")), (403, ""));
+    assert_eq!(answer.body, "Invalid CORS request");
     // it ends there even if there is nothing to allow
     let answer = preflight(&server, "http://komga:25600", "GET").await;
     assert_eq!(
@@ -948,4 +962,35 @@ async fn headers_of_static_files_and_refused_requests() {
     assert_eq!((answer.status.as_u16(), answer.header("allow")), (401, ""));
     // images can't be used to download something else
     assert_eq!(server.get("/favicon.ico", &[]).await.header("content-disposition"), "");
+}
+
+#[tokio::test]
+async fn trace_is_refused_like_tomcat_does() {
+    let server = Server::new(&[], None).await;
+    for path in ["/", "/api/v1/claim", "/api/v1/nope"] {
+        let answer = server.send(request(Method::TRACE, path, &[], "")).await;
+        assert_eq!(
+            (answer.status.as_u16(), answer.header("allow")),
+            (400, "HEAD, DELETE, POST, GET, OPTIONS, PUT")
+        );
+        assert_eq!(answer.body, "");
+    }
+}
+
+#[tokio::test]
+async fn changes_are_finished_when_the_client_leaves() {
+    let server = Server::new(&[], None).await;
+    // the response is never read, and the request is only started
+    let headers = [("x-komga-email", "a@example.org"), ("x-komga-password", "password")];
+    let claim = request(Method::POST, "/api/v1/claim", &headers, "");
+    let response = server.router.clone().oneshot(claim);
+    let started = tokio::time::timeout(std::time::Duration::from_millis(1), response).await;
+    assert!(started.is_err(), "hashing a password needs more time");
+    for _ in 0..500 {
+        if server.get("/api/v1/claim", &[]).await.body == r#"{"isClaimed":true}"# {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    panic!("the change was cancelled");
 }
