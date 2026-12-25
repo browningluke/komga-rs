@@ -1,5 +1,5 @@
-//! Entities. Dates are UTC without timezone, except `file_last_modified` which is in the timezone of the server,
-//! like in the database.
+//! Entities. Dates are UTC without timezone, except `file_last_modified`, `deleted_date`, `unavailable_date`, and the
+//! timestamp of historical events, which are in the timezone of the server, like in the database.
 mod book;
 mod collection;
 mod history;
@@ -57,4 +57,3 @@ macro_rules! named_enum {
             }
         }
     };
-}
