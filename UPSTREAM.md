@@ -183,8 +183,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/service/SyncPointLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/TransientBookLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/cache/TransientBookCache.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/configuration/ConfigurationChecker.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaProperties.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/configuration/ConfigurationChecker.kt` | `crates/core/src/config.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaProperties.kt` | `crates/core/src/config.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaSettingsProvider.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/SettingChangedEvent.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/StaticConfiguration.kt` | TODO |
@@ -287,16 +287,16 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/openapi/InheritanceFlattenerConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/openapi/OpenApiConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/openapi/PageableAnnotations.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneAsyncCommitter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneCommitter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneEntity.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneHelper.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneSyncCommitter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/MultiLingualAnalyzer.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/MultiLingualNGramAnalyzer.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneAsyncCommitter.kt` | `crates/search/src/index.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneCommitter.kt` | n/a: there is a single implementation |
+| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneConfiguration.kt` | `crates/search/src/index.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneEntity.kt` | `crates/search/src/entity.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneHelper.kt` | `crates/search/src/index.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/search/LuceneSyncCommitter.kt` | n/a: tests call `SearchIndex::commit` |
+| `main/kotlin/org/gotson/komga/infrastructure/search/MultiLingualAnalyzer.kt` | `crates/search/src/analysis.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/search/MultiLingualNGramAnalyzer.kt` | `crates/search/src/analysis.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/search/SearchIndexLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/search/Utils.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/search/Utils.kt` | n/a: searchers are released automatically |
 | `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationFilter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationProvider.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationToken.kt` | TODO |
