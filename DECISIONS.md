@@ -292,3 +292,21 @@ These were found in a review, and are the same as in Komga: failed logins are no
 - Reason: a long write would make a healthy server look down after 30 seconds, and it could be restarted in the middle of a scan.
 - Consequence: a write which never ends is not reported.
 - To reverse: use `write` and `read` in `connection` in `crates/server/src/actuator/health.rs`.
+
+## Files which can't be read are not missing
+
+A scan remembers which files and directories it could not read. The books which are there are not moved to the trash, and with "empty trash after scan", the trash is not emptied by this scan. The log says which path it was.
+
+- Reason: a drive which fails or refuses access in the middle of a scan looks like deleted books. Komga deletes their read progress, metadata, and lists for good in the same scan.
+- Consequence: when a directory can never be read, like `lost+found` at the root of a disk, the trash of this library is never emptied automatically. Adding the directory to the exclusions of the library solves it.
+- Limit: a volume which is not mounted inside of a library is an empty directory, without an error. With this option, the books of such a volume are lost, like in Komga. Use one library for each volume, or empty the trash by hand.
+- To reverse: remove `unreadable` from `ScanResult` in `crates/core/src/model/series.rs`.
+
+## Tasks which are added while they run
+
+A scan, an analysis, or a refresh which is added while the same task is running runs again after it. Until then, the owner of the task in the database is `addedAgain`. Tasks which can't be read have the owner `unreadable`.
+
+- Reason: in Komga the second request is lost. A file which was replaced during its analysis then keeps the pages of the former one.
+- Consequence: some tasks run twice. Imports, conversions, and other tasks which change files don't, because the second one would fail.
+- Alternative: a new column. Komga could not open the database anymore. Owners are only used while a server runs, and both servers remove them when they start.
+- To reverse: remove `REPEATABLE` in `crates/db/src/dao/tasks.rs`.

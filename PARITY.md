@@ -86,6 +86,20 @@
 - When the upgraded book is in the trash, a file at its former address is not replaced.
 - Moving a book from a directory which is read-only is refused before anything is copied.
 - If the server is killed in the last step of a conversion or an upgrade to another name, both the old and the new file can be there. The next scan adds the second one as another book.
+- Books and series in the trash can't delete, convert, or rename a file. In Komga, deleting one removes the file at its former address, also when it belongs to another book now.
+- Images which also belong to another book are kept when a book is upgraded or deleted: `Book-1.jpg` is an image of `Book` and of `Book-1`. Komga deletes them.
+- When a scan can't read some files or directories, what is there stays as it was, and the trash is not emptied automatically. Komga moves these books to the trash, and can delete them for good in the same scan. A mount point inside of a library which is empty gives no error, and can't be told apart from deleted books.
+- Deleted books without a hash are restored when a file with the same address, size, and date is found again. In Komga they are lost.
+- The read progress of a book is not changed when its new file can't be analyzed, for example because it's not complete yet. When it can be analyzed later, the page is kept if it still exists. Komga goes back to the first page.
+- The result of an analysis is ignored when the file has changed meanwhile. Komga keeps the pages of the former file.
+- Images next to books are only forgotten when their directory still has other files. Komga forgets them when someone looks at a poster while a drive is not mounted, and doesn't import them again.
+- A read list or collection keeps the content which an administrator can't see when only its other values are changed. Komga removes it.
+- A scan, an analysis, or a refresh which is requested while the same one is running runs again after it. Komga ignores the request. Periodic scans are still skipped when the last one is not finished.
+- Requests to refresh different metadata of the same book are combined. In Komga, the last one replaces the others.
+- A task which can't be read is skipped with an error in the log, until the next start. In Komga it blocks all the others.
+- When two devices save their position in a book at the same time, the most recent one is kept. In Komga it can be the older one.
+- KOReader ignores books in the trash when there is another one with the same hash. In Komga this is the error 409.
+- As in Komga, a Kobo device misses the items of a response which it doesn't receive, when the connection is lost at the end of a sync with several responses. They are sent again when they change.
 - `/actuator/metrics` only has the metrics named `komga.*`. Those of the JVM, of Spring, of connection pools, and of HTTP requests don't exist. The maximum time of tasks is the one since the start, not of the last days.
 - `/actuator/info` has the commit of Komga which this version is based on, the branch `komga-rs`, and no `java`.
 - Unknown paths below `/actuator` need an administrator. Komga shows the web interface to anyone.
