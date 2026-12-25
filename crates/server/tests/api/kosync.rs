@@ -118,18 +118,19 @@ async fn progress_is_saved_and_returned() {
     assert_eq!(answer.status, 200);
     assert_eq!(answer.json()["message"], "No progress found for this book");
 
-    // for an EPUB, the percentage which is saved is the one of the resource
-    for (document, percentage, position, expected) in [
-        ("comic", 0.5, "2", "2"),
+    // the percentage of the client is not used: it comes from the page, or from the resource
+    for (document, sent, position, expected, percentage) in [
+        ("comic", 0.25, "3", "3", 0.75),
         (
             "epub",
-            0.5,
+            0.9,
             "/body/DocFragment[2]/body/div/p[1]/text().0",
             "/body/DocFragment[2].0",
+            0.5,
         ),
-        ("epub", 0.75, "#_doc_fragment_2_ c37", "/body/DocFragment[3].0"),
+        ("epub", 0.1, "#_doc_fragment_2_ c37", "/body/DocFragment[3].0", 0.75),
     ] {
-        let body = progress(document, percentage, position);
+        let body = progress(document, sent, position);
         let answer = server.send_as(&user, Method::PUT, PROGRESS, &body).await;
         assert_eq!((answer.status.as_u16(), answer.body.as_str()), (200, ""), "{position}");
         let answer = server.get_as(&user, &format!("{PROGRESS}/{document}")).await;

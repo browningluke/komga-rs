@@ -9,7 +9,8 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
-use komga_core::model::{Book, MediaProfile};
+use indexmap::IndexSet;
+use komga_core::model::{Book, MediaProfile, R2Progression};
 use komga_db::{Conn, dao};
 use komga_service::book_lifecycle;
 use komga_service::koreader::{KoreaderProgress, convert_koreader_progress_to_r2};
@@ -84,13 +85,13 @@ async fn get_progress(
     let read_progress =
         read_progress.ok_or_else(|| ApiError::new(StatusCode::OK, "No progress found for this book"))?;
 
-    let locator = read_progress.locator.as_ref();
-    let percentage = locator
-        .and_then(|l| l.locations.as_ref())
-        .and_then(|l| l.total_progression)
-        .unwrap_or(read_progress.page as f32 / media.page_count as f32);
+    let page = read_progress.page;
+    // without the locator of comics, so their percentage always comes from the page
+    let R2Progression { device, locator, .. } = read_progress.into();
+    let total_progression = locator.locations.and_then(|l| l.total_progression);
+    let percentage = total_progression.unwrap_or(page as f32 / media.page_count as f32);
     let progress = match media.profile() {
-        Some(MediaProfile::Divina | MediaProfile::Pdf) => read_progress.page.to_string(),
+        Some(MediaProfile::Divina | MediaProfile::Pdf) => page.to_string(),
         Some(MediaProfile::Epub) => {
             let extension = dao::media::find_extension_by_id_or_null(&mut c, &book.id).await?;
             let extension = extension.ok_or_else(|| {
@@ -99,11 +100,8 @@ async fn get_progress(
                 ApiError::bad_request("Epub extension not found")
             })?;
             // the start of the resource. Its index starts at 1, and is 0 when it's not found
-            let href = locator.map(|l| l.href.as_str()).unwrap_or_default();
-            let mut resources: Vec<&str> = extension.positions.iter().map(|p| p.href.as_str()).collect();
-            let mut seen = std::collections::HashSet::new();
-            resources.retain(|r| seen.insert(*r));
-            let index = resources.iter().position(|r| *r == href).map_or(0, |i| i + 1);
+            let resources: IndexSet<&str> = extension.positions.iter().map(|p| p.href.as_str()).collect();
+            let index = resources.get_index_of(locator.href.as_str()).map_or(0, |i| i + 1);
             format!("/body/DocFragment[{index}].0")
         }
         None => return Err(ApiError::new(StatusCode::NOT_FOUND, "Book has no media profile")),
@@ -112,8 +110,8 @@ async fn get_progress(
         document: book_hash,
         percentage,
         progress,
-        device: read_progress.device_name,
-        device_id: read_progress.device_id,
+        device: device.name,
+        device_id: device.id,
     };
     json_response(&headers, &body)
 }
