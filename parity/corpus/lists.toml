@@ -46,7 +46,7 @@ users = ["admin", "user", "library", "norole", "anon"]
 
 [[case]]
 request = "GET /api/v1/<<genres|tags|tags/book|tags/series|languages|publishers|age-ratings|sharing-labels|series/release-dates>>"
-query = ["", "library_id={lib.comics}", "library_id={lib.manga},{lib.ebooks}", "collection_id={collection.ordered}", "series_id={series.pebble}", "readlist_id={readlist.evening}", "library_id=nope"]
+query = ["", "library_id={lib.comics}", "library_id={lib.manga},{lib.ebooks}", "collection_id={collection.ordered}", "series_id={series.pebble}", "readlist_id={readlist.evening}", "library_id=nope", "library_id=", "library_id={lib.comics}&collection_id={collection.ordered}", "library_id[]={lib.comics}&library_id[]={lib.manga}"]
 
 [[case]]
 request = "GET /api/v1/authors<<|/names|/roles>>"
@@ -60,7 +60,7 @@ query = ["", "size=3&page=1", "unpaged=true", "search=ada", "search=zoe", "role=
 
 [[case]]
 request = "GET /api/v2/<<age-ratings|genres|languages|publishers|sharing-labels|tags|series/release-years>>"
-query = ["", "size=2", "size=2&page=1", "unpaged=true", "search=e", "search=ETE", "library_id={lib.manga}", "library_id={lib.comics}&library_id={lib.private}", "collection_id={collection.ordered}", "collection_id=nope"]
+query = ["", "size=2", "size=2&page=1", "unpaged=true", "search=e", "search=ETE", "library_id={lib.manga}", "library_id={lib.comics}&library_id={lib.private}", "collection_id={collection.ordered}", "collection_id=nope", "page=1&size=3&sort=name,desc", "unpaged=x", "library_id=&collection_id={collection.ordered}"]
 
 [[case]]
 request = "GET /api/v2/tags"

@@ -52,8 +52,16 @@ users = ["admin", "user"]
 request = "GET /api/v1/fonts/resource/<<Bricolage/css|Bricolage/Bricolage-Regular.woff2|Bricolage/Bricolage-Bold.otf|Bricolage/readme.txt|Bricolage/nope.ttf|OpenDyslexic/css|OpenDyslexic/OpenDyslexic-Regular.woff2|Empty Family/css|nope/css>>"
 
 [[case]]
+request = "GET /api/v1/fonts/resource/<<OpenDyslexic/css|OpenDyslexic/OpenDyslexic-Bold.woff|Bricolage/Bricolage-Regular.woff2>>"
+headers = [{ Accept = "application/json" }, { Accept = "text/css" }, { Accept = "text/css;q=0.5, application/json" }, { Accept = "image/png" }, { Range = "bytes=0-9" }, { Range = "bytes=9999999-" }]
+users = ["anon"]
+
+[[case]]
+request = "DELETE /api/v1/syncpoints/me?key_id=nope"
+
+[[case]]
 request = "POST /api/v1/filesystem"
-body = ['', '{}', '{"path":""}', '{"path":"/books"}', '{"path":"/books/"}', '{"path":"/books/comics/Harbor Lights"}', '{"path":"/books/comics/Harbor Lights","showFiles":true}', '{"path":"/books/comics/Nested","showFiles":true}', '{"path":"books"}', '{"path":"/nope"}', '{"path":null}', '{"path":"/books/incoming/Bad.cbz"}', 'nope']
+body = ['', '{}', '{"path":""}', '{"path":"/books"}', '{"path":"/books/"}', '{"path":"/books/comics/Harbor Lights"}', '{"path":"/books/comics/Harbor Lights","showFiles":true}', '{"path":"/books/comics/Nested","showFiles":true}', '{"path":"books"}', '{"path":"/nope"}', '{"path":null}', '{"path":"/books/incoming/Bad.cbz"}', 'nope', 'null', '{"path":"/"}', '{"path":"/books/.."}', '{"path":"//books//comics/./"}', '{"path":"/a/b/c"}', '{"path":" "}', '{"showFiles":null}']
 users = ["admin", "user"]
 
 [[case]]
