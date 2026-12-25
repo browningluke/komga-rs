@@ -82,6 +82,12 @@ class Compare(unittest.TestCase):
         self.assertEqual([d.kind for d in other], ["header", "value"])
         self.assertEqual(self.kinds(response("", status=200), response("", status=204)), ["status"])
 
+    def test_static_files(self):
+        a, b = [response("x", "text/css", Last_Modified=d) for d in ("Fri, 25 Dec 2026 09:13:49 GMT", "Mon, 01 Jan 2024 00:00:00 GMT")]
+        self.assertEqual(self.kinds(a, b, path="/css/app.css"), [])
+        self.assertEqual(self.kinds(a, b, path="/api/v1/books/x/pages/1"), ["header"])
+        self.assertEqual(self.kinds(a, response("x", "text/css"), path="/css/app.css"), ["header"])
+
     def test_xml(self):
         def xml(a, b):
             return self.kinds(response(a, "application/xml"), response(b, "application/xml"))
@@ -110,9 +116,14 @@ class Compare(unittest.TestCase):
                     z.writestr(zipfile.ZipInfo(name, (2000 + len(entries), 1, 1, 0, 0, 0)), data)
             return response(out.getvalue(), "application/zip")
 
-        self.assertEqual(self.kinds(zipped(("a", "1")), zipped(("a", "1"))), [])
-        self.assertEqual(self.kinds(zipped(("a", "1")), zipped(("a", "2"))), ["zip content"])
-        self.assertEqual(self.kinds(zipped(("a", "1")), zipped(("a", "1"), ("b", "1"))), ["zip entries"])
+        made = {"path": "/api/v1/series/x/file"}
+        self.assertEqual(self.kinds(zipped(("a", "1")), zipped(("a", "1")), **made), [])
+        self.assertEqual(self.kinds(zipped(("a", "1")), zipped(("a", "2")), **made), ["zip content"])
+        self.assertEqual(self.kinds(zipped(("a", "1")), zipped(("a", "1"), ("b", "1")), **made), ["zip entries"])
+
+    def test_files_from_disk(self):
+        file = b"PK\x05\x06" + bytes(18)
+        self.assertEqual(self.kinds(response(file, "application/zip"), response(file[:-1] + b"\x01", "application/zip"), path="/api/v1/books/x/file"), ["bytes"])
 
     def test_rows(self):
         def rows(a, b, table="book"):

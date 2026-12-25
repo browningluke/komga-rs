@@ -34,12 +34,17 @@ NORMALIZED = {
     "random strings": "API keys and tokens made during a run; the format is compared",
     "x-kobo-synctoken": "base64 of JSON with generated ids: the decoded JSON is compared",
     "images": "encoders differ: the format, size, mode, and a reduced version of the pixels are compared",
-    "zip dates": "the date of entries is the moment of the download; names, order, and content are compared",
+    "zip dates": "for archives made on request: the date of entries is the moment of the download; names, order, and content are compared",
     "PDF": "page extraction: number of pages, sizes, and rendering are compared",
     "error timestamp": "the `timestamp` of error bodies is the moment of the request, see recent dates",
     "order of violations": "the original validates in no fixed order, the same request gives different orders",
+    "header Last-Modified of static files": "the date when the image was built; that there is one, and its format, is compared",
     "repeated header": "the original sometimes writes security headers twice on streamed responses, by chance",
 }
+
+# Only these make archives or PDF files on request. All other files come from the disk, and must have the same bytes.
+GENERATED = re.compile(r"/(series|readlists)/[^/]+/file|/pages/[^/]+(/raw)?(\?|$)|convert_kepub=true")
+STATIC = re.compile(r"/(css|js|img|fonts|assets|webjars|swagger-ui)/|/[\w.-]+\.(html|png|ico|json|css)$|/\{asset\.")
 
 IGNORED_HEADERS = {"date", "keep-alive", "connection", "transfer-encoding"}
 SETS = {"vary", "allow", "access-control-allow-methods", "access-control-allow-headers", "access-control-expose-headers", "accept"}
@@ -198,12 +203,12 @@ class Comparator:
             detail = [r.body[:200].decode(errors="replace") if r.status >= 400 or r.status == 0 else "" for r in (left, right)]
             return [Diff("status", "", f"{left.status} {detail[0]}", f"{right.status} {detail[1]}")]
         same = left.body == right.body
-        out += self.headers(left, right, same)
+        out += self.headers(left, right, same, options)
         if not same:
             out += self.bodies(left, right, options)
         return [d for d in out if not any(re.search(pattern, f"{d.kind} {d.where}") for pattern in ignore)]
 
-    def headers(self, left, right, same):
+    def headers(self, left, right, same, options):
         a, b = {}, {}
         for headers, out in ((left.headers, a), (right.headers, b)):
             for name, value in headers:
@@ -227,6 +232,8 @@ class Comparator:
                 x, y = [[re.sub(r"\w", "x", v) for v in values] for values in (x, y)]
             elif name == "etag" and (not same or not left.body and self.ids.right_of):
                 x, y = [[re.sub(r"[0-9a-f]", "x", v) for v in values] for values in (x, y)]
+            elif name == "last-modified" and STATIC.match(options.get("path", "")):
+                x, y = [[re.sub(r"\d", "9", re.sub(r"[A-Z][a-z]{2}", "Xxx", v)) for v in values] for values in (x, y)]
             elif name == "content-length" and not same:
                 continue
             elif name == "x-kobo-synctoken":
@@ -256,9 +263,10 @@ class Comparator:
             return [Diff("invalid body", str(e), a[:200].decode(errors="replace"), b[:200].decode(errors="replace"))]
         if type.startswith("image/") and "svg" not in type or picture(a) and picture(b):
             return self.images(a, b)
-        if a[:2] == b[:2] == b"PK":
+        generated = GENERATED.search(options.get("path", ""))
+        if generated and a[:2] == b[:2] == b"PK":
             return self.archives(a, b)
-        if a[:5] == b[:5] == b"%PDF-":
+        if generated and a[:5] == b[:5] == b"%PDF-":
             return self.documents(a, b)
         if type.startswith("text/") or type.endswith("javascript"):
             x, y = a.decode(errors="replace"), b.decode(errors="replace")

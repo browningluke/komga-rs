@@ -19,8 +19,12 @@ request = "GET /opds/v1.2/<<series/{series.*}|libraries/{lib.comics}|libraries/{
 users = ["user", "library", "admin"]
 
 [[case]]
-request = "GET /opds/<<v1.2|v2>>/books/<<{book.harbor1}|{book.mixed}|{book.pdf}|{book.epub1}|{book.epubdivina}|{book.vault1}|nope>><</thumbnail|/pages/1|/pages/0|/file/name.cbz>>"
+request = "GET /opds/<<v1.2|v2>>/books/<<{book.harbor1}|{book.mixed}|{book.pdf}|{book.epub1}|{book.epubdivina}|{book.vault1}|nope>><</thumbnail|/pages/1|/pages/0>>"
 query = ["", "convert=jpeg"]
+users = ["basic:user", "library", "norole", "anon"]
+
+[[case]]
+request = "GET /opds/<<v1.2|v2>>/books/<<{book.harbor1}|{book.mixed}|{book.pdf}|{book.epub1}|{book.epubdivina}|{book.vault1}|nope>>/file/name.cbz"
 users = ["basic:user", "library", "norole", "anon"]
 # a streamed file can be sent before the session is saved, then the cookie is missing by chance
 ignore = ["header set-cookie"]

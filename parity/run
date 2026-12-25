@@ -66,6 +66,9 @@ ensure() {
   docker network inspect $network >/dev/null 2>&1 || docker network create --label komga-rs $network >/dev/null
   docker build -q --label komga-rs -t $tools . >/dev/null
   mkdir -p out
+  # without space, servers fail in ways which look like differences
+  local free; free=$(docker run --rm "${label[@]}" $tools df -Pm / | awk 'NR == 2 { print $4 }')
+  [ "$free" -ge 700 ] || { echo "only $free MB free on the disk of Docker, 700 MB are needed" >&2; exit 2; }
 }
 volume() { docker volume inspect "$1" >/dev/null 2>&1 || docker volume create --label komga-rs "$1" >/dev/null; }
 work_volume() { docker volume create "${label[@]}" "$1" >/dev/null; }
@@ -170,7 +173,12 @@ case $mode in
   coverage) ensure; tool tool.corpus ;;
   selftest)
     ensure; tool tool.selftest
-    for d in sqlite; do "$here/run" read --db $d --right $original --mutate; "$here/run" write --db $d --right $original --mutate; "$here/run" scan --db $d --right $original --mutate; done ;;
+    status=0
+    for m in read write scan; do
+      echo "=== $m with deliberate differences, $db"
+      "$here/run" $m --db "$db" --right $original --mutate || status=1
+    done
+    exit $status ;;
   read)
     ensure; make_snapshot; since=$(date -u +%Y-%m-%dT%H:%M:%S); restore
     start_server left "$left" "$left_command" "$readonly_books"; start_server right "$right" "$right_command" "$readonly_books"

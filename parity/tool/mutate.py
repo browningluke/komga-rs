@@ -8,6 +8,7 @@ from collections import Counter
 from PIL import Image, ImageOps
 
 from .client import Response
+from .compare import GENERATED
 
 
 class Mutator:
@@ -16,9 +17,11 @@ class Mutator:
 
     def alter(self, request, response):
         name = f"{request['method']} {request['path']} {request['body']} {request['user']} {request['headers']}"
-        changes = [c for c in CHANGES if c is not status]
+        changes = [c for c in CHANGES if not (c is last_byte and GENERATED.search(request["path"]))]
+        if "header set-cookie" in request.get("ignore", []):
+            changes.remove(header_removed)
         first = sum(name.encode()) % len(changes)
-        for change in changes[first:] + changes[:first] + [status]:
+        for change in changes[first:] + changes[:first]:
             result = change(response)
             if result:
                 self.done[id(request)] = change.__name__

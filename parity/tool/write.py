@@ -55,7 +55,7 @@ def main():
                     for n in names:
                         n.forget()
                     responses = list(pool.map(lambda x: perform(x[0], request, x[1]), zip(clients, names)))
-                    diffs = comparator.responses(*responses, step)
+                    diffs = comparator.responses(*responses, {**step, "path": full})
                     title = f"[{file}] {user}: {method} {full}" + (f" {body[:200]}" if body else "")
                     if "status" in step and responses[0].status not in as_list(step["status"]):
                         report.notes.append(f"unexpected status of the left server: {responses[0].status} {responses[0].body[:200]!r}, {title}")
