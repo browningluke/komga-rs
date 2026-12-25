@@ -5,7 +5,7 @@
 use crate::index::{Fields, field_key, lengths_path};
 use crate::query_parser::{Occur, Query};
 use levenshtein_automata::{Distance, LevenshteinAutomatonBuilder};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::ops::ControlFlow;
 use tantivy::columnar::Column;
 use tantivy::postings::Postings;
@@ -76,12 +76,16 @@ pub struct Scorer<'a> {
     statistics: HashMap<String, Option<FieldStatistics>>,
 }
 
-/// The documents of a segment which can be found.
-struct Candidates {
+/// A set of documents of a segment.
+struct DocSetBits {
     bits: Vec<u64>,
 }
 
-impl Candidates {
+impl DocSetBits {
+    fn insert(&mut self, doc: DocId) {
+        self.bits[doc as usize / 64] |= 1 << (doc % 64);
+    }
+
     fn contains(&self, doc: DocId) -> bool {
         self.bits[doc as usize / 64] >> (doc % 64) & 1 == 1
     }
@@ -97,7 +101,8 @@ impl Candidates {
 
 struct Segment<'a> {
     reader: &'a SegmentReader,
-    candidates: Candidates,
+    /// The documents which can be found.
+    candidates: DocSetBits,
 }
 
 impl<'a> Scorer<'a> {
@@ -122,14 +127,13 @@ impl<'a> Scorer<'a> {
         };
         let mut all = vec![];
         for (ord, reader) in self.searcher.segment_readers().iter().enumerate() {
-            let mut bits = vec![0; (reader.max_doc() as usize).div_ceil(64)];
-            for_each_doc(reader, self.fields, &field_key("type", type_name), |doc, _| {
-                bits[doc as usize / 64] |= 1 << (doc % 64);
-            })?;
-            let segment = Segment {
-                reader,
-                candidates: Candidates { bits },
+            let mut candidates = DocSetBits {
+                bits: vec![0; (reader.max_doc() as usize).div_ceil(64)],
             };
+            for_each_doc(reader, self.fields, &field_key("type", type_name), |doc, _| {
+                candidates.insert(doc);
+            })?;
+            let segment = Segment { reader, candidates };
             let type_score = f64::from(type_weight.score(1.0, 1));
             all.extend(
                 self.evaluate(&query, 1.0, &segment)?
@@ -304,7 +308,9 @@ impl<'a> Scorer<'a> {
                 }
             }
             Expanded::Terms { field, filter } => {
-                let mut docs = BTreeSet::new();
+                let mut docs = DocSetBits {
+                    bits: vec![0; segment.candidates.bits.len()],
+                };
                 let index = segment.reader.inverted_index(self.fields.terms)?;
                 let mut error = None;
                 for_each_term(segment.reader, self.fields, field, &filter.prefix(), |term, info| {
@@ -331,7 +337,7 @@ impl<'a> Scorer<'a> {
                 })?;
                 match error {
                     Some(e) => Err(e.into()),
-                    None => Ok(docs.into_iter().map(|doc| (doc, boost)).collect()),
+                    None => Ok(docs.iter().map(|doc| (doc, boost)).collect()),
                 }
             }
         }
