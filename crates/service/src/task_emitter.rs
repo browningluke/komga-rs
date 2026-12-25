@@ -34,6 +34,21 @@ impl TaskEmitter {
             .await
     }
 
+    /// Does nothing if the last scan is still waiting or running. Otherwise a scan which takes longer than the interval
+    /// would start again each time it ends.
+    pub async fn scan_library_periodically(&self, library_id: &str) -> Result<()> {
+        let scan = TaskKind::ScanLibrary {
+            library_id: library_id.to_owned(),
+            scan_deep: false,
+        };
+        let is_known = dao::tasks::exists_by_id(&mut self.databases.tasks.read().await?, &scan.unique_id()).await?;
+        if is_known {
+            tracing::info!("The last scan of library {library_id} is not finished, skipping");
+            return Ok(());
+        }
+        self.submit_task(scan.with_priority(DEFAULT_PRIORITY)).await
+    }
+
     pub async fn empty_trash(&self, library_id: &str, priority: i32) -> Result<()> {
         let library_id = library_id.to_owned();
         self.submit_task(TaskKind::EmptyTrash { library_id }.with_priority(priority))

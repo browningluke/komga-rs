@@ -138,7 +138,90 @@ async fn unknown_tasks_are_ignored() {
             .unwrap();
         assert_eq!(find_all(c).await.unwrap().len(), 1);
         assert_eq!(count(c).await.unwrap(), 2);
+        // the first one does not block the others, and is kept for a server which can read it
+        assert_eq!(take_first(c, "thread").await.unwrap().as_ref(), Some(&hash_pages(1)[0]));
         assert_eq!(take_first(c, "thread").await.unwrap(), None);
+        assert_eq!(count(c).await.unwrap(), 2);
+        assert_eq!(delete_all_without_owner(c).await.unwrap(), 1);
+        assert_eq!(count(c).await.unwrap(), 1);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn unknown_tasks_do_not_block_their_group() {
+    on_all_tasks_databases(async |c| {
+        save_all(c, &[analyze(1, 5, "group"), analyze(2, 3, "group")])
+            .await
+            .unwrap();
+        c.execute_script("update task set payload = 'x' where id = 'ANALYZE_BOOK_book1'")
+            .await
+            .unwrap();
+        assert_eq!(take_first(c, "thread").await.unwrap(), Some(analyze(2, 3, "group")));
+        delete(c, "ANALYZE_BOOK_book2").await.unwrap();
+        // the same task is added again, and can be read now
+        save(c, &analyze(1, 5, "group")).await.unwrap();
+        assert_eq!(take_first(c, "thread").await.unwrap(), Some(analyze(1, 5, "group")));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn tasks_added_while_they_are_running_run_again() {
+    on_all_tasks_databases(async |c| {
+        let id = analyze(1, 5, "group").unique_id();
+        save(c, &analyze(1, 5, "group")).await.unwrap();
+        take_first(c, "thread").await.unwrap().unwrap();
+        for _ in 0..2 {
+            save(c, &analyze(1, 6, "group")).await.unwrap();
+            // not at the same time
+            assert_eq!(take_first(c, "thread").await.unwrap(), None);
+        }
+        delete(c, &id).await.unwrap();
+        assert_eq!(take_first(c, "thread").await.unwrap(), Some(analyze(1, 6, "group")));
+        delete(c, &id).await.unwrap();
+        assert_eq!(count(c).await.unwrap(), 0);
+
+        // cancelled before it runs again
+        save(c, &analyze(1, 5, "group")).await.unwrap();
+        take_first(c, "thread").await.unwrap().unwrap();
+        save(c, &analyze(1, 5, "group")).await.unwrap();
+        assert_eq!(delete_all_without_owner(c).await.unwrap(), 0);
+        delete(c, &id).await.unwrap();
+        assert_eq!(count(c).await.unwrap(), 0);
+
+        // those which change files would fail the second time
+        save(c, &convert(1, 5, "group")).await.unwrap();
+        take_first(c, "thread").await.unwrap().unwrap();
+        save(c, &convert(1, 5, "group")).await.unwrap();
+        delete(c, &convert(1, 5, "group").unique_id()).await.unwrap();
+        assert_eq!(count(c).await.unwrap(), 0);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn metadata_to_refresh_is_never_forgotten() {
+    use BookMetadataPatchCapability::*;
+    on_all_tasks_databases(async |c| {
+        let refresh = |capabilities: &[BookMetadataPatchCapability], priority| {
+            RefreshBookMetadata {
+                book_id: "1".to_owned(),
+                capabilities: capabilities.to_vec(),
+            }
+            .with_group(priority, "group")
+        };
+        let all = BookMetadataPatchCapability::ALL;
+        save(c, &refresh(all, 6)).await.unwrap();
+        save(c, &refresh(&[Number, NumberSort], 4)).await.unwrap();
+        assert_eq!(find_all(c).await.unwrap(), [refresh(all, 4)]);
+        let first = take_first(c, "thread").await.unwrap().unwrap();
+
+        // what is running doesn't have to be done again
+        save(c, &refresh(&[Number], 4)).await.unwrap();
+        save(c, &refresh(&[Title], 4)).await.unwrap();
+        delete(c, &first.unique_id()).await.unwrap();
+        assert_eq!(find_all(c).await.unwrap(), [refresh(&[Title, Number], 4)]);
     })
     .await;
 }

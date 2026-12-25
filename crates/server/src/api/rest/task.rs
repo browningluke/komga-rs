@@ -16,6 +16,8 @@ pub fn router() -> Router<AppState> {
 /// Returns the number of tasks which were cancelled. Those which are running are not.
 async fn empty_task_queue(State(state): State<AppState>, principal: KomgaPrincipal) -> Result<Json<u64>, ApiError> {
     principal.require(UserRole::Admin)?;
-    let mut c = state.services.databases.tasks.write().await?;
-    Ok(Json(tasks::delete_all_without_owner(&mut c).await?))
+    let mut c = state.services.databases.tasks.begin().await?;
+    let count = tasks::delete_all_without_owner(&mut c).await?;
+    c.commit().await?;
+    Ok(Json(count))
 }

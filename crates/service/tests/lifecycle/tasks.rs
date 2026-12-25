@@ -239,3 +239,30 @@ async fn libraries_are_scanned_at_their_interval() {
         assert!(added.try_recv().is_err());
     }
 }
+
+/// Otherwise a library whose scan takes longer than its interval would always be scanned.
+#[tokio::test]
+async fn periodic_scans_do_not_run_again_when_the_last_one_is_not_finished() {
+    on_all_databases(async |s, _| {
+        let emitter = &s.task_emitter;
+        let finish = async |id: &str| {
+            let mut c = s.databases.tasks.begin().await.unwrap();
+            dao::tasks::delete(&mut c, id).await.unwrap();
+            c.commit().await.unwrap();
+        };
+        for (is_periodic, expected) in [(true, 0), (false, 1)] {
+            clear_tasks(&s).await;
+            emitter.scan_library_periodically("1").await.unwrap();
+            let mut c = s.databases.tasks.begin().await.unwrap();
+            let scan = dao::tasks::take_first(&mut c, "owner").await.unwrap().unwrap();
+            c.commit().await.unwrap();
+            match is_periodic {
+                true => emitter.scan_library_periodically("1").await.unwrap(),
+                false => emitter.scan_library("1", false, HIGHEST_PRIORITY).await.unwrap(),
+            }
+            finish(&scan.unique_id()).await;
+            assert_eq!(tasks(&s).await.len(), expected);
+        }
+    })
+    .await;
+}

@@ -64,6 +64,7 @@ async fn process(s: Services, task: Task) {
 }
 
 async fn delete(s: &Services, id: &str) -> Result<()> {
-    let mut c = s.databases.tasks.write().await?;
-    Ok(dao::tasks::delete(&mut c, id).await?)
+    let mut c = s.databases.tasks.begin().await?;
+    dao::tasks::delete(&mut c, id).await?;
+    Ok(c.commit().await?)
 }

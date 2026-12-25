@@ -14,7 +14,6 @@ use crate::{
     task_processor,
 };
 use komga_core::config::Config;
-use komga_core::task::DEFAULT_PRIORITY;
 use komga_core::{Error, Result};
 use komga_db::Databases;
 use komga_db::{Conn, dao};
@@ -115,7 +114,7 @@ impl Services {
         let library_scan_scheduler = LibraryScanScheduler::with_action(move |id| {
             let emitter = emitter.clone();
             Box::pin(async move {
-                if let Err(e) = emitter.scan_library(&id, false, DEFAULT_PRIORITY).await {
+                if let Err(e) = emitter.scan_library_periodically(&id).await {
                     tracing::error!("Could not add the scan of library {id}: {e}");
                 }
             })
