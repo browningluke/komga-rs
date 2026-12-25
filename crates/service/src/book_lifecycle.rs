@@ -1,5 +1,6 @@
 //! Ports `BookLifecycle.kt`.
 use crate::book_analyzer::{self, AnalyzeOptions};
+use crate::file_system_scanner::belongs_to_another_book;
 use crate::memory_budget::Cancelled;
 use crate::path::read_file;
 use crate::services::{Services, blocking};
@@ -45,14 +46,27 @@ pub async fn analyze_and_persist(s: &Services, book: &Book) -> Result<Vec<BookAc
     let media = analysis.media;
 
     let mut c = s.begin().await?;
-    // if the number of pages has changed, the read progress of the book has to change too
+    if find_if_same_file(&mut c, book).await?.is_none() {
+        // a scan has found it, and it's analyzed again
+        tracing::info!("Book has changed, skipping: {}", book.url);
+        return Ok(vec![]);
+    }
+    // if the number of pages has changed, the read progress of the book has to change too. But not when the analysis
+    // fails: the file can be incomplete because it's being copied, or on a drive which is not available.
     let previous = dao::media::find_by_id(&mut c, &book.id).await?;
-    if previous.status == MediaStatus::Outdated && previous.page_count != media.page_count {
+    let is_outdated = previous.status == MediaStatus::Outdated && media.status == MediaStatus::Ready;
+    if is_outdated && previous.page_count != media.page_count {
         let mut progress = dao::read_progress::find_all_by_book_id(&mut c, &book.id).await?;
         if !progress.is_empty() {
             tracing::info!("Number of pages differ, adjust read progress for book");
             for p in &mut progress {
-                p.page = if p.completed { media.page_count } else { 1 };
+                // without a previous number, because the last analysis failed, the page is only wrong if it does not exist
+                let is_kept = previous.page_count == 0 && p.page <= media.page_count;
+                p.page = match p.completed {
+                    true => media.page_count,
+                    false if is_kept => p.page,
+                    false => 1,
+                };
             }
             dao::read_progress::save_all(&mut c, &progress).await?;
         }
@@ -123,12 +137,16 @@ pub async fn hash_koreader_and_persist(s: &Services, book: &Book) -> Result<()> 
 }
 
 /// Reading the file takes time, and a scan can change the book meanwhile.
+async fn find_if_same_file(c: &mut Conn, book: &Book) -> Result<Option<Book>> {
+    let current = dao::book::find_by_id_or_null(c, &book.id).await?;
+    Ok(current.filter(|b| {
+        (&b.url, b.file_size, b.file_last_modified) == (&book.url, book.file_size, book.file_last_modified)
+    }))
+}
+
 async fn update_if_same_file(s: &Services, book: &Book, change: impl FnOnce(&mut Book)) -> Result<()> {
     let mut c = s.begin().await?;
-    let current = dao::book::find_by_id_or_null(&mut c, &book.id).await?;
-    let is_same =
-        |b: &Book| (&b.url, b.file_size, b.file_last_modified) == (&book.url, book.file_size, book.file_last_modified);
-    let Some(mut current) = current.filter(is_same) else {
+    let Some(mut current) = find_if_same_file(&mut c, book).await? else {
         tracing::info!("Book has changed, skipping: {}", book.url);
         return Ok(());
     };
@@ -265,7 +283,14 @@ pub async fn get_thumbnail(s: &Services, book_id: &str) -> Result<Option<Thumbna
         return Ok(Some(selected));
     }
     thumbnails_house_keeping(s, BOOK, book_id).await?;
-    Ok(find_selected(&mut s.read().await?, BOOK, book_id).await?)
+    find_available(s, BOOK, book_id).await
+}
+
+/// The selected thumbnail, or another one while its file is not available.
+pub(crate) async fn find_available(s: &Services, owner: ThumbnailOwner, owner_id: &str) -> Result<Option<Thumbnail>> {
+    let mut all = dao::thumbnail::find_all_by_owner_id(&mut s.read().await?, owner, owner_id).await?;
+    all.sort_by_key(|t| !t.selected);
+    blocking(move || Ok(all.into_iter().find(Thumbnail::exists))).await
 }
 
 /// None if the file is missing.
@@ -344,13 +369,24 @@ pub async fn get_thumbnail_bytes_by_thumbnail_id(s: &Services, thumbnail_id: &st
     }
 }
 
+/// Whether the file was deleted. When its directory is missing or empty, a drive is probably not mounted, and the next
+/// scan would not find that the image has to be imported again.
+fn is_deleted(thumbnail: &Thumbnail) -> bool {
+    let Some(path) = thumbnail.url.as_deref().and_then(url_to_path) else {
+        return !thumbnail.exists();
+    };
+    let is_missing = path.metadata().is_err_and(|e| e.kind() == ErrorKind::NotFound);
+    let files = || std::fs::read_dir(path.parent()?).ok();
+    is_missing && files().is_some_and(|mut f| f.next().is_some_and(|f| f.is_ok()))
+}
+
 /// Removes thumbnails whose file is missing, and makes sure that exactly one is selected. For all types of owners.
 pub(crate) async fn thumbnails_house_keeping(s: &Services, owner: ThumbnailOwner, owner_id: &str) -> Result<()> {
     use dao::thumbnail as dao;
     tracing::info!("House keeping thumbnails for {owner:?}: {owner_id}");
     let all = dao::find_all_by_owner_id(&mut s.read().await?, owner, owner_id).await?;
     let missing = blocking(move || {
-        let missing = all.into_iter().filter(|t| !t.exists());
+        let missing = all.into_iter().filter(is_deleted);
         Ok(missing.map(|t| t.id).collect::<Vec<_>>())
     })
     .await?;
@@ -614,9 +650,11 @@ pub async fn mark_progression(
     let modified = new_progression.modified.naive_utc();
     let mut c = s.read().await?;
     let saved = dao::read_progress::find_by_book_id_and_user_id_or_null(&mut c, &book.id, &user.id).await?;
-    if saved.is_some_and(|p| modified <= p.read_date) {
-        return Err(Error::IllegalState("Progression is older than existing".to_owned()));
-    }
+    let check_date = |saved: Option<ReadProgress>| match saved.is_some_and(|p| modified <= p.read_date) {
+        true => Err(Error::IllegalState("Progression is older than existing".to_owned())),
+        false => Ok(()),
+    };
+    check_date(saved)?;
     let media = dao::media::find_by_id(&mut c, &book.id).await?;
     let extension = match media.profile() {
         None => return Err(Error::InvalidArgument("Media has no profile".to_owned())),
@@ -631,17 +669,20 @@ pub async fn mark_progression(
         None => match_page(&media, new_progression.locator)?,
         Some(extension) => match_epub_position(&media, &extension, new_progression.locator)?,
     };
-    save_read_progress(
-        s,
-        ReadProgress {
-            read_date: modified,
-            device_id: new_progression.device.id,
-            device_name: new_progression.device.name,
-            locator: Some(locator),
-            ..ReadProgress::new(&book.id, &user.id, page, completed)
-        },
-    )
-    .await
+    let progress = ReadProgress {
+        read_date: modified,
+        device_id: new_progression.device.id,
+        device_name: new_progression.device.name,
+        locator: Some(locator),
+        ..ReadProgress::new(&book.id, &user.id, page, completed)
+    };
+    let mut c = s.begin().await?;
+    // another device can have saved a more recent one meanwhile
+    check_date(dao::read_progress::find_by_book_id_and_user_id_or_null(&mut c, &book.id, &user.id).await?)?;
+    dao::read_progress::save(&mut c, &progress).await?;
+    c.commit().await?;
+    s.events.publish(DomainEvent::ReadProgressChanged(progress));
+    Ok(())
 }
 
 fn match_page(media: &Media, locator: R2Locator) -> Result<(i32, bool, R2Locator)> {
@@ -727,9 +768,24 @@ fn match_epub_position(
 
 /// Deletes the file of a book, its images, and its directory if nothing is left in it.
 pub async fn delete_book_files(s: &Services, book: &Book) -> Result<()> {
-    let sidecars = sidecar_paths(s, ThumbnailOwner::Book, &book.id).await?;
+    delete_files_of(s, book, std::slice::from_ref(book)).await
+}
+
+/// `books` are all those which are being deleted. Images which also belong to another book are kept.
+pub(crate) async fn delete_files_of(s: &Services, book: &Book, books: &[Book]) -> Result<()> {
+    if book.deleted_date.is_some() {
+        // the file at its address belongs to another book, if there is one
+        tracing::info!("Cannot delete book file, book is in the trash: {}", book.url);
+        return Ok(());
+    }
+    let mut sidecars = sidecar_paths(s, ThumbnailOwner::Book, &book.id).await?;
     let deleted = book.clone();
-    let events = blocking(move || delete_files(&deleted, sidecars)).await?;
+    let paths: Vec<PathBuf> = books.iter().map(Book::path).collect();
+    let events = blocking(move || {
+        sidecars.retain(|s| !belongs_to_another_book(s, &paths));
+        delete_files(&deleted, sidecars)
+    })
+    .await?;
     let Some(events) = events else { return Ok(()) };
     let mut c = s.begin().await?;
     for event in events {

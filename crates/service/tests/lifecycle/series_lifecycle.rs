@@ -330,3 +330,23 @@ async fn read_progress_of_a_series_only_changes_unread_books() {
     })
     .await;
 }
+
+/// `Book-1.png` is an image of both books, but only one of them has it in the database.
+#[tokio::test]
+async fn images_of_several_books_of_a_series_are_deleted_with_it() {
+    on_all_databases(async |s, dir| {
+        let library = insert_library(&s, &dir.join("library")).await;
+        let directory = dir.join("library/series");
+        write(&directory.join("Book.cbz"), "");
+        write(&directory.join("Book-1.cbz"), "");
+        write(&directory.join("Book-1.png"), png(3, 4));
+        scan(&s, &library).await;
+        let book = book_named(&s, "Book").await;
+        komga_service::local_artwork_lifecycle::refresh_book_local_artwork(&s, &book)
+            .await
+            .unwrap();
+        delete_series_files(&s, &all_series(&s).await[0]).await.unwrap();
+        assert!(!directory.exists());
+    })
+    .await;
+}

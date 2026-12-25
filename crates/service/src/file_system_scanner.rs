@@ -12,6 +12,8 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+const BOOK_EXTENSIONS: [&str; 6] = ["cbz", "zip", "cbr", "rar", "pdf", "epub"];
+
 #[derive(Clone, Debug)]
 pub struct ScanOptions {
     /// A series is as recent as its latest book.
@@ -110,7 +112,9 @@ pub fn scan_root_folder(root: &Path, options: &ScanOptions) -> Result<ScanResult
                 scanner.visit(path);
             }
             Some(Err(e)) => {
+                let url = path_to_url(&directory.path, false);
                 tracing::warn!("Could not read all of {}: {e}", directory.path.display());
+                scanner.result.unreadable.push(url);
                 scanner.close_directory();
             }
             None => scanner.close_directory(),
@@ -143,28 +147,31 @@ impl Scanner {
             Ok(metadata) if metadata.is_dir() => self.open_directory(path.clone(), &metadata),
             Ok(metadata) => self.visit_file(&path, &metadata),
             // a broken link is not an error
-            Err(_) if path.is_symlink() => Ok(()),
+            Err(e) if path.is_symlink() && is_broken(&e) => Ok(()),
             Err(e) => Err(e),
         };
         if let Err(e) = visited {
             tracing::warn!("Could not access: {}: {e}", path.display());
+            // when it does not exist, it was deleted during the scan
+            if e.kind() != io::ErrorKind::NotFound && !self.is_ignored(&path) {
+                self.result.unreadable.push(path_to_url(&path, false));
+            }
         }
     }
 
     fn open_directory(&mut self, path: PathBuf, metadata: &Metadata) -> io::Result<()> {
         let key = (metadata.dev(), metadata.ino());
         if self.open.iter().any(|d| d.key == key) {
-            return Err(io::Error::other("loop of links"));
+            tracing::warn!("Could not access: {}: loop of links", path.display());
+            return Ok(());
+        }
+        if self.is_ignored(&path) {
+            return Ok(());
         }
         let entries = std::fs::read_dir(&path)?;
         let name = name(&path);
-        let text = path.to_string_lossy();
-        let folded = fold_case(&text);
-        if name.starts_with('.') || self.exclusions.iter().any(|e| folded.contains(e.as_str())) {
-            return Ok(());
-        }
         let name = if name.trim().is_empty() {
-            text.into_owned()
+            path.to_string_lossy().into_owned()
         } else {
             name
         };
@@ -179,6 +186,11 @@ impl Scanner {
             book_sidecars: vec![],
         });
         Ok(())
+    }
+
+    fn is_ignored(&self, directory: &Path) -> bool {
+        let folded = fold_case(&directory.to_string_lossy());
+        name(directory).starts_with('.') || self.exclusions.iter().any(|e| folded.contains(e.as_str()))
     }
 
     fn visit_file(&mut self, path: &Path, metadata: &Metadata) -> io::Result<()> {
@@ -236,6 +248,11 @@ impl Scanner {
         }
         self.result.sidecars.extend(book_sidecars);
     }
+}
+
+/// A link to something which does not exist, or to itself.
+fn is_broken(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::NotFound || e.raw_os_error() == Some(rustix::io::Errno::LOOP.raw_os_error())
 }
 
 fn series_sidecar_type(name: &str) -> Option<SidecarType> {
@@ -299,6 +316,20 @@ pub fn scan_book_sidecars(path: &Path) -> io::Result<Vec<Sidecar>> {
         }
     }
     Ok(sidecars)
+}
+
+/// Whether an image next to books belongs to one which is not in `books`. `Book-1.jpg` belongs to `Book` and `Book-1`.
+pub(crate) fn belongs_to_another_book(image: &Path, books: &[PathBuf]) -> bool {
+    let Some(entries) = image.parent().and_then(|p| std::fs::read_dir(p).ok()) else {
+        return false;
+    };
+    let names: Vec<String> = local_artwork::sidecar_book_names(&name(image)).collect();
+    entries.flatten().map(|e| e.path()).any(|path| {
+        let file_name = name(&path);
+        BOOK_EXTENSIONS.contains(&extension(&file_name).to_lowercase().as_str())
+            && names.contains(&fold_case(name_without_extension(&file_name)))
+            && !books.contains(&path)
+    })
 }
 
 pub(crate) fn path_to_book(path: &Path, metadata: &Metadata) -> io::Result<Book> {

@@ -64,4 +64,6 @@ pub struct SidecarStored {
 pub struct ScanResult {
     pub series: Vec<(Series, Vec<Book>)>,
     pub sidecars: Vec<Sidecar>,
+    /// Addresses of files and directories which could not be read, without a slash at the end.
+    pub unreadable: Vec<String>,
 }

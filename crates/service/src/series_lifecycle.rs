@@ -1,7 +1,7 @@
 //! Ports `SeriesLifecycle.kt`.
 use crate::book_lifecycle::{
-    self, EMPTY_FOLDER, check_uploaded, delete_if_empty, delete_sidecars, existing, is_writable, read_thumbnail,
-    sidecar_paths, thumbnails_house_keeping,
+    self, EMPTY_FOLDER, check_uploaded, delete_if_empty, delete_sidecars, existing, find_available, is_writable,
+    read_thumbnail, sidecar_paths, thumbnails_house_keeping,
 };
 use crate::metadata_aggregator;
 use crate::services::{Services, blocking};
@@ -277,7 +277,7 @@ pub async fn get_selected_thumbnail(s: &Services, series_id: &str) -> Result<Opt
         return Ok(None);
     }
     thumbnails_house_keeping(s, SERIES, series_id).await?;
-    Ok(find_selected(&mut s.read().await?, SERIES, series_id).await?)
+    find_available(s, SERIES, series_id).await
 }
 
 pub async fn get_thumbnail_bytes_by_thumbnail_id(s: &Services, thumbnail_id: &str) -> Result<Option<Vec<u8>>> {
@@ -371,6 +371,11 @@ pub async fn delete_thumbnail_for_series(s: &Services, mut thumbnail: Thumbnail)
 
 /// Deletes the files of the books of a series, its images, and its directory if nothing is left in it.
 pub async fn delete_series_files(s: &Services, series: &Series) -> Result<()> {
+    if series.deleted_date.is_some() {
+        // the files at its address belong to another series, if there is one
+        tracing::info!("Cannot delete series folder, series is in the trash: {}", series.url);
+        return Ok(());
+    }
     let path = series.path();
     let check = path.clone();
     let can_delete = blocking(move || {
@@ -390,7 +395,7 @@ pub async fn delete_series_files(s: &Services, series: &Series) -> Result<()> {
     let sidecars = sidecar_paths(s, ThumbnailOwner::Series, &series.id).await?;
     let books = dao::book::find_all_by_series_id(&mut s.read().await?, &series.id).await?;
     for book in &books {
-        book_lifecycle::delete_book_files(s, book).await?;
+        book_lifecycle::delete_files_of(s, book, &books).await?;
     }
     let folder = path.clone();
     let folder_deleted = blocking(move || {

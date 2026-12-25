@@ -2,7 +2,7 @@
 //!
 //! All files are first prepared next to their destination. Then the book is put in place and saved in one step, and
 //! only after that are the replaced files and the source deleted.
-use crate::file_system_scanner::scan_book_sidecars;
+use crate::file_system_scanner::{belongs_to_another_book, scan_book_sidecars};
 use crate::library_content_lifecycle::{move_progress_and_read_lists, move_thumbnails};
 use crate::new_file::{
     NewFile, already_exists, copy_verified, exists, is_missing, place_and_commit, scan_as, sync_directory,
@@ -345,7 +345,8 @@ impl Import {
         let count_of_sidecars = self.sidecars.len();
         let (sidecars, old_book) = (self.sidecars, old_path.filter(|_| old_exists));
         let is_move = self.request.copy_mode == CopyMode::Move;
-        let is_deleted = blocking(move || Ok(clean_up(old_book, is_same_path, sidecars, source, is_move))).await;
+        let destination = self.destination;
+        let is_deleted = blocking(move || Ok(clean_up(old_book, &destination, sidecars, source, is_move))).await;
         if let (Ok(true), Some(event), false) = (is_deleted, deleted, is_same_path) {
             let saved = async {
                 let mut c = s.begin().await?;
@@ -371,7 +372,7 @@ impl Import {
 /// Deletes the old book, replaces its images, and deletes what was moved. Returns whether the old book was deleted.
 fn clean_up(
     old_book: Option<PathBuf>,
-    is_replaced: bool,
+    destination: &Path,
     sidecars: Vec<NewSidecar>,
     source: Option<(PathBuf, FileState)>,
     is_move: bool,
@@ -381,10 +382,11 @@ fn clean_up(
         let is_new = |path: &Path| sidecars.iter().any(|s| s.destination == path);
         let old = scan_book_sidecars(&path).unwrap_or_default();
         let old = old.iter().filter_map(|s| url_to_path(&s.url));
-        for sidecar in old.filter(|p| p.is_file() && !is_new(p)) {
+        let books = [path.clone(), destination.to_owned()];
+        for sidecar in old.filter(|p| p.is_file() && !is_new(p) && !belongs_to_another_book(p, &books)) {
             delete(&sidecar);
         }
-        is_deleted = !is_replaced && delete(&path);
+        is_deleted = path != destination && delete(&path);
     }
     let mut to_delete: Vec<(PathBuf, FileState)> = source.into_iter().collect();
     for sidecar in sidecars {

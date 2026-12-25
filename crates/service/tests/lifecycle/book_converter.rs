@@ -254,3 +254,31 @@ async fn tasks_convert_and_repair() {
     })
     .await;
 }
+
+/// The file at the address of a deleted book can belong to another one.
+#[tokio::test]
+async fn books_in_the_trash_are_not_changed() {
+    on_all_databases(async |s, dir| {
+        for name in ["series/a.cbr", "series/a.cbz"] {
+            let dir = dir.join(name);
+            let mut library = insert_library(&s, &dir.join("library")).await;
+            library.convert_to_cbz = true;
+            library.repair_extensions = true;
+            library.name = name.to_owned();
+            edit(&s, async |c| dao::library::update(c, &library).await).await;
+            let path = write(&dir.join("library").join(name), rar("rar5.rar"));
+            scan(&s, &library).await;
+            let mut book = book_named(&s, "a").await;
+            analyze_and_persist(&s, &book).await.unwrap();
+            book.deleted_date = Some(local_now());
+            edit(&s, async |c| dao::book::update(c, &book).await).await;
+
+            convert_to_cbz(&s, &book).await.unwrap();
+            repair_extension(&s, &book).await.unwrap();
+            assert!(path.exists());
+            assert_eq!(files_in(path.parent().unwrap()).len(), 1);
+        }
+        assert_eq!(partition_books(&all_books(&s).await), (vec![], vec!["a", "a"]));
+    })
+    .await;
+}

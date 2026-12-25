@@ -47,6 +47,9 @@ pub async fn get_mismatched_extension_books(c: &mut Conn, library: &Library) -> 
 pub async fn convert_to_cbz(s: &Services, book: &Book) -> Result<()> {
     let library = dao::library::find_by_id(&mut s.read().await?, &book.library_id).await?;
     delete_unfinished(book).await?;
+    if is_in_trash(book) {
+        return Ok(());
+    }
     if !library.convert_to_cbz {
         tracing::info!(
             "Book conversion is disabled for the library, it may have changed since the task was submitted, skipping"
@@ -128,6 +131,9 @@ async fn replace_by_archive(s: &Services, book: Book, archive: NewArchive, desti
 }
 
 pub async fn repair_extension(s: &Services, book: &Book) -> Result<()> {
+    if is_in_trash(book) {
+        return Ok(());
+    }
     let library = dao::library::find_by_id(&mut s.read().await?, &book.library_id).await?;
     if !library.repair_extensions {
         tracing::info!(
@@ -199,6 +205,14 @@ async fn rename_book(s: &Services, book: Book, destination: PathBuf) -> Result<(
     tracing::info!("Renaming {} to {}", book.url, repaired.url);
     let file = NewFile::Original(book.path());
     place_and_commit(s, c, &repaired, move || file.place(&destination)).await
+}
+
+/// The file at the address of a deleted book belongs to another book, if there is one.
+pub(crate) fn is_in_trash(book: &Book) -> bool {
+    if book.deleted_date.is_some() {
+        tracing::info!("Book is in the trash, skipping: {}", book.url);
+    }
+    book.deleted_date.is_some()
 }
 
 /// A scan or a user can have changed it since the task started.

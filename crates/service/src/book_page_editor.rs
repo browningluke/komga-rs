@@ -1,6 +1,6 @@
 //! Ports `BookPageEditor.kt`.
 use crate::book_archive::{self, NewArchive};
-use crate::book_converter::{delete_unfinished, is_same_in_database, media_type_in};
+use crate::book_converter::{delete_unfinished, is_in_trash, is_same_in_database, media_type_in};
 use crate::book_lifecycle::with_media;
 use crate::new_file::{NewFile, is_unchanged, place_and_commit};
 use crate::services::{Services, blocking, uninterrupted};
@@ -20,6 +20,9 @@ pub async fn remove_hashed_pages(
     pages_to_delete: &[BookPageNumbered],
 ) -> Result<Option<BookAction>> {
     delete_unfinished(book).await?;
+    if is_in_trash(book) {
+        return Ok(None);
+    }
     if s.failed_page_removals.contains(&book.id) {
         tracing::info!("Book page removal already failed before, skipping");
         return Ok(None);

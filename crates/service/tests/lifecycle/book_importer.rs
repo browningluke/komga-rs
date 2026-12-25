@@ -395,3 +395,19 @@ async fn files_are_put_back_when_the_changes_can_not_be_saved() {
         }
     }
 }
+
+/// `1-1.jpg` is an image of both `1` and `1-1`.
+#[tokio::test]
+async fn upgrading_a_book_keeps_the_images_of_others() {
+    on_all_databases(async |s, dir| {
+        let f = Fixture::new(&s, dir, &["1", "1-1"]).await;
+        for name in ["1.jpg", "1-1.jpg", "1-2.jpg"] {
+            write(&f.destination.join(name), "old image");
+        }
+        let old = book_named(&s, "1").await;
+        write(&f.source.join("1.cbz"), "new");
+        f.import(&s, "1.cbz", CopyMode::Move, None, Some(&old)).await.unwrap();
+        assert_eq!(files_in(&f.destination), ["1-1.cbz", "1-1.jpg", "1.cbz"]);
+    })
+    .await;
+}

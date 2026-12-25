@@ -558,3 +558,198 @@ async fn hashes_are_not_saved_when_the_book_has_changed() {
     })
     .await;
 }
+
+// Files and progress which must not be lost
+
+/// The file at the address of a deleted book or series can belong to another one.
+#[tokio::test]
+async fn deleting_a_book_or_series_in_the_trash_keeps_the_files_of_others() {
+    on_all_databases(async |s, dir| {
+        let library = insert_library(&s, &dir.join("library")).await;
+        let directory = dir.join("library/series");
+        write(&directory.join("1.cbz"), "old");
+        scan(&s, &library).await;
+        let (old_series, old_book) = (all_series(&s).await.remove(0), all_books(&s).await.remove(0));
+        std::fs::remove_dir_all(&directory).unwrap();
+        scan(&s, &library).await;
+        write(&directory.join("1.cbz"), "another book");
+        write(&directory.join("cover.jpg"), "");
+        scan(&s, &library).await;
+
+        let deleted = |id: &str| {
+            let id = id.to_owned();
+            let s = s.clone();
+            async move {
+                dao::book::find_by_id_or_null(&mut conn(&s).await, &id)
+                    .await
+                    .unwrap()
+                    .unwrap()
+            }
+        };
+        delete_book_files(&s, &deleted(&old_book.id).await).await.unwrap();
+        let series = dao::series::find_by_id_or_null(&mut conn(&s).await, &old_series.id).await;
+        komga_service::series_lifecycle::delete_series_files(&s, &series.unwrap().unwrap())
+            .await
+            .unwrap();
+        assert_eq!(files_in(&directory), ["1.cbz", "cover.jpg"]);
+        assert!(history(&s).await.is_empty());
+        assert_eq!(partition_books(&all_books(&s).await), (vec!["1"], vec!["1"]));
+
+        delete_book_files(&s, &book_named(&s, "1").await).await.unwrap();
+        assert_eq!(files_in(&directory), ["cover.jpg"]);
+    })
+    .await;
+}
+
+/// `Book-1.png` is an image of both `Book` and `Book-1`.
+#[tokio::test]
+async fn deleting_a_book_keeps_the_images_of_others() {
+    on_all_databases(async |s, dir| {
+        let library = insert_library(&s, &dir.join("library")).await;
+        let directory = dir.join("library/series");
+        for name in ["Book.cbz", "book-1.PDF"] {
+            write(&directory.join(name), "");
+        }
+        for name in ["Book.png", "Book-1.png"] {
+            write(&directory.join(name), png(3, 4));
+        }
+        scan(&s, &library).await;
+        let book = book_named(&s, "Book").await;
+        komga_service::local_artwork_lifecycle::refresh_book_local_artwork(&s, &book)
+            .await
+            .unwrap();
+        delete_book_files(&s, &book).await.unwrap();
+        assert_eq!(files_in(&directory), ["Book-1.png", "book-1.PDF"]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_file_which_is_not_complete_does_not_change_the_read_progress() {
+    on_all_databases(async |s, dir| {
+        let library = insert_library(&s, &dir.join("library")).await;
+        let (reading, done) = (insert_user(&s, "reading").await, insert_user(&s, "done").await);
+        let path = write_cbz(&dir.join("library/series/1.cbz"), 5, &[]);
+        let analyze = async || {
+            scan(&s, &library).await;
+            let book = all_books(&s).await.remove(0);
+            analyze_and_persist(&s, &book).await.unwrap();
+            book
+        };
+        let book = analyze().await;
+        mark_read_progress(&s, &book, &reading, 4).await.unwrap();
+        mark_read_progress_completed(&s, &book.id, &done).await.unwrap();
+        let pages = async || {
+            let (reading, done) = (progress(&s, &book, &reading).await, progress(&s, &book, &done).await);
+            assert!(!reading.completed && done.completed);
+            (reading.page, done.page)
+        };
+
+        write(&path, "half of a file");
+        analyze().await;
+        assert_eq!(media_of(&s, &book).await.page_count, 0);
+        assert_eq!(pages().await, (4, 5));
+        write_cbz(&path, 6, &[]);
+        analyze().await;
+        assert_eq!(media_of(&s, &book).await.page_count, 6);
+        assert_eq!(pages().await, (4, 6));
+
+        // the page doesn't exist anymore
+        write(&path, "half of another file");
+        analyze().await;
+        write_cbz(&path, 3, &[]);
+        analyze().await;
+        assert_eq!(pages().await, (1, 3));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_analysis_of_a_file_which_has_changed_meanwhile_is_not_saved() {
+    on_all_databases(async |s, dir| {
+        let library = insert_library(&s, &dir.join("library")).await;
+        let path = write_cbz(&dir.join("library/series/1.cbz"), 2, &[]);
+        scan(&s, &library).await;
+        let before = all_books(&s).await.remove(0);
+        write_cbz(&path, 3, &[]);
+        scan(&s, &library).await;
+        assert!(analyze_and_persist(&s, &before).await.unwrap().is_empty());
+        assert_eq!(media_of(&s, &before).await.status, MediaStatus::Outdated);
+        let now = all_books(&s).await.remove(0);
+        analyze_and_persist(&s, &now).await.unwrap();
+        assert_eq!(media_of(&s, &now).await.page_count, 3);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn images_are_kept_while_their_directory_is_not_available() {
+    use komga_service::series_lifecycle::get_selected_thumbnail;
+    on_all_databases(async |s, dir| {
+        let library = insert_library(&s, &dir.join("library")).await;
+        write_cbz(&dir.join("library/series/1.cbz"), 1, &[]);
+        write(&dir.join("library/series/1.png"), png(3, 4));
+        write(&dir.join("library/series/cover.png"), png(3, 4));
+        scan(&s, &library).await;
+        let (series, book) = (all_series(&s).await.remove(0), all_books(&s).await.remove(0));
+        analyze_and_persist(&s, &book).await.unwrap();
+        generate_thumbnail_and_persist(&s, &book).await.unwrap();
+        use komga_service::local_artwork_lifecycle::*;
+        refresh_book_local_artwork(&s, &book).await.unwrap();
+        refresh_series_local_artwork(&s, &series).await.unwrap();
+        let posters = async || {
+            let book = get_thumbnail(&s, &book.id).await.unwrap().map(|t| t.kind);
+            (
+                book,
+                get_selected_thumbnail(&s, &series.id).await.unwrap().map(|t| t.kind),
+            )
+        };
+        let (generated, sidecar) = (Some(ThumbnailType::Generated), Some(ThumbnailType::Sidecar));
+        assert_eq!(posters().await, (sidecar, sidecar));
+
+        rename(&dir.join("library"), &dir.join("moved"));
+        assert_eq!(posters().await, (generated, None));
+        // like a volume which is not mounted
+        std::fs::create_dir_all(dir.join("library/series")).unwrap();
+        assert_eq!(posters().await, (generated, None));
+        std::fs::remove_dir_all(dir.join("library")).unwrap();
+        rename(&dir.join("moved"), &dir.join("library"));
+        assert_eq!(posters().await, (sidecar, sidecar));
+
+        // but not when only the images are deleted
+        std::fs::remove_file(dir.join("library/series/1.png")).unwrap();
+        std::fs::remove_file(dir.join("library/series/cover.png")).unwrap();
+        assert_eq!(posters().await, (generated, None));
+        let mut c = conn(&s).await;
+        let all = dao::thumbnail::find_all_by_owner_id(&mut c, ThumbnailOwner::Series, &series.id).await;
+        assert!(all.unwrap().is_empty());
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_older_progression_never_replaces_a_newer_one() {
+    on_media("application/zip", None, async |s, book, user| {
+        let newer = progression(at_position(5));
+        let older = R2Progression {
+            modified: newer.modified - TimeDelta::hours(1),
+            ..progression(at_position(3))
+        };
+        // the older one is checked before the newer one is saved, except for a single connection
+        let mut c = s.begin().await.unwrap();
+        let marked = tokio::spawn({
+            let (s, book, user) = (s.clone(), book.clone(), user.clone());
+            async move { mark_progression(&s, &book, &user, older).await }
+        });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let saved = ReadProgress {
+            read_date: newer.modified.naive_utc(),
+            ..ReadProgress::new(&book.id, &user.id, 5, false)
+        };
+        dao::read_progress::save(&mut c, &saved).await.unwrap();
+        c.commit().await.unwrap();
+        assert!(matches!(marked.await.unwrap(), Err(Error::IllegalState(_))));
+        assert_eq!(progress(&s, &book, &user).await.page, 5);
+    })
+    .await;
+}
