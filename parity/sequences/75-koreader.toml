@@ -1,0 +1,43 @@
+# Progress of KOReader which is refused, or can't be converted
+[[step]]
+do = "PUT /koreader/syncs/progress"
+user = "koreader:koreader"
+bodies = [
+  '{"document":"{hash.harbor1}","percentage":0.5,"progress":"999","device":"kr","device_id":"KR1"}',
+  '{"document":"{hash.harbor1}","percentage":0.5,"progress":"0","device":"kr","device_id":"KR1"}',
+  '{"document":"{hash.harbor1}","percentage":0.5,"progress":"x","device":"kr","device_id":"KR1"}',
+  '{"document":"{hash.epub1}","percentage":0.5,"progress":"x","device":"kr","device_id":"KR1"}',
+  '{"document":"{hash.epub1}","percentage":0.5,"progress":"/body/DocFragment[999]","device":"kr","device_id":"KR1"}',
+  '{"document":"{hash.harbor1}","progress":"1","device":"kr","device_id":"KR1"}',
+  '{"document":"{hash.harbor1}","percentage":0.5,"progress":"1"}',
+  '{"document":"{hash.harbor1}","percentage":"0.25","progress":3,"device":"","device_id":""}',
+  'nope',
+  '',
+]
+
+[[step]]
+do = "GET /koreader/syncs/progress/<<{hash.harbor1}|{hash.epub1}|{hash.pdf}|{hash.rar}>>"
+user = "koreader:koreader"
+
+[[step]]
+do = "PUT /koreader/syncs/progress"
+user = "koreader:koreader"
+bodies = [
+  '{"document":"{hash.epub1}","percentage":0.1,"progress":"/body/DocFragment/body/p","device":"kr","device_id":"KR2"}',
+  '{"document":"{hash.epub1}","percentage":0.33333334,"progress":"/body/DocFragment[3]/body/div/p[1]/text().0","device":"kr","device_id":"KR2"}',
+]
+
+[[step]]
+do = "GET /koreader/syncs/progress/{hash.epub1}"
+user = "koreader:koreader"
+headers = { Accept = "application/vnd.koreader.v1+json" }
+
+[[step]]
+do = "PUT /koreader/syncs/progress"
+user = "koreader:norole"
+body = '{"document":"{hash.harbor1}","percentage":0.5,"progress":"2","device":"kr","device_id":"KR1"}'
+
+[[step]]
+do = "PUT /koreader/syncs/progress"
+user = "anon"
+body = '{"document":"{hash.harbor1}","percentage":0.5,"progress":"2","device":"kr","device_id":"KR1"}'
