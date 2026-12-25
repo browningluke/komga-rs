@@ -157,7 +157,8 @@ writable_books() {
   work_volume "$run-none"
   docker run --rm "${label[@]}" -v "$library:/library" $tools sh -c "
     mkdir -p /library/runs && find /library/runs -mindepth 1 -maxdepth 1 -mmin +120 -exec rm -rf {} +
-    for s in left right; do cp -al /library/books /library/runs/$run-\$s; done"
+    # the copy has the date of the original, and others would remove it as too old
+    for s in left right; do cp -al /library/books /library/runs/$run-\$s && touch /library/runs/$run-\$s; done"
 }
 drop_books() { docker run --rm "${label[@]}" -v "$library:/library" $tools sh -c "rm -rf /library/runs/$run-*"; }
 books_of() { echo "type=volume,src=$library,dst=/books,volume-subpath=runs/$run-$1"; }
