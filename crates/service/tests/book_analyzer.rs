@@ -5,7 +5,7 @@ use komga_core::model::{
     ThumbnailSize, ThumbnailType,
 };
 use komga_core::url::path_to_url;
-use komga_media::zip_file::ZipWriter;
+use komga_media::zip_file::{MAX_FILE_SIZE, ZipWriter};
 use komga_service::book_analyzer::*;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -159,7 +159,7 @@ fn pdf() {
         Err(Error::IndexOutOfBounds(_))
     ));
     assert!(matches!(
-        get_file_content(&book, "1"),
+        get_file_content(&book, "1", MAX_FILE_SIZE),
         Err(Error::MediaUnsupported { .. })
     ));
     assert_eq!(
@@ -175,7 +175,10 @@ fn pdf() {
 fn contents_of_archives() {
     let mut book = analyzed(&fixture("archives/zip.zip"));
     let page = get_page_content(&book, 1).unwrap();
-    assert_eq!(get_file_content(&book, &book.media.pages[0].file_name).unwrap(), page);
+    assert_eq!(
+        get_file_content(&book, &book.media.pages[0].file_name, MAX_FILE_SIZE).unwrap(),
+        page
+    );
     assert_eq!(get_poster(&book).unwrap().unwrap().bytes, page);
     for number in [0, 2, -1] {
         assert!(matches!(
@@ -184,7 +187,7 @@ fn contents_of_archives() {
         ));
     }
     assert!(matches!(
-        get_file_content(&book, "missing"),
+        get_file_content(&book, "missing", MAX_FILE_SIZE),
         Err(Error::EntryNotFound(_))
     ));
     assert!(matches!(
@@ -204,7 +207,10 @@ fn contents_of_archives() {
 
     book.media.status = MediaStatus::Outdated;
     assert!(matches!(get_page_content(&book, 1), Err(Error::MediaNotReady)));
-    assert!(matches!(get_file_content(&book, "a"), Err(Error::MediaNotReady)));
+    assert!(matches!(
+        get_file_content(&book, "a", MAX_FILE_SIZE),
+        Err(Error::MediaNotReady)
+    ));
     assert!(matches!(
         generate_thumbnail(&book, ThumbnailSize::Default),
         Err(Error::MediaNotReady)
@@ -251,7 +257,7 @@ fn regular_epub_has_no_comment() {
         get_page_content(&book, 1),
         Err(Error::MediaUnsupported { .. })
     ));
-    assert!(get_file_content(&book, &media.files[0].file_name).is_ok());
+    assert!(get_file_content(&book, &media.files[0].file_name, MAX_FILE_SIZE).is_ok());
 }
 
 fn extension(media: &Media) -> &MediaExtensionEpub {

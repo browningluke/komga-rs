@@ -243,13 +243,13 @@ fn starts_like_a_code(runs: &[u32]) -> bool {
             position += 4;
         } else {
             let digits = runs.get(position + 3..position + 3 + 6 * 4).unwrap_or_default();
-            return !digits.is_empty() && digits.chunks_exact(4).all(is_digit);
+            return !digits.is_empty() && digits.as_chunks::<4>().0.iter().all(is_digit);
         }
     }
     false
 }
 
-fn is_digit(runs: &[u32]) -> bool {
+fn is_digit(runs: &[u32; 4]) -> bool {
     // half of them are mirrored on the left side
     DIGITS.iter().any(|[a, b, c, d]| {
         difference(runs, [*a, *b, *c, *d]) < MAX_AVG_VARIANCE || difference(runs, [*d, *c, *b, *a]) < MAX_AVG_VARIANCE
