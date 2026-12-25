@@ -1,40 +1,30 @@
 //! What is indexed for each entity. Ports `LuceneEntity.kt`.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum LuceneEntity {
-    Book,
-    Series,
-    Collection,
-    ReadList,
+pub use komga_core::task::LuceneEntity;
+
+pub(crate) fn type_name(entity: LuceneEntity) -> &'static str {
+    match entity {
+        LuceneEntity::Book => "book",
+        LuceneEntity::Series => "series",
+        LuceneEntity::Collection => "collection",
+        LuceneEntity::ReadList => "readlist",
+    }
 }
 
-impl LuceneEntity {
-    pub const ALL: [LuceneEntity; 4] = [Self::Book, Self::Series, Self::Collection, Self::ReadList];
-
-    pub fn type_name(self) -> &'static str {
-        match self {
-            Self::Book => "book",
-            Self::Series => "series",
-            Self::Collection => "collection",
-            Self::ReadList => "readlist",
-        }
+pub(crate) fn id_field(entity: LuceneEntity) -> &'static str {
+    match entity {
+        LuceneEntity::Book => "book_id",
+        LuceneEntity::Series => "series_id",
+        LuceneEntity::Collection => "collection_id",
+        LuceneEntity::ReadList => "readlist_id",
     }
+}
 
-    pub(crate) fn id_field(self) -> &'static str {
-        match self {
-            Self::Book => "book_id",
-            Self::Series => "series_id",
-            Self::Collection => "collection_id",
-            Self::ReadList => "readlist_id",
-        }
-    }
-
-    pub(crate) fn default_fields(self) -> &'static [&'static str] {
-        match self {
-            Self::Book => &["title", "isbn"],
-            Self::Series => &["title"],
-            Self::Collection | Self::ReadList => &["name"],
-        }
+pub(crate) fn default_fields(entity: LuceneEntity) -> &'static [&'static str] {
+    match entity {
+        LuceneEntity::Book => &["title", "isbn"],
+        LuceneEntity::Series => &["title"],
+        LuceneEntity::Collection | LuceneEntity::ReadList => &["name"],
     }
 }
 

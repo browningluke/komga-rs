@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+komga-core.workspace = true
 icu_properties.workspace = true
 levenshtein_automata.workspace = true
 tantivy.workspace = true

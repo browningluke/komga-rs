@@ -1,7 +1,7 @@
 //! The index on disk. Ports `LuceneHelper`, `LuceneConfiguration`, `LuceneAsyncCommitter`, and the parts of
 //! `SearchIndexLifecycle` which don't need the database.
 use crate::analysis::{Analyzer, NGram};
-use crate::entity::{Document, LuceneEntity};
+use crate::entity::{Document, LuceneEntity, default_fields, id_field, type_name};
 use crate::query_parser::{MAX_CLAUSES, Query, parse};
 use crate::scorer::{FieldLength, Scorer};
 use std::collections::BTreeMap;
@@ -183,11 +183,7 @@ impl SearchIndex {
     /// Queries which are not valid have no results.
     pub fn search_entities_ids(&self, search_term: Option<&str>, entity: LuceneEntity) -> Option<Vec<String>> {
         let text = search_term.filter(|t| !t.trim().is_empty())?;
-        let Ok(query) = parse(
-            &format!("{text} *:*"),
-            entity.default_fields(),
-            &mut Analyzer::new(None),
-        ) else {
+        let Ok(query) = parse(&format!("{text} *:*"), default_fields(entity), &mut Analyzer::new(None)) else {
             return Some(vec![]);
         };
         if count_clauses(&query) > MAX_CLAUSES {
@@ -205,7 +201,7 @@ impl SearchIndex {
 
     fn search(&self, query: &Query, entity: LuceneEntity) -> Result<Vec<(String, f32)>> {
         let searcher = self.0.reader.searcher();
-        let hits = Scorer::new(&searcher, self.0.fields).search(query, entity.type_name(), MAX_RESULTS)?;
+        let hits = Scorer::new(&searcher, self.0.fields).search(query, type_name(entity), MAX_RESULTS)?;
         let mut ids = BTreeMap::new();
         for (segment, _, _) in &hits {
             if !ids.contains_key(segment) {
@@ -264,7 +260,7 @@ impl SearchIndex {
 
     /// Deletes all documents of a type, for a rebuild.
     pub fn delete_all(&self, entity: LuceneEntity) -> Result<()> {
-        let term = Term::from_field_text(self.0.fields.terms, &field_key("type", entity.type_name()));
+        let term = Term::from_field_text(self.0.fields.terms, &field_key("type", type_name(entity)));
         self.0.write(|_, writer| {
             writer.delete_term(term);
             Ok(())
@@ -290,7 +286,7 @@ impl Inner {
     }
 
     fn id_term(&self, entity: LuceneEntity, id: &str) -> Term {
-        Term::from_field_text(self.fields.terms, &field_key(entity.id_field(), id))
+        Term::from_field_text(self.fields.terms, &field_key(id_field(entity), id))
     }
 
     fn write(self: &Arc<Self>, operation: impl FnOnce(&mut State, &IndexWriter) -> Result<()>) -> Result<()> {
@@ -371,7 +367,7 @@ impl Inner {
         }
         // these are not analyzed
         let entity = document.entity;
-        for (field, value) in [("type", entity.type_name()), (entity.id_field(), &document.id)] {
+        for (field, value) in [("type", type_name(entity)), (id_field(entity), &document.id)] {
             tokens.push(raw_token(field_key(field, value), 0));
             lengths.insert(field.to_string(), FieldLength { words: 1, tokens: 1 });
         }
@@ -475,14 +471,14 @@ mod tests {
     /// Ports `SearchIndexLifecycleTest`.
     #[test]
     fn lifecycle() {
-        for entity in LuceneEntity::ALL {
+        for entity in LuceneEntity::ALL.iter().copied() {
             let (_dir, index) = open();
             let search = |text: &str| {
                 index.commit().unwrap();
                 index.search_entities_ids(Some(text), entity).unwrap()
             };
             // same name and id with another type
-            let other = LuceneEntity::ALL.into_iter().find(|e| *e != entity).unwrap();
+            let other = LuceneEntity::ALL.iter().copied().find(|e| *e != entity).unwrap();
             index.add_document(document(other, "1", "name")).unwrap();
             assert!(search("name").is_empty());
 
@@ -516,8 +512,9 @@ mod tests {
             .map(|(id, line)| {
                 let value: serde_json::Value = serde_json::from_str(line).unwrap();
                 let entity = LuceneEntity::ALL
-                    .into_iter()
-                    .find(|e| e.type_name() == value["type"])
+                    .iter()
+                    .copied()
+                    .find(|e| type_name(*e) == value["type"])
                     .unwrap();
                 Document {
                     entity,
@@ -532,15 +529,12 @@ mod tests {
             let (text, type_name, expected): (String, String, Option<Vec<(String, f32)>>) =
                 serde_json::from_str(line).unwrap();
             let entity = LuceneEntity::ALL
-                .into_iter()
-                .find(|e| e.type_name() == type_name)
+                .iter()
+                .copied()
+                .find(|e| super::type_name(*e) == type_name)
                 .unwrap();
             let expected = expected.unwrap_or_default();
-            let query = parse(
-                &format!("{text} *:*"),
-                entity.default_fields(),
-                &mut Analyzer::new(None),
-            );
+            let query = parse(&format!("{text} *:*"), default_fields(entity), &mut Analyzer::new(None));
             let actual = query.map_or(vec![], |q| index.search(&q, entity).unwrap());
             let same = expected.len() == actual.len()
                 && expected.iter().zip(&actual).all(|((id, score), (other_id, other))| {
