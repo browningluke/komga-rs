@@ -116,7 +116,8 @@ async fn books_and_series() {
         assert_eq!(get_series_id_by_series_thumbnail_or_null(c, "x").await.unwrap(), None);
 
         let smaller = find_all_book_ids_by_thumbnail_type_and_dimension_smaller_than;
-        assert_eq!(smaller(c, ThumbnailType::Sidecar, 21).await.unwrap(), [book.id.clone()]);
+        let found = smaller(c, ThumbnailType::Sidecar, 21).await.unwrap();
+        assert_eq!(found, std::slice::from_ref(&book.id));
         assert!(smaller(c, ThumbnailType::Sidecar, 20).await.unwrap().is_empty());
         assert!(smaller(c, ThumbnailType::Generated, 21).await.unwrap().is_empty());
         delete_by_book_id_and_type(c, &book.id, ThumbnailType::Generated)

@@ -92,8 +92,12 @@ async fn books() {
             if synced && !only_not_synced {
                 let present: Vec<String> = books[1..].iter().map(|b| b.id.clone()).collect();
                 mark_books_synced(c, to, false, &present).await.unwrap();
-                mark_books_synced(c, to, true, &[removed.id.clone()]).await.unwrap();
-                mark_books_synced(c, to, true, &[removed.id.clone()]).await.unwrap();
+                mark_books_synced(c, to, true, std::slice::from_ref(&removed.id))
+                    .await
+                    .unwrap();
+                mark_books_synced(c, to, true, std::slice::from_ref(&removed.id))
+                    .await
+                    .unwrap();
                 mark_books_synced(c, to, false, &[]).await.unwrap();
             }
             let expected = |book: &Book| {

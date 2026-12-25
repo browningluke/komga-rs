@@ -1,5 +1,5 @@
 use super::*;
-use dao::client_settings::{self, ClientSettingDto};
+use dao::client_settings;
 use dao::{authentication_activity, book_projection, historical_event, read_list_request, server_settings, sidecar};
 use indexmap::IndexMap;
 use komga_core::page::Pageable;

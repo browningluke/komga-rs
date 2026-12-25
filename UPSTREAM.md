@@ -22,8 +22,9 @@ The git tag `upstream-1.30.3` in this repository marks the first version of the 
 3. Go through every commit. Port it using the source map below, or note in the sync log why it does not apply.
 4. Replace the unmodified copies listed below. A new SQLite migration needs a PostgreSQL migration with the same version: take it from the fork, or write it.
 5. Port new and changed Kotlin tests.
-6. Run `./dev check`, `./dev upstream-check`, and `./dev parity` against the image of the new Komga version.
-7. Update the baseline and the source map, add a sync log entry, and tag `upstream-<version>`.
+6. Create the files of `crates/db/tests/reference` again from a new database of the new version: the queries are in `crates/db/src/migrate/tests.rs`. Run `scripts/db-interop` with `KOMGA_IMAGE` set to the new version.
+7. Run `./dev check`, `./dev upstream-check`, and `./dev parity` against the image of the new Komga version.
+8. Update the baseline and the source map, add a sync log entry, and tag `upstream-<version>`.
 
 ## Unmodified copies
 
@@ -48,25 +49,25 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 
 | Kotlin | Rust |
 |---|---|
-| `flyway/kotlin/db/migration/sqlite/V20200810154730__thumbnails_part_2.kt` | TODO |
-| `flyway/kotlin/db/migration/sqlite/V20200820150923__metadata_fields_part_2.kt` | TODO |
-| `flyway/kotlin/db/migration/sqlite/V20210624165023__missing_series_metadata.kt` | TODO |
-| `flyway/kotlin/db/migration/sqlite/V20230801104436__fix_incorrect_language_codes.kt` | TODO |
-| `flyway/kotlin/db/migration/sqlite/V20240422132621__fix_read_progress_locators.kt` | TODO |
+| `flyway/kotlin/db/migration/sqlite/V20200810154730__thumbnails_part_2.kt` | `crates/db/src/migrate/kotlin.rs` |
+| `flyway/kotlin/db/migration/sqlite/V20200820150923__metadata_fields_part_2.kt` | `crates/db/src/migrate/kotlin.rs` |
+| `flyway/kotlin/db/migration/sqlite/V20210624165023__missing_series_metadata.kt` | `crates/db/src/migrate/kotlin.rs` |
+| `flyway/kotlin/db/migration/sqlite/V20230801104436__fix_incorrect_language_codes.kt` | `crates/db/src/migrate/kotlin.rs` |
+| `flyway/kotlin/db/migration/sqlite/V20240422132621__fix_read_progress_locators.kt` | `crates/db/src/migrate/kotlin.rs` |
 | `main/kotlin/org/gotson/komga/Application.kt` | TODO |
 | `main/kotlin/org/gotson/komga/application/events/AsynchronousSpringEventsConfig.kt` | TODO |
-| `main/kotlin/org/gotson/komga/application/query/BuildPage.kt` | TODO |
-| `main/kotlin/org/gotson/komga/application/query/PageableExtension.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/query/BuildPage.kt` | `crates/core/src/page.rs` |
+| `main/kotlin/org/gotson/komga/application/query/PageableExtension.kt` | `crates/db/src/connection.rs` |
 | `main/kotlin/org/gotson/komga/application/query/PageResponse.kt` | TODO |
 | `main/kotlin/org/gotson/komga/application/query/PageResult.kt` | TODO |
 | `main/kotlin/org/gotson/komga/application/query/UnpagedSorted.kt` | TODO |
 | `main/kotlin/org/gotson/komga/application/scheduler/LibraryScanScheduler.kt` | TODO |
-| `main/kotlin/org/gotson/komga/application/tasks/Task.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/tasks/Task.kt` | `crates/core/src/task.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskAddedEvent.kt` | TODO |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskEmitter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskHandler.kt` | TODO |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskProcessor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/application/tasks/TasksRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/tasks/TasksRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/model/AgeRestriction.kt` | `crates/core/src/model/user.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/AlternateTitle.kt` | `crates/core/src/model/metadata.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/ApiKey.kt` | `crates/core/src/model/user.rs` |
@@ -137,29 +138,29 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/model/TypedBytes.kt` | `crates/core/src/model/media.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/UserRoles.kt` | `crates/core/src/model/user.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/WebLink.kt` | `crates/core/src/model/metadata.rs` |
-| `main/kotlin/org/gotson/komga/domain/persistence/AuthenticationActivityRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/BookMetadataAggregationRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/BookMetadataRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/BookProjectionRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/persistence/AuthenticationActivityRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/BookMetadataAggregationRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/BookMetadataRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/BookProjectionRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/BookRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/HistoricalEventRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/KomgaUserRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/LibraryRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/MediaRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/PageHashRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/persistence/HistoricalEventRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/KomgaUserRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/LibraryRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/MediaRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/PageHashRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/ReadListRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/ReadListRequestRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/ReadProgressRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/persistence/ReadListRequestRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/ReadProgressRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/ReferentialRepository.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/persistence/SeriesCollectionRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/SeriesMetadataRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/persistence/SeriesMetadataRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/SeriesRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/SidecarRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/SyncPointRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailBookRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailReadListRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesCollectionRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/persistence/SidecarRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/SyncPointRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailBookRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailReadListRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesCollectionRepository.kt` | n/a: interface with a single implementation |
+| `main/kotlin/org/gotson/komga/domain/persistence/ThumbnailSeriesRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/persistence/TransientBookRepository.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookAnalyzer.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookConverter.kt` | TODO |
@@ -189,8 +190,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/SettingChangedEvent.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/StaticConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/DataSourcesConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywaySessionsMigrationInitializer.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywayTasksMigrationInitializer.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywaySessionsMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywayTasksMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/SqliteUdfDataSource.kt` | `crates/db/src/udf.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/hash/Hasher.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/httpexchange/HttpExchangeConfiguration.kt` | TODO |
@@ -200,44 +201,44 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/image/MosaicGenerator.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/BookSearchHelper.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/ContentRestrictionsSearchHelper.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/KomgaJooqConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/AuthenticationActivityDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookCommonDao.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/KomgaJooqConfiguration.kt` | n/a: `Db` has the connection pools |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/AuthenticationActivityDao.kt` | `crates/db/src/dao/authentication_activity.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookCommonDao.kt` | `crates/db/src/dao/book_common.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookDao.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookDtoDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookMetadataAggregationDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookMetadataDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookProjectionDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ClientSettingsDtoDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/HistoricalEventDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/HistoricalEventDtoDao.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookMetadataAggregationDao.kt` | `crates/db/src/dao/book_metadata_aggregation.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookMetadataDao.kt` | `crates/db/src/dao/book_metadata.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookProjectionDao.kt` | `crates/db/src/dao/book_projection.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ClientSettingsDtoDao.kt` | `crates/db/src/dao/client_settings.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/HistoricalEventDao.kt` | `crates/db/src/dao/historical_event.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/HistoricalEventDtoDao.kt` | `crates/db/src/dao/historical_event.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/KoboDtoDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/KomgaUserDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/LibraryDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/MediaDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/PageHashDao.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/KomgaUserDao.kt` | `crates/db/src/dao/komga_user.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/LibraryDao.kt` | `crates/db/src/dao/library.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/MediaDao.kt` | `crates/db/src/dao/media.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/PageHashDao.kt` | `crates/db/src/dao/page_hash.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ReadListDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ReadListRequestDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ReadProgressDao.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ReadListRequestDao.kt` | `crates/db/src/dao/read_list_request.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ReadProgressDao.kt` | `crates/db/src/dao/read_progress.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ReadProgressDtoDao.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ReferentialDao.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SeriesCollectionDao.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SeriesDao.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SeriesDtoDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SeriesMetadataDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ServerSettingsDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SidecarDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SyncPointDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailBookDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailReadListDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailSeriesCollectionDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailSeriesDao.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SeriesMetadataDao.kt` | `crates/db/src/dao/series_metadata.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ServerSettingsDao.kt` | `crates/db/src/dao/server_settings.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SidecarDao.kt` | `crates/db/src/dao/sidecar.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/SyncPointDao.kt` | `crates/db/src/dao/sync_point.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailBookDao.kt` | `crates/db/src/dao/thumbnail.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailReadListDao.kt` | `crates/db/src/dao/thumbnail.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailSeriesCollectionDao.kt` | `crates/db/src/dao/thumbnail.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/main/ThumbnailSeriesDao.kt` | `crates/db/src/dao/thumbnail.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/RequiredJoin.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/SearchOperatorUtils.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/SeriesSearchHelper.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/SplitDslDaoBase.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/tasks/TasksDao.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/jooq/TempTable.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/SplitDslDaoBase.kt` | n/a: the caller chooses the connection |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/tasks/TasksDao.kt` | `crates/db/src/dao/tasks.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/jooq/TempTable.kt` | `crates/db/src/temp_table.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/Utils.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KepubConverter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboHeaders.kt` | TODO |
@@ -397,7 +398,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/Opds2Controller.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/OpdsGenerator.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/BookDtoRepository.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/persistence/HistoricalEventDtoRepository.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/persistence/HistoricalEventDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/ReadProgressDtoRepository.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/SeriesDtoRepository.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/AnnouncementController.kt` | TODO |
