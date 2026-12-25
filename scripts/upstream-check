@@ -18,6 +18,7 @@ compare() { # upstream tree, local directory
 }
 out=$(compare komga-webui webui/komga-webui; compare next-ui webui/next-ui
       compare komga/src/flyway/resources crates/db/migrations; compare komga/src/test/resources tests/fixtures
+      compare komga/src/main/resources/embeddedFonts crates/server/assets/embeddedFonts
       git -C "$ref" show "$base:komga/docs/openapi.json" | cmp -s - crates/server/assets/openapi.json || echo "differs from upstream: openapi.json")
 [ -z "$out" ] || { echo "$out"; fail=1; }
 todo=$(grep -cE '^\| `(main|flyway)/.*\| TODO \|' UPSTREAM.md || true)

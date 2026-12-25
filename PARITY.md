@@ -34,6 +34,7 @@
 - Descriptions of EPUB lose the text of `<title>`, `<textarea>`, and `<plaintext>` tags. Komga only removes the tags.
 - Messages of errors in JSON bodies don't have the names of Java classes and methods. The status and the format are the same.
 - Validation messages and the `Content-Language` header are always in English. Komga translates them with the `Accept-Language` header. Violations are in a fixed order.
+- Null elements in the lists of JSON bodies, like `"tags": [null]`, are refused with status 400 instead of 500.
 - Request bodies in YAML or XML are refused with status 415, only JSON is read. Error bodies in YAML are empty.
 - JSON bodies above 32 MB are refused.
 - Unexpected errors have the message "Internal Server Error". Komga sends the message of the exception.
