@@ -151,3 +151,18 @@ The image of Komga sets `en_US.UTF-8`, which needs another package. `C.UTF-8` is
 The image of Komga has the latest version of kepubify at the time it was built. Here the version and the checksums are in `docker/Dockerfile`, so that builds are the same.
 
 - To reverse: download `releases/latest` without a checksum.
+
+## The trash is not emptied when a scan finds nothing
+
+With "empty trash after scan", a library without a single book left keeps its trash until the next scan which finds something, or until it's emptied by hand.
+
+- Reason: an empty directory is often a drive which is not mounted. Komga deletes the read progress and the metadata of the whole library for good.
+- Alternative: empty it, like the original.
+- To reverse: remove the condition on `is_empty` in `scan_root_folder` of `crates/service/src/library_content_lifecycle.rs`.
+
+## Books are added and restored in one step
+
+When a file was moved, the new book is added in the same transaction which moves the read progress, metadata, and lists of the old one. Files are read before that.
+
+- Reason: Komga adds the book first. If the server stops before the rest, the next scan doesn't try again, and the read progress stays with the deleted book.
+- To reverse: no reason to. The result is the same.

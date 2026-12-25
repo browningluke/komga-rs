@@ -55,6 +55,14 @@
 - OAuth2 clients with another grant type than `authorization_code`, or which authenticate with a JWT, are refused at startup.
 - Labels of users can be in another order. In Komga, the order comes from a hash table.
 - Emoji in JSON are written as they are, not as `\uD83D\uDC1B`. The value is the same, but the `ETag` is not.
+- When a scan finds nothing at all in a library, its trash is not emptied automatically. Komga deletes everything for good, also when a drive is only not mounted.
+- When several deleted books have the same content as a new one, the one with the same name is restored first. Komga takes any of them. A deleted series is kept in the trash if some of its books were not restored, Komga deletes them.
+- Scanning a library and emptying its trash never happen at the same time.
+- The position saved by a reader without an address, like in comics, is kept when a book is moved. Komga only keeps the page.
+- Periodic scans of a new library start immediately. Komga starts them after a restart, or when the interval is changed.
+- If the kepubify program of the settings is not valid, the one of the configuration is used. Komga says that conversion is available, but it always fails.
+- The posters of empty collections and read lists are black images. Komga never answers these requests.
+- Search documents are updated in batches, a few moments after the change.
 
 ## Verification
 

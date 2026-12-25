@@ -57,18 +57,18 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `flyway/kotlin/db/migration/sqlite/V20230801104436__fix_incorrect_language_codes.kt` | `crates/db/src/migrate/kotlin.rs` |
 | `flyway/kotlin/db/migration/sqlite/V20240422132621__fix_read_progress_locators.kt` | `crates/db/src/migrate/kotlin.rs` |
 | `main/kotlin/org/gotson/komga/Application.kt` | TODO |
-| `main/kotlin/org/gotson/komga/application/events/AsynchronousSpringEventsConfig.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/events/AsynchronousSpringEventsConfig.kt` | n/a: subscribers have their own queue, see `crates/service/src/events.rs` |
 | `main/kotlin/org/gotson/komga/application/query/BuildPage.kt` | `crates/core/src/page.rs` |
 | `main/kotlin/org/gotson/komga/application/query/PageableExtension.kt` | `crates/db/src/connection.rs` |
 | `main/kotlin/org/gotson/komga/application/query/PageResponse.kt` | `crates/server/src/web/json.rs` |
 | `main/kotlin/org/gotson/komga/application/query/PageResult.kt` | `crates/core/src/page.rs` |
 | `main/kotlin/org/gotson/komga/application/query/UnpagedSorted.kt` | `crates/core/src/page.rs` |
-| `main/kotlin/org/gotson/komga/application/scheduler/LibraryScanScheduler.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/scheduler/LibraryScanScheduler.kt` | `crates/service/src/library_scan_scheduler.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/Task.kt` | `crates/core/src/task.rs` |
-| `main/kotlin/org/gotson/komga/application/tasks/TaskAddedEvent.kt` | TODO |
-| `main/kotlin/org/gotson/komga/application/tasks/TaskEmitter.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/tasks/TaskAddedEvent.kt` | `crates/service/src/task_emitter.rs` |
+| `main/kotlin/org/gotson/komga/application/tasks/TaskEmitter.kt` | `crates/service/src/task_emitter.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/TaskHandler.kt` | TODO |
-| `main/kotlin/org/gotson/komga/application/tasks/TaskProcessor.kt` | TODO |
+| `main/kotlin/org/gotson/komga/application/tasks/TaskProcessor.kt` | `crates/service/src/task_processor.rs` |
 | `main/kotlin/org/gotson/komga/application/tasks/TasksRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/domain/model/AgeRestriction.kt` | `crates/core/src/model/user.rs` |
 | `main/kotlin/org/gotson/komga/domain/model/AlternateTitle.kt` | `crates/core/src/model/metadata.rs` |
@@ -167,22 +167,22 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/service/BookAnalyzer.kt` | `crates/service/src/book_analyzer.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/BookConverter.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookImporter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/BookLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/BookMetadataLifecycle.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/BookLifecycle.kt` | `crates/service/src/book_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/BookMetadataLifecycle.kt` | `crates/service/src/book_metadata_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/BookPageEditor.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/FileSystemScanner.kt` | `crates/service/src/file_system_scanner.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/KomgaUserLifecycle.kt` | `crates/service/src/komga_user_lifecycle.rs` |
-| `main/kotlin/org/gotson/komga/domain/service/LibraryContentLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/LibraryLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/LocalArtworkLifecycle.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/LibraryContentLifecycle.kt` | `crates/service/src/library_content_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/LibraryLifecycle.kt` | `crates/service/src/library_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/LocalArtworkLifecycle.kt` | `crates/service/src/local_artwork_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/MetadataAggregator.kt` | `crates/service/src/metadata_aggregator.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/MetadataApplier.kt` | `crates/service/src/metadata_applier.rs` |
-| `main/kotlin/org/gotson/komga/domain/service/PageHashLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/ReadListLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/ReadListMatcher.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/SeriesCollectionLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/SeriesLifecycle.kt` | TODO |
-| `main/kotlin/org/gotson/komga/domain/service/SeriesMetadataLifecycle.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/PageHashLifecycle.kt` | `crates/service/src/page_hash_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/ReadListLifecycle.kt` | `crates/service/src/read_list_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/ReadListMatcher.kt` | `crates/service/src/read_list_matcher.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/SeriesCollectionLifecycle.kt` | `crates/service/src/series_collection_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/SeriesLifecycle.kt` | `crates/service/src/series_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/domain/service/SeriesMetadataLifecycle.kt` | `crates/service/src/series_metadata_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/SyncPointLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/TransientBookLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/cache/TransientBookCache.kt` | TODO |
@@ -242,7 +242,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/tasks/TasksDao.kt` | `crates/db/src/dao/tasks.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/TempTable.kt` | `crates/db/src/temp_table.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/jooq/Utils.kt` | `crates/db/src/sql.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/kobo/KepubConverter.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/kobo/KepubConverter.kt` | `crates/service/src/kepub_converter.rs`, `crates/media/src/kepub_converter.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboHeaders.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KoboProxy.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/kobo/KomgaSyncTokenGenerator.kt` | `crates/service/src/kobo.rs` |
@@ -298,7 +298,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/search/LuceneSyncCommitter.kt` | n/a: tests call `SearchIndex::commit` |
 | `main/kotlin/org/gotson/komga/infrastructure/search/MultiLingualAnalyzer.kt` | `crates/search/src/analysis.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/search/MultiLingualNGramAnalyzer.kt` | `crates/search/src/analysis.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/search/SearchIndexLifecycle.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/search/SearchIndexLifecycle.kt` | `crates/service/src/search_index_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/search/Utils.kt` | n/a: searchers are released automatically |
 | `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationFilter.kt` | `crates/server/src/web/authentication.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationProvider.kt` | `crates/server/src/web/authentication.rs` |
@@ -489,8 +489,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/AuthenticationActivityCleanupController.kt` | `crates/service/src/authentication_activity.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/InitialUserController.kt` | `crates/service/src/initial_users.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/MetricsPublisherController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/scheduler/PeriodicScannerController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/scheduler/SearchIndexController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/scheduler/PeriodicScannerController.kt` | `crates/service/src/periodic_scanner_controller.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/scheduler/SearchIndexController.kt` | `crates/service/src/search_index_controller.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/sse/dto/BookImportSseDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/sse/dto/BookSseDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/sse/dto/CollectionSseDto.kt` | TODO |
