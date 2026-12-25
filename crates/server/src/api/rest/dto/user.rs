@@ -1,4 +1,4 @@
-//! DTOs which are used by several controllers. Ports parts of the package `interfaces.api.rest.dto`.
+//! Ports `UserDto.kt`.
 use indexmap::IndexSet;
 use komga_core::model::{AgeRestriction, AllowExclude, KomgaUser};
 use serde::Serialize;

@@ -1,5 +1,6 @@
 //! Ports `Opds2Controller.kt`. Only the authentication document for now.
-use crate::api::opds::opds_generator::{MEDIATYPE_OPDS_AUTHENTICATION_JSON_VALUE, generate_opds_auth_document};
+use crate::api::dto::MEDIATYPE_OPDS_AUTHENTICATION_JSON_VALUE;
+use crate::api::opds::opds_generator::generate_opds_auth_document;
 use crate::state::AppState;
 use crate::web::negotiation::produces;
 use crate::web::request::RequestInfo;

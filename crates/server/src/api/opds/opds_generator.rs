@@ -1,11 +1,11 @@
-//! Ports `generateOpdsAuthDocument` of `OpdsGenerator.kt`, and `OpdsAuthenticationEntryPoint.kt`.
+//! Ports `generateOpdsAuthDocument` of `OpdsGenerator.kt`, and `OpdsAuthenticationEntryPoint.kt`. The publications are
+//! made by [`crate::api::web_pub_generator::WebPubGenerator::opds`].
+use crate::api::dto::MEDIATYPE_OPDS_AUTHENTICATION_JSON_VALUE;
 use crate::web::filters::BeforeHandler;
 use crate::web::request::Values;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
-
-pub const MEDIATYPE_OPDS_AUTHENTICATION_JSON_VALUE: &str = "application/opds-authentication+json";
 
 /// Describes how to log in, see <https://drafts.opds.io/authentication-for-opds-1.0.html>.
 pub fn generate_opds_auth_document(info: &Values) -> Value {
