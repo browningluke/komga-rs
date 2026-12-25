@@ -40,8 +40,9 @@ async fn add_in(c: &mut Conn, collection: &SeriesCollection) -> Result<DomainEve
     Ok(DomainEvent::CollectionAdded(collection.clone()))
 }
 
+/// `series_ids` of the collection are ignored if they should not change, because the user may only see some of them.
 /// Fails with [`Error::DuplicateName`].
-pub async fn update_collection(s: &Services, to_update: &SeriesCollection) -> Result<()> {
+pub async fn update_collection(s: &Services, mut to_update: SeriesCollection, change_series: bool) -> Result<()> {
     tracing::info!("Update collection: {}", to_update.name);
     let mut c = s.begin().await?;
     let existing = collections::find_by_id_or_null(&mut c, &to_update.id, &SearchContext::empty()).await?;
@@ -52,9 +53,12 @@ pub async fn update_collection(s: &Services, to_update: &SeriesCollection) -> Re
     {
         return Err(duplicate_name());
     }
-    collections::update(&mut c, to_update).await?;
+    if !change_series {
+        to_update.series_ids = existing.series_ids;
+    }
+    collections::update(&mut c, &to_update).await?;
     c.commit().await?;
-    s.events.publish(DomainEvent::CollectionUpdated(to_update.clone()));
+    s.events.publish(DomainEvent::CollectionUpdated(to_update));
     Ok(())
 }
 

@@ -2,6 +2,7 @@
 use super::fixtures::*;
 use super::*;
 use komga_core::model::{AllowExclude, SeriesCollection};
+use komga_db::dao;
 use komga_service::series_collection_lifecycle::add_collection;
 use serde_json::json;
 
@@ -368,4 +369,25 @@ async fn posters() {
     let path = format!("{posters}/{second}");
     assert_eq!(server.send_as(&admin(), Method::DELETE, &path, "").await.status, 202);
     assert_eq!(selected().await, [id]);
+}
+
+/// Unlike Komga, which removes what this administrator can't see.
+#[tokio::test]
+async fn hidden_series_stay_in_collections_when_other_values_change() {
+    let (server, collections, ids) = setup().await;
+    let series = dao::series::find_all(&mut server.state.db.read().await.unwrap()).await;
+    for hidden in series.unwrap().iter().filter(|s| s.library_id == "2") {
+        server.restrict_series(hidden, Some(18), &[]).await;
+    }
+    let user = KomgaUser {
+        roles: [UserRole::Admin].into(),
+        ..restricted(Some((16, AllowExclude::Exclude)), &[], &[])
+    };
+    let path = format!("{ROUTE}/{}", collections[2]);
+    let series_ids = async |user: &KomgaUser| server.get_as(user, &path).await.json()["seriesIds"].clone();
+    assert_eq!(series_ids(&user).await, json!(ids[..5]));
+    let answer = server.send_as(&user, Method::PATCH, &path, r#"{"name":"new"}"#).await;
+    assert_eq!(answer.status, 204);
+    assert_eq!(series_ids(&admin()).await, json!(ids));
+    assert_eq!(server.get_as(&admin(), &path).await.json()["name"], "new");
 }

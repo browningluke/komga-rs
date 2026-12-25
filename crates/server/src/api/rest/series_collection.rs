@@ -245,13 +245,14 @@ async fn update_collection_by_id(
 ) -> Result<StatusCode, ApiError> {
     principal.require(UserRole::Admin)?;
     let existing = find_collection(&state, &principal.user, &id).await?;
+    let change_series = collection.series_ids.is_some();
     let updated = SeriesCollection {
         name: collection.name.unwrap_or(existing.name),
         ordered: collection.ordered.unwrap_or(existing.ordered),
         series_ids: collection.series_ids.unwrap_or(existing.series_ids),
         ..existing
     };
-    lifecycle::update_collection(&state.services, &updated).await?;
+    lifecycle::update_collection(&state.services, updated, change_series).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -85,10 +85,12 @@ async fn collections_and_read_lists_are_added_updated_and_deleted() {
         finds(&s, "readlist", LuceneEntity::ReadList, &[&read_list.id]).await;
         collection.name = "updated".to_owned();
         read_list.name = "updated".to_owned();
-        series_collection_lifecycle::update_collection(&s, &collection)
+        series_collection_lifecycle::update_collection(&s, collection.clone(), true)
             .await
             .unwrap();
-        read_list_lifecycle::update_read_list(&s, &read_list).await.unwrap();
+        read_list_lifecycle::update_read_list(&s, read_list.clone(), true)
+            .await
+            .unwrap();
         finds(&s, "updated", LuceneEntity::Collection, &[&collection.id]).await;
         finds(&s, "collection", LuceneEntity::Collection, &[]).await;
         finds(&s, "updated", LuceneEntity::ReadList, &[&read_list.id]).await;

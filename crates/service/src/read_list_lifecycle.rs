@@ -42,8 +42,9 @@ async fn add_in(c: &mut Conn, read_list: &ReadList) -> Result<DomainEvent> {
     Ok(DomainEvent::ReadListAdded(read_list.clone()))
 }
 
-/// Fails with [`Error::DuplicateName`].
-pub async fn update_read_list(s: &Services, to_update: &ReadList) -> Result<()> {
+/// `book_ids` of the read list are ignored if they should not change, because the user may only see some of them. Fails
+/// with [`Error::DuplicateName`].
+pub async fn update_read_list(s: &Services, mut to_update: ReadList, change_books: bool) -> Result<()> {
     tracing::info!("Update read list: {}", to_update.name);
     let mut c = s.begin().await?;
     let existing = read_lists::find_by_id_or_null(&mut c, &to_update.id, &SearchContext::empty()).await?;
@@ -54,9 +55,12 @@ pub async fn update_read_list(s: &Services, to_update: &ReadList) -> Result<()> 
     {
         return Err(duplicate_name());
     }
-    read_lists::update(&mut c, to_update).await?;
+    if !change_books {
+        to_update.book_ids = existing.book_ids;
+    }
+    read_lists::update(&mut c, &to_update).await?;
     c.commit().await?;
-    s.events.publish(DomainEvent::ReadListUpdated(to_update.clone()));
+    s.events.publish(DomainEvent::ReadListUpdated(to_update));
     Ok(())
 }
 

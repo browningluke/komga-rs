@@ -3,6 +3,7 @@ use super::fixtures::*;
 use super::*;
 use komga_core::model::{AllowExclude, Book, ReadList};
 use komga_core::url::path_to_url;
+use komga_db::dao;
 use komga_media::zip_file::{MAX_FILE_SIZE, ZipFile, get_zip_entry_bytes};
 use komga_service::read_list_lifecycle::add_read_list;
 use serde_json::json;
@@ -439,4 +440,25 @@ async fn comic_rack_lists_are_matched() {
     let ids: Vec<_> = ids.map(|b| b["bookId"].as_str().unwrap()).collect();
     assert!(!ids.is_empty() && ids.iter().all(|id| books[..5].iter().any(|b| b == id)));
     assert_eq!(requests[1]["matches"], json!([]));
+}
+
+/// Unlike Komga, which removes what this administrator can't see.
+#[tokio::test]
+async fn hidden_books_stay_in_read_lists_when_other_values_change() {
+    let (server, read_lists, ids) = setup().await;
+    let series = dao::series::find_all(&mut server.state.db.read().await.unwrap()).await;
+    for hidden in series.unwrap().iter().filter(|s| s.library_id == "2") {
+        server.restrict_series(hidden, Some(18), &[]).await;
+    }
+    let user = KomgaUser {
+        roles: [UserRole::Admin].into(),
+        ..restricted(Some((16, AllowExclude::Exclude)), &[], &[])
+    };
+    let path = format!("{ROUTE}/{}", read_lists[2]);
+    let book_ids = async |user: &KomgaUser| server.get_as(user, &path).await.json()["bookIds"].clone();
+    assert_eq!(book_ids(&user).await, json!(ids[..5]));
+    let answer = server.send_as(&user, Method::PATCH, &path, r#"{"name":"new"}"#).await;
+    assert_eq!(answer.status, 204);
+    assert_eq!(book_ids(&admin()).await, json!(ids));
+    assert_eq!(server.get_as(&admin(), &path).await.json()["name"], "new");
 }

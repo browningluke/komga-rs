@@ -226,6 +226,7 @@ async fn update_read_list_by_id(
 ) -> Result<StatusCode, ApiError> {
     principal.require(UserRole::Admin)?;
     let existing = find_read_list(&state, &principal.user, &id).await?;
+    let change_books = read_list.book_ids.is_some();
     let updated = ReadList {
         name: read_list.name.unwrap_or(existing.name),
         summary: read_list.summary.unwrap_or(existing.summary),
@@ -233,7 +234,7 @@ async fn update_read_list_by_id(
         book_ids: read_list.book_ids.map_or(existing.book_ids, to_indexed_map),
         ..existing
     };
-    lifecycle::update_read_list(&state.services, &updated).await?;
+    lifecycle::update_read_list(&state.services, updated, change_books).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

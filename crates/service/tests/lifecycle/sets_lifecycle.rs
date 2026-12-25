@@ -33,12 +33,14 @@ async fn collections_are_created_and_updated() {
             name: "name".to_owned(),
             ..other.clone()
         };
-        let duplicate = collections::update_collection(&s, &renamed).await;
+        let duplicate = collections::update_collection(&s, renamed, true).await;
         assert!(matches!(duplicate, Err(Error::DuplicateName { .. })));
         // only the case changes
         collection.name = "NAME".to_owned();
-        collections::update_collection(&s, &collection).await.unwrap();
-        let missing = collections::update_collection(&s, &SeriesCollection::new("missing")).await;
+        collections::update_collection(&s, collection.clone(), true)
+            .await
+            .unwrap();
+        let missing = collections::update_collection(&s, SeriesCollection::new("missing"), true).await;
         assert!(matches!(missing, Err(Error::InvalidArgument(_))));
 
         received(&mut events);
@@ -91,7 +93,7 @@ async fn books_are_added_to_read_lists_at_their_number_or_at_the_end() {
             name: "new".to_owned(),
             ..read_list.clone()
         };
-        let duplicate = read_lists::update_read_list(&s, &renamed).await;
+        let duplicate = read_lists::update_read_list(&s, renamed, true).await;
         assert!(matches!(duplicate, Err(Error::DuplicateName { .. })));
         read_lists::delete_read_list(&s, read_list).await.unwrap();
         assert!(find("name").await.is_none());
