@@ -348,7 +348,7 @@ pub fn body_without_length(body: String) -> Body {
     Body::from_stream(stream::iter([Ok::<_, Infallible>(body)]))
 }
 
-fn has_safe_extension(path: &str) -> bool {
+pub fn has_safe_extension(path: &str) -> bool {
     // images, text, and formats based on XML
     const SAFE: &str = "txt text yml properties csv json xml atom rss png jpe jpeg jpg gif wbmp bmp ico webp svg avif \
                         xhtml opf ncx";

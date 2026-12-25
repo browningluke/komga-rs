@@ -1,4 +1,5 @@
 //! Ports the tests of the controllers, and of the security.
+mod actuator;
 mod authentication;
 mod book;
 mod claim;
@@ -7,6 +8,7 @@ mod content_restriction_checker;
 mod file_system;
 mod fixtures;
 mod fonts;
+mod kosync;
 mod library;
 mod oauth2;
 mod page_hash;

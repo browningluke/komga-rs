@@ -65,9 +65,36 @@ body = ['', '{}', '{"path":""}', '{"path":"/books"}', '{"path":"/books/"}', '{"p
 users = ["admin", "user"]
 
 [[case]]
-request = "GET /actuator<<|/info|/health|/health/db|/metrics|/metrics/komga.books|/metrics/komga.series|/metrics/komga.books.filesize?tag=library:{lib.comics}|/metrics/komga.sidecars|/metrics/komga.collections|/metrics/komga.readlists|/metrics/nope|/nope>>"
+request = "GET /actuator<<|/health|/health/db|/health/diskSpace|/health/ping|/health/nope|/health/db/sqliteDataSourceRW|/metrics|/metrics/nope|/nope|/shutdown>>"
 users = ["admin", "user", "anon", "key:admin"]
-ignore = ["diskSpace.details.free", "length \\$.names"]
+ignore = ["details.free", "length \\$.names", "missing \\$\\._links\\.(beans|caches|conditions|configprops|env|flyway|loggers|threaddump|sbom|scheduledtasks|sessions|httpexchanges|mappings)"]
+
+[[case]]
+request = "GET /actuator/metrics/komga.<<books|series|books.filesize|sidecars|collections|readlists|libraries|tasks.failure|books.filesize?tag=library:{lib.comics}|books?tag=nope|books?tag=library:nope|libraries?tag=library:nope>>"
+users = ["admin", "user", "anon", "key:admin"]
+unordered = ["$.availableTags[].values"]
+
+# the version is the one of the server, and only the original has Java
+[[case]]
+request = "GET /actuator/info"
+users = ["admin", "user", "anon", "key:admin"]
+ignore = ["value \\$.git\\.", "missing \\$.java"]
+
+# the servers don't run the same tasks when they start
+[[case]]
+request = "GET /actuator/metrics/komga.tasks.execution"
+users = ["admin", "user", "anon"]
+ignore = ["value \\$.measurements", "length \\$.availableTags"]
+
+[[case]]
+request = "GET /actuator/<<health|metrics/komga.libraries|logfile>>"
+headers = [{ Accept = "application/json" }, { Accept = "application/vnd.spring-boot.actuator.v2+json" }, { Accept = "text/html" }]
+users = ["admin"]
+ignore = ["details.free"]
+
+[[case]]
+request = "POST /actuator/<<info|health|metrics|logfile>>"
+users = ["admin", "user", "anon"]
 
 [[case]]
 request = "GET /sse/v1/events"

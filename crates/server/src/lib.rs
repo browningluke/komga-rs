@@ -1,4 +1,5 @@
 //! The web server.
+pub mod actuator;
 pub mod api;
 pub mod background;
 pub mod copy_to_postgresql;
@@ -18,6 +19,7 @@ use state::AppState;
 pub fn app(state: AppState) -> Router {
     let controllers = Router::new()
         .merge(api::router())
+        .merge(actuator::router(&state.config.management))
         .merge(mvc::router())
         .fallback(mvc::not_found)
         // extractors have their own limits
