@@ -21,55 +21,73 @@ use std::sync::atomic::Ordering;
 
 /// Series deleted in the same transaction.
 const BATCH_SIZE: usize = 100;
+/// Books sorted in the same transaction.
+const SORT_BATCH_SIZE: usize = 500;
 
 /// Numbers the books by name, and requests to import their number again when it has changed.
+///
+/// A series can have thousands of books, so there are several transactions, and others can write in between.
 pub async fn sort_books(s: &Services, series: &Series) -> Result<()> {
     tracing::info!("Sorting books for series: {}", series.url);
-    let mut c = s.begin().await?;
-    let books = dao::book::find_all_by_series_id(&mut c, &series.id).await?;
-    let ids: Vec<String> = books.iter().map(|b| b.id.clone()).collect();
-    let metadatas = dao::book_metadata::find_all_by_ids(&mut c, &ids).await?;
-    let mut metadatas: HashMap<String, BookMetadata> = metadatas.into_iter().map(|m| (m.book_id.clone(), m)).collect();
-
+    let books = dao::book::find_all_by_series_id(&mut s.read().await?, &series.id).await?;
     let count = books.len();
     let mut books: Vec<(String, Book)> = books.into_iter().map(|b| (sort_key(&b.name), b)).collect();
     books.sort_by(|(a, _), (b, _)| natsort::compare(a, b));
-    let mut to_refresh = vec![];
-    for ((_, mut book), number) in books.into_iter().zip(1..) {
-        book.number = number;
-        dao::book::update(&mut c, &book).await?;
+    let mut books: Vec<(i32, Book)> = (1..).zip(books.into_iter().map(|(_, book)| book)).collect();
+    // New books are last: if the server stops before the end, the next scan finds them and starts again.
+    books.sort_by_key(|(_, book)| book.number == 0);
 
-        let metadata = metadatas.remove(&book.id);
-        let mut metadata = metadata.ok_or_else(|| Error::Internal(format!("Book {} has no metadata", book.id)))?;
-        if metadata.number_lock && metadata.number_sort_lock {
-            continue;
-        }
-        let old = (metadata.number.clone(), metadata.number_sort);
-        if !metadata.number_lock {
-            metadata.number = number.to_string();
-        }
-        if !metadata.number_sort_lock {
-            metadata.number_sort = number as f32;
-        }
-        dao::book_metadata::update(&mut c, &metadata).await?;
-        if old != (metadata.number, metadata.number_sort) {
-            to_refresh.push(book);
-        }
-    }
-    if let Some(mut series) = dao::series::find_by_id_or_null(&mut c, &series.id).await? {
-        series.book_count = count as i32;
-        dao::series::update(&mut c, &series, false).await?;
-    }
-    c.commit().await?;
-
-    // the number in the files would be lost otherwise
     let capabilities = [
         BookMetadataPatchCapability::Number,
         BookMetadataPatchCapability::NumberSort,
     ];
-    s.task_emitter
-        .refresh_book_metadata(&to_refresh, &capabilities, DEFAULT_PRIORITY)
-        .await
+    for batch in books.chunks_mut(SORT_BATCH_SIZE) {
+        let ids: Vec<String> = batch.iter().map(|(_, b)| b.id.clone()).collect();
+        let mut to_refresh = vec![];
+        let mut c = s.begin().await?;
+        let metadatas = dao::book_metadata::find_all_by_ids(&mut c, &ids).await?;
+        let mut metadatas: HashMap<String, BookMetadata> =
+            metadatas.into_iter().map(|m| (m.book_id.clone(), m)).collect();
+        for (number, book) in batch {
+            // the book can have been deleted meanwhile
+            let Some(metadata) = metadatas.remove(&book.id) else {
+                continue;
+            };
+            book.number = *number;
+            dao::book::update_number(&mut c, &book.id, *number).await?;
+            if metadata.number_lock && metadata.number_sort_lock {
+                continue;
+            }
+            let new = (
+                if metadata.number_lock {
+                    metadata.number.clone()
+                } else {
+                    number.to_string()
+                },
+                if metadata.number_sort_lock {
+                    metadata.number_sort
+                } else {
+                    *number as f32
+                },
+            );
+            dao::book_metadata::update_number(&mut c, &book.id, &new.0, new.1).await?;
+            if new != (metadata.number, metadata.number_sort) {
+                to_refresh.push(book.clone());
+            }
+        }
+        c.commit().await?;
+        // the number in the files would be lost otherwise
+        s.task_emitter
+            .refresh_book_metadata(&to_refresh, &capabilities, DEFAULT_PRIORITY)
+            .await?;
+    }
+
+    let mut c = s.begin().await?;
+    if let Some(mut series) = dao::series::find_by_id_or_null(&mut c, &series.id).await? {
+        series.book_count = count as i32;
+        dao::series::update(&mut c, &series, false).await?;
+    }
+    Ok(c.commit().await?)
 }
 
 /// Without accents, and with single spaces.

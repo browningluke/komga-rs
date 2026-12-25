@@ -58,6 +58,24 @@ async fn given_series_when_removing_or_adding_a_book_then_all_books_are_indexed_
 }
 
 #[tokio::test]
+async fn series_with_many_books_are_sorted_in_several_transactions() {
+    on_all_databases(async |s, dir| {
+        let library = insert_library(&s, &dir.join("library")).await;
+        let (series, _) = add_series(&s, &library, "series", &["book 2", "book 700"]).await;
+        let names: Vec<String> = (1..=700).map(|i| format!("book {i}")).collect();
+        let new = names.iter().filter(|n| !["book 2", "book 700"].contains(&n.as_str()));
+        let new = new.map(|n| make_book(n, &library)).collect();
+        add_books(&s, &series, new).await.unwrap();
+        clear_tasks(&s).await;
+        sort_books(&s, &series).await.unwrap();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        assert_eq!(names_and_numbers(&s).await, numbered(&names));
+        assert_eq!(tasks(&s).await.len(), 700);
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn locked_numbers_are_kept_when_sorting() {
     on_all_databases(async |s, dir| {
         let library = insert_library(&s, &dir.join("library")).await;

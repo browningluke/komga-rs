@@ -349,6 +349,13 @@ pub async fn update(c: &mut Conn, book: &Book) -> Result<()> {
     Ok(())
 }
 
+pub async fn update_number(c: &mut Conn, book_id: &str, number: i32) -> Result<()> {
+    let values = vec![("number", number.into()), ("last_modified_date", now().into())];
+    c.execute(sql::update("book", values).and_where(Expr::col("id").eq(book_id)))
+        .await?;
+    Ok(())
+}
+
 /// Sets the deletion date, which is in the timezone of the server.
 pub async fn soft_delete(c: &mut Conn, book_ids: &[String], deleted_date: NaiveDateTime) -> Result<()> {
     let temp = TempTable::new(c.dialect(), book_ids);

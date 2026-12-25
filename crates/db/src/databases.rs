@@ -40,9 +40,16 @@ impl Databases {
             sessions = sqlite_options(&komga.sessions_db);
             sessions.file = sessions.file.as_deref().map(sessions_file);
         }
+        let mut tasks = sqlite_options(&komga.tasks_db);
+        if tasks.journal_mode == Some(SqliteJournalMode::Wal) {
+            // Each task needs several commits, which would all wait for the disk. The file can't be damaged, but the last
+            // changes can be lost in a power cut: tasks run again, or are added again by the next scan. The configured
+            // pragmas come after this one.
+            tasks.pragmas.insert(0, ("synchronous".to_owned(), "NORMAL".to_owned()));
+        }
         Ok(Databases {
             main: open_sqlite(sqlite_options(&komga.database), "komga.database.file").await?,
-            tasks: open_sqlite(sqlite_options(&komga.tasks_db), "komga.tasks-db.file").await?,
+            tasks: open_sqlite(tasks, "komga.tasks-db.file").await?,
             sessions: open_sqlite(sessions, "komga.sessions-db.file").await?,
         })
     }

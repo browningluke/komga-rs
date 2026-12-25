@@ -105,6 +105,18 @@ pub async fn update(c: &mut Conn, metadata: &BookMetadata) -> Result<()> {
     insert_children(c, std::slice::from_ref(metadata)).await
 }
 
+/// Ignores the locks.
+pub async fn update_number(c: &mut Conn, book_id: &str, number: &str, number_sort: f32) -> Result<()> {
+    let values = vec![
+        ("number", number.into()),
+        ("number_sort", number_sort.into()),
+        ("last_modified_date", now().into()),
+    ];
+    c.execute(sql::update(TABLE, values).and_where(Expr::col("book_id").eq(book_id)))
+        .await?;
+    Ok(())
+}
+
 pub async fn update_all(c: &mut Conn, metadatas: &[BookMetadata]) -> Result<()> {
     for metadata in metadatas {
         update(c, metadata).await?;

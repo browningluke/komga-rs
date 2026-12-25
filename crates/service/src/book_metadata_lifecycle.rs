@@ -29,6 +29,11 @@ pub async fn refresh_metadata(s: &Services, book: &Book, capabilities: &[BookMet
             );
             continue;
         }
+        if provider == BookMetadataProvider::IsbnBarcode && is_isbn_locked(s, &book.id).await? {
+            // this takes the most time, and would be ignored
+            changed = true;
+            continue;
+        }
         let source = with_media.clone();
         let mut patch = blocking(move || provider.get_book_metadata_from_book(&source))
             .await
@@ -59,6 +64,11 @@ pub async fn refresh_metadata(s: &Services, book: &Book, capabilities: &[BookMet
         s.events.publish(DomainEvent::BookUpdated(book.clone()));
     }
     Ok(())
+}
+
+async fn is_isbn_locked(s: &Services, book_id: &str) -> Result<bool> {
+    let metadata = dao::book_metadata::find_by_id(&mut s.read().await?, book_id).await?;
+    Ok(metadata.isbn_lock)
 }
 
 async fn handle_patch_for_book_metadata(s: &Services, patch: BookMetadataPatch, book_id: &str) -> Result<()> {
