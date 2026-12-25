@@ -149,7 +149,7 @@ async fn nothing_changes_when_pages_can_not_be_removed() {
         assert_eq!(remove_hashed_pages(&s, &book, &page).await.unwrap(), None);
         assert_eq!(files_in(&dir.join("library/series")), ["a.cbz"]);
         assert_eq!(std::fs::read(book.path()).unwrap(), content);
-        assert_eq!(all_books(&s).await, [book.clone()]);
+        assert_eq!(all_books(&s).await, std::slice::from_ref(&book));
         assert!(history(&s).await.is_empty());
         scan(&s, &library).await;
         assert_eq!(media_of(&s, &book).await.status, MediaStatus::Ready);

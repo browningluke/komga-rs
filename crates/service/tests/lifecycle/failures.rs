@@ -231,7 +231,7 @@ async fn read_only_child() {
             "{error:?}"
         );
         assert!(before == contents(&[&series, &source]));
-        assert_eq!(all_books(&s).await, [book.clone()]);
+        assert_eq!(all_books(&s).await, std::slice::from_ref(&book));
         assert!(history(&s).await.is_empty());
         set_mode(path, 0o755);
     }

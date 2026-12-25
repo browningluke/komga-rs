@@ -123,7 +123,10 @@ async fn duplicates_are_listed_marked_and_deleted() {
     let wrong = send(Method::GET, "?action=nope", "").await;
     assert_eq!(wrong.status, 400);
     assert!(wrong.body.contains("model.PageHashKnown$Action]"), "{}", wrong.body);
-    assert_eq!(send(Method::GET, "/unknown/same/thumbnail?resize=0", "").await.status, 500);
+    assert_eq!(
+        send(Method::GET, "/unknown/same/thumbnail?resize=0", "").await.status,
+        500
+    );
     let thumbnail = send(Method::GET, "/same/thumbnail", "").await;
     assert_eq!(
         (thumbnail.header("content-type"), thumbnail.body.len()),

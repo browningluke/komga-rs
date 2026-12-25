@@ -142,7 +142,9 @@ async fn tasks_which_were_running_when_the_server_stopped_run_again() {
 #[tokio::test]
 async fn failed_tasks_are_counted_and_do_not_stop_the_others() {
     on_all_databases(async |s, dir| {
-        let library = insert_library(&s, &dir.join("library")).await;
+        let mut library = insert_library(&s, &dir.join("library")).await;
+        library.convert_to_cbz = true;
+        edit(&s, async |c| dao::library::update(c, &library).await).await;
         let (series, books) = add_series(&s, &library, "series", &["1"]).await;
         std::fs::remove_dir(dir.join("library")).unwrap();
         rebuild_index(&s, None).await.unwrap();
@@ -152,7 +154,7 @@ async fn failed_tasks_are_counted_and_do_not_stop_the_others() {
             .scan_library(&library.id, false, HIGHEST_PRIORITY)
             .await
             .unwrap();
-        // not ported yet: these have to fail instead of being ignored
+        // the files of these don't exist
         emitter
             .import_book("/1.cbz".into(), series.id.clone(), CopyMode::Copy, None, None, 6)
             .await

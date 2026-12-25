@@ -194,7 +194,7 @@ async fn given_book_with_sidecars_when_importing_then_book_and_sidecars_are_impo
                 write(&f.source.join("book 3.jpg"), "other");
                 let imported = f.import(&s, "book 2.cbz", mode, name, None).await.unwrap();
                 assert_eq!(files_in(&f.destination), expected);
-                assert_eq!(files_in(&f.series.path().parent().unwrap().to_owned()), ["series"]);
+                assert_eq!(files_in(f.series.path().parent().unwrap()), ["series"]);
                 assert_eq!(f.read(expected[2]), "image");
                 assert_eq!(f.read(expected[0]), "image 1");
                 let left = if mode == CopyMode::Move { 1 } else { 4 };
