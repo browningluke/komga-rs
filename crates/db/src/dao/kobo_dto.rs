@@ -123,13 +123,15 @@ fn to_dto(
             language
         },
         phonetic_pronunciations: IndexMap::new(),
-        publication_date: release_date
-            .map_or(created_date, |d| d.and_time(NaiveTime::MIN))
-            .and_utc(),
-        publisher: PublisherDto {
+        publication_date: Some(
+            release_date
+                .map_or(created_date, |d| d.and_time(NaiveTime::MIN))
+                .and_utc(),
+        ),
+        publisher: Some(PublisherDto {
             imprint: String::new(),
             name: r.get("publisher")?,
-        },
+        }),
         revision_id: id.clone(),
         series,
         slug: None,

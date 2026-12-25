@@ -75,8 +75,11 @@ async fn kobo_metadata() {
             (book.description.as_deref(), book.isbn.as_deref()),
             (Some("s"), Some("978"))
         );
-        assert_eq!((book.language.as_str(), book.publisher.name.as_str()), ("fr", "P"));
-        assert_eq!(book.publication_date.naive_utc(), date("1999-05-12T00:00:00"));
+        assert_eq!(
+            (book.language.as_str(), book.publisher.as_ref().unwrap().name.as_str()),
+            ("fr", "P")
+        );
+        assert_eq!(book.publication_date.unwrap().naive_utc(), date("1999-05-12T00:00:00"));
         let s = book.series.as_ref().unwrap();
         assert_eq!(
             (&s.id, s.name.as_str(), s.number.as_str(), s.number_float),
@@ -92,7 +95,7 @@ async fn kobo_metadata() {
         let book = get(&one_shot.id);
         assert_eq!((&book.series, &book.isbn, &book.cover_image_id), (&None, &None, &None));
         assert_eq!(book.description.as_deref(), Some(" "));
-        assert_close(book.publication_date.naive_utc(), now());
+        assert_close(book.publication_date.unwrap().naive_utc(), now());
         assert!(!book.is_kepub && !book.is_pre_paginated);
 
         update_series_metadata(c, &series, |m| m.language = "".into()).await;

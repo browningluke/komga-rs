@@ -215,11 +215,11 @@ fn kobo_metadata_json() {
         isbn: None,
         language: "fr".into(),
         phonetic_pronunciations: IndexMap::new(),
-        publication_date: date("0101-01-01T00:00:00").and_utc(),
-        publisher: PublisherDto {
+        publication_date: Some(date("0101-01-01T00:00:00").and_utc()),
+        publisher: Some(PublisherDto {
             imprint: "".into(),
             name: "P".into(),
-        },
+        }),
         revision_id: id.clone(),
         series: Some(KoboSeriesDto {
             id: "0SMWN3NXK4EJZ".into(),
@@ -291,4 +291,11 @@ fn kobo_tag_and_dates() {
         from: "2026-12-25T10:00:00.5+01:00".parse::<DateTime<Utc>>().unwrap(),
     };
     assert_eq!(json(&period), r#"{"From":"2026-12-25T09:00:00.5Z"}"#);
+}
+
+#[test]
+fn kobo_removed_book() {
+    let expected = r#"{"Categories":["00000000-0000-0000-0000-000000000001"],"ContributorRoles":[],"Contributors":[],"CoverImageId":"1","CrossRevisionId":"1","CurrentDisplayPrice":{"CurrencyCode":"USD","TotalAmount":0},"CurrentLoveDisplayPrice":{"TotalAmount":0},"DownloadUrls":[],"EntitlementId":"1","ExternalIds":[],"Genre":"00000000-0000-0000-0000-000000000001","IsEligibleForKoboLove":false,"IsInternetArchive":false,"IsPreOrder":false,"IsSocialEnabled":true,"Language":"en","PhoneticPronunciations":{},"RevisionId":"1","Title":"1","WorkId":"1"}"#;
+    let removed = KoboBookMetadataDto::removed("1");
+    assert_eq!(serde_json::to_string(&removed).unwrap(), expected);
 }

@@ -143,9 +143,10 @@ pub struct KoboBookMetadataDto {
     /// Code with 2 letters.
     pub language: String,
     pub phonetic_pronunciations: IndexMap<String, String>,
-    #[serde(with = "zoned_date_time")]
-    pub publication_date: DateTime<Utc>,
-    pub publisher: PublisherDto,
+    #[serde(skip_serializing_if = "Option::is_none", with = "zoned_date_time::option")]
+    pub publication_date: Option<DateTime<Utc>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<PublisherDto>,
     pub revision_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub series: Option<KoboSeriesDto>,
@@ -165,6 +166,50 @@ pub struct KoboBookMetadataDto {
     /// Size of the file for each profile, `default` is the original.
     #[serde(skip)]
     pub extra_file_sizes: IndexMap<String, i64>,
+}
+
+impl KoboBookMetadataDto {
+    /// For a book which was removed: devices only need its id.
+    pub fn removed(book_id: &str) -> Self {
+        let id = || book_id.to_string();
+        let free = |currency_code| AmountDto {
+            currency_code,
+            total_amount: 0,
+        };
+        KoboBookMetadataDto {
+            categories: vec![DUMMY_ID],
+            contributor_roles: vec![],
+            contributors: vec![],
+            cover_image_id: Some(id()),
+            cross_revision_id: id(),
+            current_display_price: free(Some("USD".to_string())),
+            current_love_display_price: free(None),
+            description: None,
+            download_urls: vec![],
+            entitlement_id: id(),
+            external_ids: vec![],
+            genre: DUMMY_ID,
+            is_eligible_for_kobo_love: false,
+            is_internet_archive: false,
+            is_pre_order: false,
+            is_social_enabled: true,
+            isbn: None,
+            language: "en".to_string(),
+            phonetic_pronunciations: IndexMap::new(),
+            publication_date: None,
+            publisher: None,
+            revision_id: id(),
+            series: None,
+            slug: None,
+            sub_title: None,
+            title: id(),
+            work_id: id(),
+            is_kepub: false,
+            is_pre_paginated: false,
+            file_size: 0,
+            extra_file_sizes: IndexMap::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -220,6 +265,36 @@ pub struct ReadingStateDto {
     pub priority_timestamp: Option<DateTime<Utc>>,
     pub statistics: StatisticsDto,
     pub status_info: StatusInfoDto,
+}
+
+impl ReadingStateDto {
+    /// For a book without read progress.
+    pub fn empty(book_id: &str, created_date: DateTime<Utc>) -> Self {
+        ReadingStateDto {
+            created: Some(created_date),
+            current_bookmark: BookmarkDto {
+                last_modified: created_date,
+                progress_percent: None,
+                content_source_progress_percent: None,
+                location: None,
+            },
+            entitlement_id: book_id.to_string(),
+            last_modified: created_date,
+            priority_timestamp: Some(created_date),
+            statistics: StatisticsDto {
+                last_modified: created_date,
+                remaining_time_minutes: None,
+                spent_reading_minutes: None,
+            },
+            status_info: StatusInfoDto {
+                last_modified: created_date,
+                status: StatusDto::ReadyToRead,
+                times_started_reading: Some(0),
+                last_time_finished: None,
+                last_time_started_reading: None,
+            },
+        }
+    }
 }
 
 impl From<&ReadProgress> for ReadingStateDto {
