@@ -21,7 +21,7 @@ pub fn get_cover(path: &Path) -> Result<Option<TypedBytes>> {
     let items = || epub.manifest.values();
     let epub2_cover = || {
         let mut metas = epub.opf_doc.select_children("metadata", "meta");
-        let id = metas.find(|e| attribute_is(*e, "name", "cover"))?.attr("content");
+        let id = metas.find(|e| e.attr_is("name", "cover"))?.attr("content");
         epub.manifest.get(id).filter(|_| !id.trim().is_empty())
     };
     let cover = items()
@@ -174,7 +174,7 @@ pub fn compute_page_count(epub: &EpubPackage) -> i32 {
 pub fn is_fixed_layout(epub: &EpubPackage) -> bool {
     let meta = |name, value| {
         let mut metas = epub.opf_doc.select_children("metadata", "meta");
-        metas.find(|e| attribute_is(*e, name, value))
+        metas.find(|e| e.attr_is(name, value))
     };
     meta("property", "rendition:layout").is_some_and(|e| e.text() == "pre-paginated")
         || meta("name", "fixed-layout").is_some_and(|e| e.attr("content") == "true")
@@ -345,10 +345,4 @@ fn reading_order(resources: &[MediaFile]) -> impl Iterator<Item = &MediaFile> {
 fn body(doc: &Document) -> Option<Element<'_>> {
     let html = doc.elements().find(|e| e.parent().is_none() && e.is("html"))?;
     html.children().find(|e| e.is("body") || e.is("frameset"))
-}
-
-fn attribute_is(element: Element, name: &str, value: &str) -> bool {
-    element
-        .attribute(name)
-        .is_some_and(|v| v.trim().eq_ignore_ascii_case(value))
 }

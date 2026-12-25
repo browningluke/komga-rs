@@ -1,6 +1,7 @@
 //! A small tree for XML and HTML which accepts any input, because many books are not well-formed.
 //! Names of elements and attributes are compared without case. Entities of HTML are known in XML too.
 use encoding_rs::{Encoding, UTF_8};
+use komga_core::text::equals_ignore_case;
 use std::borrow::Cow;
 
 /// Deeper elements are added to the last allowed level.
@@ -108,6 +109,11 @@ impl<'a> Element<'a> {
         self.attribute(name).unwrap_or_default()
     }
 
+    /// Same as `[name=value]` in the selectors of jsoup.
+    pub fn attr_is(self, name: &str, value: &str) -> bool {
+        self.attribute(name).is_some_and(|v| equals_ignore_case(v, value))
+    }
+
     pub fn has_class(self, name: &str) -> bool {
         self.attr("class")
             .split_ascii_whitespace()
@@ -145,6 +151,27 @@ impl<'a> Element<'a> {
         out.trim_matches(is_space).to_owned()
     }
 
+    fn append_escaped_text(self, out: &mut String) {
+        for content in &self.node().content {
+            match content {
+                Content::Element(index) => Element { index: *index, ..self }.append_escaped_text(out),
+                Content::Text(text) | Content::CData(text) => {
+                    for c in text.chars() {
+                        match c {
+                            '&' => out.push_str("&amp;"),
+                            '<' => out.push_str("&lt;"),
+                            '>' => out.push_str("&gt;"),
+                            '\u{a0}' => out.push_str("&nbsp;"),
+                            c if !is_space(c) => out.push(c),
+                            _ if out.is_empty() || out.ends_with(' ') => {}
+                            _ => out.push(' '),
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn append_text(self, out: &mut String) {
         for content in &self.node().content {
             match content {
@@ -169,6 +196,19 @@ impl<'a> Element<'a> {
             }
         }
     }
+}
+
+/// Removes all tags. The result is still HTML, where special characters are escaped.
+/// Same as `Jsoup.clean(html, Safelist.none())`.
+pub fn clean(html: &str) -> String {
+    // the name can't be closed by accident
+    let document = Document::parse(&format!("<clean->{html}"), Syntax::Html);
+    let mut out = String::new();
+    if let Some(root) = document.elements().next() {
+        root.append_escaped_text(&mut out);
+    }
+    out.truncate(out.trim_end_matches(' ').len());
+    out
 }
 
 fn is_space(c: char) -> bool {
@@ -386,6 +426,28 @@ mod tests {
         assert_eq!(text("<a>&lt;&copy; &#65;&#x42; &bogus;</a>"), "<\u{a9} AB &bogus;");
         assert_eq!(text("<a>1 < 2 <3 </b> 4</a>"), "1 < 2 <3 4");
         assert_eq!(text("<a>x <!-- c --> y<?pi z?></a>"), "x y");
+    }
+
+    /// Results taken from jsoup.
+    #[test]
+    fn cleaned_html() {
+        for (html, expected) in [
+            ("<p>a</p><p>b</p>", "ab"),
+            ("<p>a</p>\n\n<p>b</p>", "a b"),
+            ("a<br/>b<br/> c", "ab c"),
+            (" a  b ", "a b"),
+            ("a & b &amp; c", "a &amp; b &amp; c"),
+            ("&lt;b&gt;x", "&lt;b&gt;x"),
+            ("1<2", "1&lt;2"),
+            ("<p>a&nbsp;</p>", "a&nbsp;"),
+            ("<script>x</script>y<style>z</style>", "y"),
+            ("a<!-- c -->b", "ab"),
+            ("</p></div>a", "a"),
+            ("&#8217;x&hellip; \"q\"", "\u{2019}x\u{2026} \"q\""),
+            ("", ""),
+        ] {
+            assert_eq!(clean(html), expected, "{html}");
+        }
     }
 
     #[test]

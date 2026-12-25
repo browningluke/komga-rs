@@ -32,6 +32,13 @@ pub(crate) fn encode_rgb_as_jpeg(width: u32, height: u32, pixels: Vec<u8>) -> ko
     jpeg::encode(&image.into()).map_err(converter::to_error)
 }
 
+/// Width, height, and pixels as `0xRRGGBB`, without transparency.
+pub fn decode_to_rgb(data: &[u8]) -> komga_core::Result<(usize, usize, Vec<u32>)> {
+    let image = decoder::decode(data, None).map_err(converter::to_error)?.into_rgb8();
+    let pixels = image.pixels().map(|p| u32::from_be_bytes([0, p[0], p[1], p[2]]));
+    Ok((image.width() as usize, image.height() as usize, pixels.collect()))
+}
+
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
 fn check_size(width: u64, height: u64) -> Result<(), Error> {
