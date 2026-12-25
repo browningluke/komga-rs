@@ -35,6 +35,8 @@ const BAD_CREDENTIALS: &str = "Bad credentials";
 /// The message of Spring Security.
 const EXPIRED: &str = "This session has been expired (possibly due to multiple concurrent logins being attempted as the \
                        same user).";
+/// Characters of a value from the client which are kept in the activity. Anyone can fail to log in.
+const MAX_ACTIVITY_TEXT: usize = 512;
 /// More session cookies than that are not tried.
 const MAX_SESSION_IDS: usize = 4;
 
@@ -303,7 +305,7 @@ impl<'a> Login<'a> {
             }
             None => {
                 let mut activity = self.activity("Password");
-                activity.email = Some(name);
+                activity.email = Some(shortened(&name));
                 activity.error = Some(BAD_CREDENTIALS.into());
                 self.state.authentication_activity.record(activity).await;
             }
@@ -422,8 +424,8 @@ impl<'a> Login<'a> {
             email: None,
             api_key_id: None,
             api_key_comment: None,
-            ip: Some(self.info.remote_address.clone()),
-            user_agent: Some(self.header("user-agent").unwrap_or_default().to_string()),
+            ip: Some(shortened(&self.info.remote_address)),
+            user_agent: Some(shortened(self.header("user-agent").unwrap_or_default())),
             success: false,
             error: None,
             date_time: now(),
@@ -442,6 +444,10 @@ impl<'a> Login<'a> {
         };
         self.state.authentication_activity.record(activity).await;
     }
+}
+
+fn shortened(text: &str) -> String {
+    text.chars().take(MAX_ACTIVITY_TEXT).collect()
 }
 
 fn before_handler(response: impl IntoResponse) -> Response {

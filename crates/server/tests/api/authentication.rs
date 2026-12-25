@@ -433,3 +433,23 @@ async fn remember_me_cookies_are_not_sent_by_other_sites() {
     let cookie = cookies.iter().find(|c| c.starts_with(REMEMBER_ME)).unwrap();
     assert!(cookie.ends_with("; Path=/; HttpOnly; SameSite=Lax"), "{cookie}");
 }
+
+/// Anyone can create these activities, and they are kept for a month.
+#[tokio::test]
+async fn activities_have_a_limited_size() {
+    let (server, _) = server().await;
+    let long = "x".repeat(5000);
+    let headers = [
+        ("x-api-key", "wrong"),
+        ("user-agent", &long),
+        ("x-forwarded-for", &long),
+    ];
+    server.me(&headers).await;
+    let name = "é".repeat(5000);
+    server.me(&[("authorization", &basic(&name, "wrong"))]).await;
+    for activity in server.activities(2).await {
+        for text in [activity.user_agent, activity.ip, activity.email].into_iter().flatten() {
+            assert!(text.chars().count() <= 512, "{}", text.len());
+        }
+    }
+}
