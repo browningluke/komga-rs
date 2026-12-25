@@ -25,6 +25,8 @@ Only git and Docker (26 or later) are needed. Cargo, Node, Python, and databases
 
 ```
 cp scripts/commit-msg .git/hooks/      # refuses commits with another author, or with trailers
+git config user.name browningluke
+git config user.email browningluke01@gmail.com
 ./dev upstream-fetch                   # gets both sources in .work/reference, and shows the latest release
 ./dev check                            # must pass before anything is changed
 ./dev upstream-check --strict

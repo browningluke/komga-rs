@@ -7,7 +7,19 @@ cd "$(dirname "$0")/.."
 . ./upstream.env
 name=komga-rs-interop-$$
 export TEST_POSTGRES_URLS=$(./dev pg-up)
-trap 'docker rm -f $name >/dev/null 2>&1 || true; docker volume rm $name-ours $name-theirs >/dev/null 2>&1 || true' EXIT
+drop_schemas() { # host
+  for schema in interop_ours_$$ interop_original_$$; do
+    for s in "" _tasks _sessions _sessions_rs; do
+      docker exec $1 psql -qU komga -c "set client_min_messages = error; drop schema if exists $schema$s cascade"
+    done
+  done
+}
+cleanup() {
+  docker rm -f $name >/dev/null 2>&1 || true
+  docker volume rm $name-ours $name-theirs >/dev/null 2>&1 || true
+  for host in komga-rs-pg15 komga-rs-pg18; do drop_schemas $host || true; done
+}
+trap cleanup EXIT
 
 original() { # docker arguments: starts the original server, logs in, and stops it
   docker run -d --name $name --label komga-rs --network komga-rs --memory 1500m "$@" "$KOMGA_IMAGE" >/dev/null
@@ -66,9 +78,7 @@ for host in komga-rs-pg15 komga-rs-pg18; do
     users=$(docker exec $host psql -qAtU komga -c "select count(*) from $schema.\"user\"" 2>/dev/null || true)
     [ "$users" = 1 ] || { echo "$KOMGA_IMAGE did not use PostgreSQL, try --sqlite"; exit 1; }
     ours -- $url $schema
-    for s in "" _tasks _sessions _sessions_rs; do
-      docker exec $host psql -qU komga -c "set client_min_messages = error; drop schema if exists $schema$s cascade"
-    done
+    drop_schemas $host
   done
 done
 echo OK
