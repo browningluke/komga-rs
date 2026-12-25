@@ -1,0 +1,69 @@
+# users, settings, history, duplicate pages, files of the server
+[defaults]
+users = ["admin", "user", "norole", "anon"]
+
+[[case]]
+request = "GET /api/v2/users<<|/me|/me/api-keys>>"
+users = ["admin", "user", "library", "age", "exclude", "labels", "norole", "kobo", "koreader", "anon", "key:admin", "key:user", "basic:user", "token:user"]
+
+[[case]]
+request = "GET /api/v2/users/me/authentication-activity?unpaged=true"
+users = ["exclude"]
+
+[[case]]
+request = "GET /api/v2/users/<<me/|>>authentication-activity"
+query = ["page=500", "sort=nope&page=500"]
+
+[[case]]
+request = "GET /api/v2/users/<<{user.exclude}|{user.admin}|0000000000000>>/authentication-activity/latest"
+query = ["apikey_id=nope", "apikey_id={apikey.user}"]
+
+[[case]]
+request = "GET /api/v2/users/{user.exclude}/authentication-activity/latest"
+
+[[case]]
+request = "GET /api/v1/<<settings|client-settings/global/list|client-settings/user/list|history|claim|oauth2/providers|fonts/families|login/set-cookie|page-hashes|page-hashes/unknown>>"
+
+[[case]]
+request = "GET /api/v1/<<announcements|releases>>"
+
+[[case]]
+request = "GET /api/v1/history"
+query = ["size=1", "page=3", "sort=timestamp,asc", "sort=type", "sort=bookId,desc", "sort=nope"]
+users = ["admin"]
+
+[[case]]
+request = "GET /api/v1/page-hashes<<|/unknown>>"
+query = ["size=1", "size=1&page=1", "action=<<IGNORE|DELETE_AUTO|DELETE_MANUAL|NOPE>>", "action=IGNORE&action=DELETE_AUTO", "sort=<<hash|matchCount|deleteCount|deleteSize|fileSize|size|createdDate|totalSize|nope>>,desc"]
+users = ["admin"]
+
+[[case]]
+request = "GET /api/v1/page-hashes/<<{hash.credits}|{hash.blank}|nope>><<|/thumbnail>>"
+query = ["", "size=2&sort=url", "sort=pageNumber,desc", "sort=bookId"]
+users = ["admin", "user"]
+
+[[case]]
+request = "GET /api/v1/page-hashes/unknown/<<{hash.credits}|{hash.blank}|nope>>/thumbnail"
+query = ["", "resize=100", "resize=0", "resize=x"]
+users = ["admin", "user"]
+
+[[case]]
+request = "GET /api/v1/fonts/resource/<<Bricolage/css|Bricolage/Bricolage-Regular.woff2|Bricolage/Bricolage-Bold.otf|Bricolage/readme.txt|Bricolage/nope.ttf|OpenDyslexic/css|OpenDyslexic/OpenDyslexic-Regular.woff2|Empty Family/css|nope/css>>"
+
+[[case]]
+request = "POST /api/v1/filesystem"
+body = ['', '{}', '{"path":""}', '{"path":"/books"}', '{"path":"/books/"}', '{"path":"/books/comics/Harbor Lights"}', '{"path":"/books/comics/Harbor Lights","showFiles":true}', '{"path":"/books/comics/Nested","showFiles":true}', '{"path":"books"}', '{"path":"/nope"}', '{"path":null}', '{"path":"/books/incoming/Bad.cbz"}', 'nope']
+users = ["admin", "user"]
+
+[[case]]
+request = "GET /actuator<<|/info|/health|/health/db|/metrics|/metrics/komga.books|/metrics/komga.series|/metrics/komga.books.filesize?tag=library:{lib.comics}|/metrics/komga.sidecars|/metrics/komga.collections|/metrics/komga.readlists|/metrics/nope|/nope>>"
+users = ["admin", "user", "anon", "key:admin"]
+ignore = ["diskSpace.details.free", "length \\$.names"]
+
+[[case]]
+request = "GET /sse/v1/events"
+users = ["admin", "user", "anon", "key:user"]
+stream = true
+
+[[case]]
+request = "GET /sse/<<v1|nope>>"

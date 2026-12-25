@@ -1,0 +1,166 @@
+# pages, static files, sessions, errors
+[defaults]
+users = ["anon"]
+
+[[case]]
+request = "GET <</|/index.html|/index-next.html|/classic|/classic/series/1|/next|/next/startup|/some/page|/login|/series/1?a=b|/favicon.ico|/favicon-16x16.png|/favicon-32x32.png|/apple-touch-icon.png|/android-chrome-192x192.png|/android-chrome-512x512.png|/maskable_icon.png|/manifest.json|/layers.css|/css/nope.css|/js/nope.js|/img/nope.png|/fonts/nope.woff|/assets/nope.js|/robots.txt|/swagger-ui.html|/swagger-ui/index.html|/error|/index>>"
+
+[[case]]
+request = "GET /{asset.*}"
+
+[[case]]
+request = "GET /<<{asset.script}|favicon.ico|index.html>>"
+headers = [{ "Accept-Encoding" = "gzip" }, { Range = "bytes=0-9" }, { "If-Modified-Since" = "Fri, 01 Jan 2100 00:00:00 GMT" }, { "If-None-Match" = "*" }]
+
+[[case]]
+request = "HEAD <</|/api/v1/claim|/favicon.ico|/api/v1/libraries>>"
+users = ["admin", "anon"]
+
+[[case]]
+request = "OPTIONS <</|/api/v1/claim|/api/v1/libraries|/api/v1/books/list|/opds/v2/catalog>>"
+users = ["admin", "anon"]
+
+[[case]]
+request = "<<GET|OPTIONS>> /api/v1/claim"
+headers = [{ Origin = "http://localhost:8081", "Access-Control-Request-Method" = "GET" }, { Origin = "https://example.org" }]
+
+[[case]]
+request = "<<DELETE|PUT|PATCH|POST|TRACE>> /api/v1/<<claim|libraries/{lib.comics}/scan/x|books/ondeck|nope>>"
+users = ["admin", "anon"]
+
+[[case]]
+request = "GET /api<<|/|/v1|/v1/|/v1/nope|/v1/books/|/v1/libraries/|/v1//libraries|/v1/libraries;x=1|/v1/books/%2e%2e/libraries|/v1/books/a%2Fb|/v1/books/a%5Cb|/v1/books/%00|/V1/claim>>"
+users = ["admin", "anon"]
+
+[[case]]
+request = "GET /api/v1/books"
+query = ["search=[a]{b}", "tag[]=sea", "tag%5B%5D=sea", "size=2&search=a|b", "search=%zz", "library_id[]={lib.manga}&size=1"]
+users = ["admin"]
+
+# errors of changes, none of them changes anything
+[[case]]
+request = "POST /api/v1/collections"
+body = [
+  '', '{}', 'nope', '[]', '{"name":"x"', '{"name":"x"}', '{"name":"","ordered":true,"seriesIds":[]}', '{"name":" ","ordered":false,"seriesIds":["a","a"]}', '{"name":null,"ordered":false,"seriesIds":["a"]}',
+  '{"name":"x","ordered":null,"seriesIds":["a"]}', '{"name":"x","ordered":"maybe","seriesIds":["a"]}', '{"name":"x","ordered":true,"seriesIds":"a"}', '{"name":"Ordered shelf","ordered":true,"seriesIds":["{series.harbor}"]}',
+]
+users = ["admin", "user", "anon"]
+headers = [{}, { "Accept-Language" = "fr" }]
+
+[[case]]
+request = "POST /api/v1/collections"
+type = "text/plain"
+body = '{"name":"x"}'
+users = ["admin"]
+
+[[case]]
+request = "POST /api/v1/readlists"
+body = ['{"name":"x","bookIds":[]}', '{"name":"","bookIds":["a","a"]}', '{"name":"evening LIST","bookIds":["{book.harbor1}"]}']
+users = ["admin", "user"]
+
+[[case]]
+request = "PATCH /api/v1/<<books/{book.harbor1}|series/{series.harbor}>>/metadata"
+body = [
+  '{"title":""}', '{"isbn":"123"}', '{"authors":[{"name":"","role":"x"},{"name":"a"}]}', '{"links":[{"label":"","url":"nope"}]}', '{"releaseDate":"2020-13-01"}', '{"numberSort":"x"}', '{"ageRating":-1}', '{"ageRating":"x"}', '{"language":"nope nope"}',
+  '{"totalBookCount":0}', '{"status":"NOPE"}', '{"readingDirection":"NOPE"}', '{"alternateTitles":[{"label":"","title":""}]}', '{"tags":"x"}', '{"titleLock":"x"}',
+]
+users = ["admin"]
+
+[[case]]
+request = "PATCH /api/v1/<<books/{book.harbor1}|series/{series.harbor}|books/nope|series/nope>>/metadata"
+body = '{}'
+users = ["user", "anon"]
+
+[[case]]
+request = "PATCH /api/v1/books/<<{book.harbor1}|nope>>/read-progress"
+body = ['{}', '{"page":0}', '{"page":99}', '{"page":null,"completed":false}', '{"page":"x"}']
+users = ["user", "library"]
+
+[[case]]
+request = "PUT /api/v1/books/<<{book.epub1}|{book.harbor1}|nope>>/progression"
+body = ['{}', '{"device":{"id":"a","name":"b"},"modified":"2000-01-01T00:00:00Z","locator":{"href":"nope","type":"x"}}', '{"device":{"id":"a","name":"b"},"modified":"nope","locator":{"href":"nope","type":"x"}}']
+users = ["user"]
+
+[[case]]
+request = "POST /api/v1/libraries"
+body = ['{}', '{"name":"","root":""}', '{"name":"x","root":"/nope"}', '{"name":"Comics","root":"/books/incoming"}', '{"name":"x","root":"/books/comics/Names"}', '{"name":"x","root":"/books"}', '{"name":"x","root":"/books/incoming/Bad.cbz"}', '{"name":"x","root":"/books/incoming","scanInterval":"NEVER"}', '{"name":"x","root":"/books/incoming","seriesCover":null}']
+users = ["admin", "user", "anon"]
+
+[[case]]
+request = "<<PATCH|PUT>> /api/v1/libraries/<<{lib.comics}|nope>>"
+body = ['{"name":""}', '{"root":"/nope"}', '{"name":"Manga"}', '{"scanInterval":"x"}']
+users = ["admin", "user"]
+
+[[case]]
+request = "POST /api/v2/users"
+body = ['{}', '{"email":"nope","password":"x","roles":[]}', '{"email":"a@example.org","password":" "}', '{"email":"USER@example.org","password":"x"}', '{"email":"a@example.org","password":"x","ageRestriction":{"age":-1,"restriction":"ALLOW_ONLY"}}', '{"email":"a@example.org","password":"x","ageRestriction":{"age":1,"restriction":"NOPE"}}']
+users = ["admin", "user"]
+
+[[case]]
+request = "<<PATCH|DELETE>> /api/v2/users/<<{user.admin}|nope>>"
+body = '{"roles":[]}'
+users = ["admin", "user"]
+
+[[case]]
+request = "PATCH /api/v2/users/<<{user.exclude}|nope>>/password"
+body = ['{"password":""}', '{}', '{"password":"x"}']
+users = ["user", "anon"]
+
+[[case]]
+request = "PATCH /api/v1/settings"
+body = ['{"serverPort":0}', '{"serverPort":70000}', '{"serverContextPath":"komga/"}', '{"rememberMeDurationDays":0}', '{"thumbnailSize":"NOPE"}', '{"taskPoolSize":-1}', '{"koboPort":"x"}']
+users = ["admin", "user"]
+
+[[case]]
+request = "PATCH /api/v1/client-settings/<<global|user>>"
+body = ['{}', '{"BAD KEY":{"value":"x","allowUnauthorized":true}}', '{"ok":{"value":"","allowUnauthorized":true}}', '{"ok":{}}', '{"ok":"x"}']
+users = ["admin", "user", "anon"]
+
+[[case]]
+request = "PUT /api/v1/page-hashes"
+body = ['{}', '{"hash":"","action":"IGNORE"}', '{"hash":"x","action":"NOPE"}', '{"hash":"0123456789abcdef","action":"DELETE_AUTO"}']
+users = ["admin", "user"]
+
+[[case]]
+request = "POST /api/v1/transient-books<<|/nope/analyze>>"
+body = ['{"path":"/nope"}', '{"path":"/books/comics/Names"}', '{}']
+users = ["admin", "user"]
+
+[[case]]
+request = "GET /api/v1/transient-books/nope/pages/1"
+users = ["admin", "user"]
+
+[[case]]
+request = "<<POST /api/v1/books/{book.harbor1}|POST /api/v1/series/{series.harbor}|POST /api/v1/libraries/{lib.comics}>>/<<analyze|metadata/refresh|scan|empty-trash>>"
+users = ["user", "anon"]
+
+[[case]]
+request = "<<DELETE /api/v1/books/{book.harbor1}/file|DELETE /api/v1/series/{series.harbor}/file|DELETE /api/v1/tasks|DELETE /api/v1/libraries/{lib.comics}|DELETE /api/v1/collections/{collection.ordered}|DELETE /api/v1/readlists/{readlist.evening}|POST /api/v1/books/import|PUT /api/v1/books/thumbnails|PUT /api/v1/announcements|PATCH /api/v1/books/metadata|DELETE /api/v1/books/{book.harbor1}/thumbnails/{poster.book_uploaded}>>"
+body = '{}'
+users = ["user", "anon"]
+
+[[case]]
+request = "POST /api/v1/<<books/{book.harbor1}|series/{series.harbor}|collections/{collection.ordered}|readlists/{readlist.evening}>>/thumbnails"
+type = "multipart/form-data; boundary=x"
+body = "--x--"
+users = ["admin", "user"]
+
+[[case]]
+request = "POST /api/v1/claim"
+headers = [{}, { "X-Komga-Email" = "a@example.org", "X-Komga-Password" = "x" }, { "X-Komga-Email" = "nope", "X-Komga-Password" = "" }]
+
+[[case]]
+request = "GET /api/v2/users/me"
+users = ["bad:user", "bad:admin"]
+
+[[case]]
+request = "GET /api/v2/users/me"
+users = ["basic:user"]
+headers = [{ "X-Auth-Token" = "" }, { "X-Auth-Token" = "nope" }, { "X-Requested-With" = "XMLHttpRequest" }]
+query = ["", "remember-me=true"]
+
+[[case]]
+request = "GET /<<api/v2/users/me|opds/v1.2/catalog|opds/v2/catalog|sse/v1/events>>"
+headers = [
+  { "X-Requested-With" = "XMLHttpRequest" }, { Accept = "text/html" }, { "X-API-Key" = "nope" }, { Authorization = "Basic nope" }, { Authorization = "Bearer nope" }, { Authorization = "Basic bm9ib2R5OnBhc3N3b3Jk" }, { Cookie = "KOMGA-SESSION=nope" }, { Cookie = "komga-remember-me=nope" },
+]

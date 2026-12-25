@@ -1,0 +1,55 @@
+[defaults]
+users = ["admin", "user"]
+
+[[case]]
+request = "GET /api/v1/series/{series.*}"
+users = ["admin", "user", "library", "age", "exclude", "labels", "anon"]
+
+[[case]]
+request = "GET /api/v1/series/{series.*}<</books|/collections|/thumbnail|/thumbnails>>"
+
+[[case]]
+request = "GET /api/v2/series/{series.*}/read-progress/tachiyomi"
+
+[[case]]
+request = "GET /api/v1/series/<<{series.vault}|0000000000000>><<|/books|/collections|/thumbnail|/thumbnails|/file>>"
+users = ["admin", "library", "age", "exclude", "labels", "anon"]
+
+[[case]]
+request = "GET /api/v2/series/<<{series.vault}|0000000000000>>/read-progress/tachiyomi"
+users = ["library", "anon"]
+
+[[case]]
+request = "GET /api/v1/series/<<{series.eclair}|{series.quiet}|{series.oneshot}>>/file"
+users = ["admin", "exclude"]
+
+[[case]]
+request = "GET /api/v1/series/<<{series.harbor}/thumbnails/{poster.series_sidecar}|{series.pebble}/thumbnails/{poster.series_uploaded}|{series.pebble}/thumbnails/{poster.series_sidecar}|{series.pebble}/thumbnails/nope>>"
+users = ["admin", "labels"]
+
+[[case]]
+request = "GET /api/v1/series/{series.harbor}<<|/thumbnail|/books|/thumbnails>>"
+etag = true
+
+[[case]]
+request = "GET /api/v1/series/<<{series.harbor}|{series.pebble}|{series.formats}>>/books"
+query = [
+  "page=1&size=2", "unpaged=true", "sort=metadata.numberSort,desc", "sort=name", "media_status=ERROR", "media_status=READY", "read_status=<<READ|UNREAD|IN_PROGRESS>>", "tag=sea&tag=stone", "deleted=<<true|false|x>>",
+  "author=Ada Ashdown,writer", "author=ada ashdown,WRITER&author=Zoé Müller,writer", "author=Ada Ashdown", "author=,writer", "author=a,b,c",
+]
+
+[[case]]
+request = "GET /api/v1/series<<|/alphabetical-groups>>"
+query = [
+  "", "page=1&size=4", "unpaged=true", "sort=name,desc", "search=harbor", "search=eclair", "search_regex=^h,title", "search_regex=^H,TITLE_SORT", "search_regex=^[a-e],title_sort", "search_regex=x", "search_regex=(,title",
+  "library_id={lib.manga}", "library_id={lib.manga},{lib.private}", "collection_id={collection.ordered}", "collection_id={collection.ordered}&sort=collection.number,asc", "status=<<ENDED|ONGOING|HIATUS|nope>>", "status=ENDED&status=HIATUS",
+  "read_status=<<READ|UNREAD|IN_PROGRESS>>", "read_status=READ&read_status=IN_PROGRESS", "publisher=Fernhill Press", "publisher=fernhill press&publisher=Kettle %26 Co", "language=en&language=fr", "genre=drama&genre=Adventure",
+  "tag=sea", "tag=été", "age_rating=13&age_rating=None", "age_rating=None", "age_rating=x", "release_year=2020&release_year=1999", "release_year=None", "release_year=20x", "sharing_label=family", "sharing_label=cafe&sharing_label=kids",
+  "deleted=<<true|false>>", "complete=<<true|false>>", "oneshot=<<true|false>>", "author=Ada Ashdown,writer", "author=kaori ivers,&author=Nobody,writer",
+]
+users = ["admin", "user", "labels"]
+
+[[case]]
+request = "GET /api/v1/series/<<latest|new|updated>>"
+query = ["", "size=3&page=1", "unpaged=true", "library_id={lib.comics}", "library_id={lib.manga},{lib.ebooks}", "deleted=true", "deleted=false", "oneshot=<<true|false>>"]
+users = ["admin", "user", "library", "age", "exclude", "labels", "anon"]

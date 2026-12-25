@@ -1,0 +1,71 @@
+# collections, read lists, libraries, and values used for filters
+[defaults]
+users = ["admin", "user", "library", "age", "exclude", "labels"]
+
+[[case]]
+request = "GET /api/v1/<<collections|readlists>>"
+query = ["", "size=1", "size=1&page=1", "unpaged=true", "search=coastal", "search=list", "search=elan", "sort=name,desc", "sort=createdDate", "sort=lastModifiedDate,desc", "library_id={lib.manga}", "library_id={lib.comics},{lib.private}", "sort=nope"]
+
+[[case]]
+request = "GET /api/v1/collections/{collection.*}<<|/series|/thumbnail|/thumbnails>>"
+
+[[case]]
+request = "GET /api/v1/readlists/{readlist.*}<<|/books|/thumbnail|/thumbnails|/read-progress/tachiyomi>>"
+
+[[case]]
+request = "GET /api/v1/readlists/{readlist.evening}/books/<<{book.vault1}|{book.harbor3}|{book.pdf}|{book.harbor1}|{book.pebble1}|nope>>/<<previous|next>>"
+
+[[case]]
+request = "GET /api/v1/readlists/<<{readlist.unordered}|{readlist.evening}>>/file"
+users = ["admin", "exclude", "age"]
+
+[[case]]
+request = "GET /api/v1/<<collections|readlists>>/0000000000000<<|/series|/books|/thumbnail|/thumbnails|/file|/read-progress/tachiyomi|/thumbnails/x>>"
+users = ["admin", "anon"]
+
+[[case]]
+request = "GET /api/v1/<<collections/{collection.ordered}/thumbnails/{poster.collection}|readlists/{readlist.evening}/thumbnails/{poster.readlist}|collections/{collection.ordered}/thumbnails/{poster.readlist}|collections/{collection.private}/thumbnails/{poster.collection}>>"
+users = ["admin", "library"]
+
+[[case]]
+request = "GET /api/v1/collections/{collection.ordered}/series"
+query = [
+  "size=2&page=1", "unpaged=true", "library_id={lib.manga}", "status=HIATUS", "read_status=READ", "publisher=Fernhill Press", "language=ja", "genre=adventure", "tag=tea", "age_rating=6", "release_year=2016", "deleted=false",
+  "complete=false", "author=Kaori Ivers,writer", "sort=name,desc",
+]
+users = ["admin", "user"]
+
+[[case]]
+request = "GET /api/v1/readlists/{readlist.evening}/books"
+query = ["size=2&page=1", "unpaged=true", "library_id={lib.manga}", "read_status=UNREAD", "tag=sea", "media_status=READY", "deleted=true", "author=Ada Ashdown,writer", "sort=name,desc"]
+users = ["admin", "user"]
+
+[[case]]
+request = "GET /api/v1/libraries<<|/{lib.comics}|/{lib.private}|/0000000000000>>"
+users = ["admin", "user", "library", "norole", "anon"]
+
+[[case]]
+request = "GET /api/v1/<<genres|tags|tags/book|tags/series|languages|publishers|age-ratings|sharing-labels|series/release-dates>>"
+query = ["", "library_id={lib.comics}", "library_id={lib.manga},{lib.ebooks}", "collection_id={collection.ordered}", "series_id={series.pebble}", "readlist_id={readlist.evening}", "library_id=nope"]
+
+[[case]]
+request = "GET /api/v1/authors<<|/names|/roles>>"
+query = ["", "search=ada", "search=ZOE", "search=é", "library_id={lib.manga}", "collection_id={collection.ordered}", "series_id={series.harbor}"]
+users = ["admin", "library", "age", "anon"]
+
+[[case]]
+request = "GET /api/v2/authors<<|/names|/roles>>"
+query = ["", "size=3&page=1", "unpaged=true", "search=ada", "search=zoe", "role=writer", "role=nope", "search=ash&role=penciller", "library_id={lib.manga}", "collection_id={collection.ordered}", "series_id={series.harbor}&series_id={series.pebble}", "readlist_id={readlist.evening}"]
+
+[[case]]
+request = "GET /api/v2/<<age-ratings|genres|languages|publishers|sharing-labels|tags|series/release-years>>"
+query = ["", "size=2", "size=2&page=1", "unpaged=true", "search=e", "search=ETE", "library_id={lib.manga}", "library_id={lib.comics}&library_id={lib.private}", "collection_id={collection.ordered}", "collection_id=nope"]
+
+[[case]]
+request = "GET /api/v2/tags"
+query = ["include=<<SERIES|BOOK|BOTH|both|NOPE>>", "series_id={series.pebble}", "readlist_id={readlist.evening}", "include=BOOK&search=st"]
+
+[[case]]
+request = "GET /api/v3/notable-entities<<|/kinds|/names>>"
+query = ["", "size=2&page=1", "unpaged=true", "search=orla", "kind=location", "kind=LOCATION", "search=pier&kind=location", "library_id={lib.comics}", "collection_id={collection.ordered}", "series_id={series.pebble}", "readlist_id={readlist.evening}", "page=x", "library_id=nope"]
+users = ["admin", "library", "age", "anon"]

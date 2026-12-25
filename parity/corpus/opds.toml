@@ -1,0 +1,78 @@
+[defaults]
+users = ["admin", "user", "basic:user", "library", "age", "labels", "anon"]
+
+[[case]]
+request = "GET /opds/v1.2/<<catalog|search|ondeck|keep-reading|series|series/latest|books/latest|libraries|collections|readlists|publishers>>"
+
+[[case]]
+request = "GET /opds/v1.2/<<series|series/latest|books/latest|ondeck|keep-reading|collections|readlists|publishers|libraries/{lib.comics}|series/{series.harbor}|collections/{collection.ordered}|readlists/{readlist.evening}>>"
+query = ["page=1", "size=2", "size=2&page=1", "size=1000", "page=x"]
+users = ["user"]
+
+[[case]]
+request = "GET /opds/v1.2/series"
+query = ["search=harbor", "search=nothing here", "publisher=Fernhill Press", "publisher=Kettle %26 Co&publisher=ÉDITIONS du Quai", "search={searchTerms}"]
+users = ["user", "library"]
+
+[[case]]
+request = "GET /opds/v1.2/<<series/{series.*}|libraries/{lib.comics}|libraries/{lib.private}|collections/{collection.*}|readlists/{readlist.*}|series/nope|libraries/nope|collections/nope|readlists/nope>>"
+users = ["user", "library", "admin"]
+
+[[case]]
+request = "GET /opds/<<v1.2|v2>>/books/<<{book.harbor1}|{book.mixed}|{book.pdf}|{book.epub1}|{book.epubdivina}|{book.vault1}|nope>><</thumbnail|/pages/1|/pages/0|/file/name.cbz>>"
+query = ["", "convert=jpeg"]
+users = ["basic:user", "library", "norole", "anon"]
+# a streamed file can be sent before the session is saved, then the cookie is missing by chance
+ignore = ["header set-cookie"]
+
+[[case]]
+request = "GET /opds/v1.2/books/<<{book.harbor1}|{book.vault1}>>/thumbnail/small"
+
+[[case]]
+request = "GET /opds/v1.2/<<catalog|series>>"
+headers = [{ Accept = "application/json" }, { Accept = "text/xml" }, { Accept = "application/xml;q=0.9" }, { Accept = "text/html" }, { "X-Forwarded-Host" = "comics.example.org", "X-Forwarded-Proto" = "https" }, { "X-Forwarded-Host" = "comics.example.org:8443", "X-Forwarded-Proto" = "https", "X-Forwarded-Prefix" = "/komga" }, { Forwarded = "host=f.example.org;proto=https" }, { "Host" = "other.example.org" }]
+users = ["user"]
+
+[[case]]
+request = "GET /opds/v2/<<auth|catalog|libraries|libraries/{lib.comics}|libraries/{lib.private}|libraries/nope|libraries/keep-reading|libraries/on-deck|libraries/books/latest|libraries/series/latest|libraries/browse|libraries/collections|libraries/readlists>>"
+
+[[case]]
+request = "GET /opds/v2/libraries/{lib.comics}/<<keep-reading|on-deck|books/latest|series/latest|browse|collections|readlists>>"
+query = ["", "page=1", "size=2&page=1"]
+users = ["user", "library"]
+
+[[case]]
+request = "GET /opds/v2/libraries/browse"
+query = ["publisher=Fernhill Press", "publisher=Fernhill Press&page=0&size=2", "publisher=nope"]
+users = ["user"]
+
+[[case]]
+request = "GET /opds/v2/<<series/{series.*}|collections/{collection.*}|readlists/{readlist.*}|series/nope|collections/nope|readlists/nope>>"
+users = ["user", "library"]
+
+[[case]]
+request = "GET /opds/v2/series/{series.harbor}"
+query = ["tag=sea", "tag=issue 2", "tag=nope", "size=2&page=1"]
+users = ["user"]
+
+[[case]]
+request = "GET /opds/v2/search"
+query = ["", "query=harbor", "query=coastal", "query=list", "query=été"]
+users = ["user", "library", "age"]
+
+[[case]]
+request = "GET /opds/v2/books/{book.*}/manifest"
+users = ["user"]
+
+[[case]]
+request = "GET /opds/v2/books/<<{book.harbor1}|{book.pdf}|{book.epub1}|{book.epubdivina}|nope>>/<<manifest/divina|manifest/pdf|manifest/epub|positions|progression|pages/1/raw|file|resource/OEBPS/content.opf>>"
+users = ["user", "library", "anon"]
+
+[[case]]
+request = "GET /<<api/v1|opds/v2>>/books/<<{book.harbor1}|{book.epub1}>>/manifest"
+headers = [{ Accept = "application/divina+json" }, { Accept = "application/webpub+json" }, { Accept = "application/opds-publication+json" }, { Accept = "application/json" }, { Accept = "text/html" }, { "X-Forwarded-Host" = "comics.example.org", "X-Forwarded-Proto" = "https", "X-Forwarded-Port" = "443" }]
+users = ["user"]
+
+[[case]]
+request = "GET /opds<<|/v1.2|/v2|/v1.2/|/v2/|/v3>>"
+users = ["user", "anon"]

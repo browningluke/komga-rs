@@ -1,0 +1,79 @@
+# Conditions of the search endpoints. Every condition is used with every operator it has.
+[defaults]
+users = ["admin", "user"]
+
+[[case]]
+request = "POST /api/v1/books/list?size=200&sort=url"
+body = [
+  '{}', '', 'null', '[]', '{"condition":null}', '{"fullTextSearch":"harbor"}', '{"fullTextSearch":""}', '{"fullTextSearch":"tide -2"}', '{"fullTextSearch":"title:\"tide 3\""}', '{"fullTextSearch":"((("}',
+  '{"condition":{"libraryId":{"operator":"<<is|isNot>>","value":"<<{lib.manga}|nope>>"}}}',
+  '{"condition":{"readListId":{"operator":"<<is|isNot>>","value":"{readlist.evening}"}}}',
+  '{"condition":{"seriesId":{"operator":"<<is|isNot>>","value":"{series.harbor}"}}}',
+  '{"condition":{"<<deleted|oneShot>>":{"operator":"<<isTrue|isFalse>>"}}}',
+  '{"condition":{"title":{"operator":"<<is|isNot|contains|doesNotContain|beginsWith|doesNotBeginWith|endsWith|doesNotEndWith>>","value":"<<Tide 2|tide 2|TIDE|TÍDE|2|%|_|>>"}}}',
+  '{"condition":{"releaseDate":{"operator":"<<before|after>>","dateTime":"<<2020-04-01T00:00:00Z|2020-04-01T03:00:00+09:00|2020-04-01>>"}}}',
+  '{"condition":{"releaseDate":{"operator":"<<isInTheLast|isNotInTheLast>>","duration":"<<P2500D|PT5H|1 day>>"}}}',
+  '{"condition":{"releaseDate":{"operator":"<<isNull|isNotNull>>"}}}',
+  '{"condition":{"numberSort":{"operator":"<<is|isNot|greaterThan|lessThan>>","value":<<2|2.25|"2"|null>>}}}',
+  '{"condition":{"tag":{"operator":"<<is|isNot>>","value":"<<sea|SEA|été|nope>>"}}}',
+  '{"condition":{"tag":{"operator":"<<isNull|isNotNull>>"}}}',
+  '{"condition":{"readStatus":{"operator":"<<is|isNot>>","value":"<<UNREAD|READ|IN_PROGRESS|read|NOPE>>"}}}',
+  '{"condition":{"mediaStatus":{"operator":"<<is|isNot>>","value":"<<ERROR|READY|UNSUPPORTED|UNKNOWN|OUTDATED>>"}}}',
+  '{"condition":{"mediaProfile":{"operator":"<<is|isNot>>","value":"<<DIVINA|PDF|EPUB>>"}}}',
+  '{"condition":{"author":{"operator":"<<is|isNot>>","value":<<{"name":"Ada Ashdown"}|{"name":"ada ashdown","role":"writer"}|{"role":"penciller"}|{"name":"Zoe Muller","role":"WRITER"}|{}>>}}}',
+  '{"condition":{"notableEntity":{"operator":"<<is|isNot>>","value":<<{"name":"Orla"}|{"kind":"location"}|{"name":"orla","kind":"character"}|{}>>}}}',
+  '{"condition":{"poster":{"operator":"<<is|isNot>>","value":<<{"type":"GENERATED"}|{"type":"SIDECAR","selected":true}|{"type":"USER_UPLOADED","selected":false}|{"selected":true}|{}>>}}}',
+  '{"condition":{"allOf":[{"libraryId":{"operator":"is","value":"{lib.comics}"}},{"anyOf":[{"tag":{"operator":"is","value":"sea"}},{"title":{"operator":"contains","value":"pebble"}}]}]}}',
+  '{"condition":{"<<allOf|anyOf>>":[]}}', '{"condition":{"allOf":[{"mediaProfile":{"operator":"is","value":"DIVINA"}}]},"fullTextSearch":"tide"}',
+  '{"condition":{"unknown":{"operator":"is","value":"x"}}}', '{"condition":{"tag":{"operator":"nope","value":"x"}}}', '{"condition":{"tag":{"value":"x"}}}', '{"condition":{"tag":{"operator":"is"}}}', '{"condition":{"collectionId":{"operator":"is","value":"x"}}}',
+  '{"unknown":1}', '{"condition":', 'not json',
+]
+
+[[case]]
+request = "POST /api/v1/books/list"
+body = '{"condition":{"mediaProfile":{"operator":"isNot","value":"PDF"}}}'
+query = [
+  "", "size=3&page=2", "unpaged=true", "unpaged=true&sort=name", "size=0", "page=50", "sort=<<name|createdDate|fileSize|metadata.numberSort|metadata.releaseDate|media.pagesCount|readProgress.readDate|nope>>,desc&size=200",
+]
+users = ["admin", "user", "library", "age", "exclude", "labels", "anon"]
+
+[[case]]
+request = "POST /api/v1/books/list?sort=readList.number"
+body = '{"condition":{"readListId":{"operator":"is","value":"<<{readlist.evening}|{readlist.imported}>>"}}}'
+users = ["admin", "age"]
+
+[[case]]
+request = "POST /api/v1/series/list<<?size=200&sort=name|/alphabetical-groups>>"
+body = [
+  '{}', '', '{"fullTextSearch":"harbor"}', '{"fullTextSearch":"publisher:fernhill"}', '{"fullTextSearch":"eclair"}', '{"fullTextSearch":"月"}',
+  '{"condition":{"libraryId":{"operator":"<<is|isNot>>","value":"{lib.manga}"}}}',
+  '{"condition":{"collectionId":{"operator":"<<is|isNot>>","value":"{collection.ordered}"}}}',
+  '{"condition":{"<<deleted|complete|oneShot>>":{"operator":"<<isTrue|isFalse>>"}}}',
+  '{"condition":{"<<title|titleSort>>":{"operator":"<<is|isNot|contains|doesNotContain|beginsWith|doesNotBeginWith|endsWith|doesNotEndWith>>","value":"<<Éclair|eclair|harbor|vault>>"}}}',
+  '{"condition":{"releaseDate":{"operator":"<<before|after>>","dateTime":"2010-01-01T00:00:00Z"}}}',
+  '{"condition":{"releaseDate":{"operator":"<<isInTheLast|isNotInTheLast>>","duration":"P5000D"}}}',
+  '{"condition":{"releaseDate":{"operator":"<<isNull|isNotNull>>"}}}',
+  '{"condition":{"<<tag|genre|sharingLabel>>":{"operator":"<<is|isNot>>","value":"<<sea|Été|drama|family|CAFE>>"}}}',
+  '{"condition":{"<<tag|genre|sharingLabel|ageRating>>":{"operator":"<<isNull|isNotNull>>"}}}',
+  '{"condition":{"publisher":{"operator":"<<is|isNot>>","value":"<<Fernhill Press|editions du quai>>"}}}',
+  '{"condition":{"language":{"operator":"<<is|isNot>>","value":"<<en|EN|fr-CA|>>"}}}',
+  '{"condition":{"ageRating":{"operator":"<<is|isNot|greaterThan|lessThan>>","value":<<13|0|1.5|"x">>}}}',
+  '{"condition":{"readStatus":{"operator":"<<is|isNot>>","value":"<<UNREAD|READ|IN_PROGRESS>>"}}}',
+  '{"condition":{"seriesStatus":{"operator":"<<is|isNot>>","value":"<<ENDED|ONGOING|ABANDONED|HIATUS>>"}}}',
+  '{"condition":{"author":{"operator":"<<is|isNot>>","value":<<{"name":"Ada Ashdown"}|{"role":"penciller"}|{"name":"kaori ivers","role":"writer"}>>}}}',
+  '{"condition":{"notableEntity":{"operator":"<<is|isNot>>","value":<<{"name":"Orla"}|{"kind":"location","name":"saltmarsh"}>>}}}',
+  '{"condition":{"anyOf":[{"allOf":[{"genre":{"operator":"is","value":"Drama"}},{"ageRating":{"operator":"lessThan","value":18}}]},{"oneShot":{"operator":"isTrue"}}]}}',
+  '{"condition":{"mediaStatus":{"operator":"is","value":"READY"}}}',
+]
+
+[[case]]
+request = "POST /api/v1/series/list"
+body = '{}'
+query = [
+  "", "size=5&page=3", "unpaged=true", "sort=<<metadata.titleSort|createdDate|created|lastModifiedDate|lastModified|booksMetadata.releaseDate|readDate|name|booksCount|collection.number|nope>>,<<asc|desc>>&size=200",
+]
+users = ["admin", "user", "library", "age", "exclude", "labels"]
+
+[[case]]
+request = "POST /api/v1/series/list?sort=collection.number"
+body = '{"condition":{"collectionId":{"operator":"is","value":"<<{collection.ordered}|{collection.imported}>>"}}}'

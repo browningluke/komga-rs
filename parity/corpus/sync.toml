@@ -1,0 +1,46 @@
+# Kobo and KOReader. The key of the user is in the path, or in a header.
+[defaults]
+users = ["anon"]
+
+[[case]]
+request = "GET /kobo/{key.kobo}/<<ping|v1/initialization|v1/user/profile|v1/products/dailydeal|v1/library/{book.epub1}/metadata|v1/library/{book.epub2}/metadata|v1/library/{book.epubfixed}/metadata|v1/library/{book.epubkobo}/metadata|v1/library/{book.harbor1}/metadata|v1/library/nope/metadata|v1/library/{book.epub1}/state|v1/library/{book.epub2}/state|v1/library/nope/state|nothing/here>>"
+
+[[case]]
+request = "GET /kobo/<<{key.norole}|{key.admin}|nope|>>/<<ping|v1/initialization|v1/library/{book.epub1}/metadata>>"
+
+[[case]]
+request = "GET /kobo/{key.kobo}/v1/books/<<{poster.book_epub}|{poster.book_uploaded}|{poster.book_uploaded2}|nope>>/thumbnail/300/400/<<false|80/true>>/image.jpg"
+
+[[case]]
+request = "GET /kobo/{key.kobo}/v1/books/<<{book.epub1}|{book.epubkobo}|nope>>/file/epub"
+query = ["", "convert_kepub=false", "convert_kepub=true"]
+
+[[case]]
+request = "GET /kobo/{key.kobo}/v1/initialization"
+headers = [{ "X-Forwarded-Host" = "comics.example.org", "X-Forwarded-Proto" = "https" }, { Host = "comics.example.org" }, { Host = "comics.example.org:1234" }]
+
+[[case]]
+request = "<<POST|PUT|DELETE>> /kobo/{key.kobo}/v1/<<analytics/event|library/tags|affiliate>>"
+body = '{"a":1}'
+
+[[case]]
+request = "GET /kobo/{key.kobo}/v1/library/sync"
+serial = true
+
+[[case]]
+request = "GET /kobo/{key.kobo}/v1/library/sync"
+headers = [{ "X-Kobo-SyncToken" = "nonsense" }, { "X-Kobo-SyncToken" = "abc.def" }, { "X-Kobo-SyncToken" = "KOMGA.e30" }]
+serial = true
+
+[[case]]
+request = "POST /koreader/users/create"
+users = ["anon", "koreader:koreader"]
+
+[[case]]
+request = "GET /koreader/<<users/auth|nope|syncs/progress/{hash.harbor1}|syncs/progress/{hash.epub1}|syncs/progress/{hash.pdf}|syncs/progress/{hash.pebble1}|syncs/progress/{hash.rar}|syncs/progress/nope>>"
+users = ["koreader:koreader", "koreader:admin", "koreader:norole", "anon"]
+
+[[case]]
+request = "GET /koreader/users/auth"
+headers = [{ Accept = "application/vnd.koreader.v1+json" }, { Accept = "text/html" }]
+users = ["koreader:koreader"]
