@@ -41,7 +41,7 @@
 - Requests with an invalid path or method have the error format of the API, or no body. Komga sends the HTML page of Tomcat for some of them.
 - Requests for several ranges of a static file get the whole file.
 - `/index.html` and `/index-next.html` don't have the attributes of Thymeleaf. The pages used by browsers are the same.
-- Secrets are masked in the log of requests, and bodies are not logged.
+- Secrets are masked in the log of requests, also the keys in the paths of Kobo devices and what OAuth2 providers send. Bodies are not logged.
 - Some headers of errors differ: `Connection: close` is not sent with 400 and 500, `Last-Modified` is not repeated, and errors on paths of the web interface don't have `Content-Language`.
 - Requests without a user get a session cookie when they are refused, like with Komga, but the session is not stored. The cookie is sent again with each refusal.
 - After a password by HTTP Basic, `remember-me` is only read from the URL, not from a form in the body.
@@ -97,6 +97,13 @@
 - When the answer of the Kobo store to `initialization` has no valid resources, the default ones are used. Komga returns an error 500 for some of them.
 - JSON bodies from Kobo devices which are not valid are refused with status 400 instead of 500.
 - Books converted for Kobo devices are kept for at most 10 minutes after they were used, and at most 10 of them. Two books are converted at the same time, the others wait.
+- Requests with more than 16 KB of headers are refused with status 431. Komga refuses them above 8 KB, with status 400.
+- The address, the user agent, and the email in the authentication activity are cut after 512 characters.
+- KOReader only finds books which the user can see. Others are like unknown ones, with status 404, and don't count when several books have the same hash. Komga doesn't check libraries and restrictions there.
+- The lists of values of API v1 (genres, tags, authors, publishers, and so on), and the publishers of `/opds/v2/libraries/browse`, only have the values of series which the user can see. Komga only checks the libraries, and also shows the values of series which are hidden by age or label.
+- The cookie `komga-remember-me` has `SameSite=Lax`. Komga doesn't set it, and browsers have different defaults.
+- The event stream ends after `SessionExpired`, when the rights of a user change, or when the user is deleted. In Komga, it goes on with the former rights for up to an hour.
+- Fonts and SVG files inside of EPUB, which don't need a user, are sent to requests without one with the type of their extension, and a stricter `Content-Security-Policy`. Komga uses the type declared by the book, which can be a web page. Nothing changes for users who are logged in.
 
 ## Verification
 

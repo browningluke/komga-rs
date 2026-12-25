@@ -27,6 +27,63 @@ Both servers use the same databases, as long as they are based on the same versi
 2. **Delete the search index of the server you are about to start**, if it was used before: `lucene` in the config directory for Komga, `lucene-rs` for komga-rs. It is built again at the start. Without this, nothing is lost, but the search doesn't find what changed in the meantime.
 3. Users have to log in again. API keys keep working.
 
+## On the internet
+
+Some protections are not part of the server, like in Komga. Before others can reach it:
+
+- **Create the first user** before the server can be reached. Until then, anyone can become its administrator.
+- **Use HTTPS**, with a reverse proxy. Passwords and keys are sent with many requests. Cookies are only marked `Secure` when the proxy says that the request used HTTPS.
+- **Only let the proxy reach the port of the server**, for example with `127.0.0.1:25600:25600` in `ports`. The server believes the forwarded headers of anyone: the address in the login history, and the links and redirects in its answers.
+- **Overwrite all forwarded headers in the proxy**, don't add to them. `Forwarded` replaces the `X-Forwarded-*` headers, and the first address of a list is used. Without a proxy, turn them off with `SERVER_FORWARDHEADERSSTRATEGY=none`.
+- **Limit logins in the proxy.** The server doesn't count failed ones. A password is accepted on every path, in the header `Authorization`, so a limit for a login page is not enough. Failed logins are listed in the authentication activity of the web interface.
+- **Turn off the shutdown endpoint** with `MANAGEMENT_ENDPOINT_SHUTDOWN_ACCESS=none`. Otherwise administrators can stop the server with `POST /actuator/shutdown`.
+- **Don't run it as root**: set `user:` in compose, as in the [example](docker/docker-compose.yml). Mount the books with `:ro` if the server doesn't have to import, convert, or delete them.
+- **Protect `/config`**, for example with `chmod 700`. The files in it can be read by all users of the machine, and have hashes of the passwords and the key of the remember-me cookies.
+- **After a password leaked**, let an administrator change it for the user, which ends all sessions. When users change their own password, their other sessions go on. API keys always stay valid, and have to be deleted one by one.
+- API keys can do everything that their user can, also change the password. Give devices a user without the administrator role.
+- Other sites can show the web interface in a frame. If you don't need that, add `Content-Security-Policy: frame-ancestors 'self'` in the proxy, only for paths outside of `/api`, `/opds`, `/kobo`, and `/koreader`, which have their own headers.
+- With PostgreSQL, the old parameter `search_regex` runs expressions of users in the database. A `statement_timeout` for its role stops slow ones, but it also applies to everything else the server does.
+
+An example for nginx:
+
+```nginx
+# only requests with a password are counted, by address
+map $http_authorization $login_address {
+    ""      "";
+    default $binary_remote_addr;
+}
+limit_req_zone $login_address zone=komga_login:10m rate=5r/s;
+
+server {
+    listen 443 ssl;
+    server_name komga.example.org;
+    ssl_certificate     /etc/nginx/tls/certificate.pem;
+    ssl_certificate_key /etc/nginx/tls/key.pem;
+    client_max_body_size 10m;
+
+    # readers which don't keep cookies send the password with each page
+    limit_req zone=komga_login burst=50 nodelay;
+    limit_req_status 429;
+
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header X-Forwarded-Port "";
+    proxy_set_header X-Forwarded-Prefix "";
+    proxy_set_header X-Forwarded-Ssl "";
+    proxy_set_header Forwarded "";
+
+    location / {
+        proxy_pass http://127.0.0.1:25600;
+    }
+    location /sse/ {
+        proxy_pass http://127.0.0.1:25600;
+        proxy_buffering off;
+    }
+}
+```
+
 ## Copying SQLite databases to PostgreSQL
 
 Everything is copied, except the search index, which is built again. The SQLite files are never modified. PostgreSQL is changed in a single transaction, after checking that every value was copied: if anything fails, nothing is changed.
