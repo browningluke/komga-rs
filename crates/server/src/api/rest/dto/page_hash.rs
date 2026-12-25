@@ -65,7 +65,7 @@ impl From<PageHashUnknown> for PageHashUnknownDto {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageHashMatchDto {
     pub book_id: String,

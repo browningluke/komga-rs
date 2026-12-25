@@ -8,11 +8,13 @@ mod fixtures;
 mod fonts;
 mod library;
 mod oauth2;
+mod page_hash;
 mod read_list;
 mod referential;
 mod series_collection;
 mod settings;
 mod small_controllers;
+mod transient_books;
 mod user;
 
 use axum::body::Body;

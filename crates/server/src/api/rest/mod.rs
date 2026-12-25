@@ -1,6 +1,7 @@
 //! Ports the package `interfaces.api.rest`.
 pub mod announcement;
 pub mod book;
+pub mod book_import;
 pub mod claim;
 pub mod client_settings;
 pub mod dto;
@@ -31,6 +32,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .merge(announcement::router())
         .merge(book::router())
+        .merge(book_import::router())
         .merge(claim::router())
         .merge(client_settings::router())
         .merge(file_system::router())
