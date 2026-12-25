@@ -10,6 +10,7 @@ komga-core.workspace = true
 chrono.workspace = true
 crc32fast.workspace = true
 flate2.workspace = true
+futures.workspace = true
 icu_collator.workspace = true
 indexmap.workspace = true
 libsqlite3-sys.workspace = true

@@ -46,7 +46,7 @@ pub fn router() -> Router<AppState> {
 }
 
 pub async fn index(State(state): State<AppState>, info: RequestInfo) -> Response {
-    match state.web_settings().next_ui_as_default {
+    match state.settings.get().next_ui_as_default {
         true => next(State(state), info).await,
         false => classic(State(state), info).await,
     }

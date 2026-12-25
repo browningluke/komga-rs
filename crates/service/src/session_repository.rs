@@ -1,5 +1,5 @@
 //! Sessions of users who logged in. Ports the package `infrastructure.session`, which uses Spring Session.
-use chrono::{NaiveDateTime, TimeDelta};
+use chrono::TimeDelta;
 use komga_core::Result;
 use komga_core::model::now;
 use komga_db::dao::session as dao;
@@ -166,6 +166,7 @@ fn hash(id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::NaiveDateTime;
     use komga_db::migrate::migrate_sessions;
     use komga_db::{SqliteOptions, dao::session::Session as Row};
 

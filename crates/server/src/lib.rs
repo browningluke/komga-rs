@@ -1,5 +1,6 @@
 //! The web server.
 pub mod api;
+pub mod background;
 pub mod logging;
 pub mod mvc;
 pub mod server;
@@ -19,8 +20,9 @@ pub fn app(state: AppState) -> Router {
         .fallback(mvc::not_found)
         // extractors have their own limits
         .layer(DefaultBodyLimit::disable())
-        // authentication has to be added after this line, to run before the authorization
+        // the last one runs first
         .layer(from_fn_with_state(state.clone(), web::security::authorize))
+        .layer(from_fn_with_state(state.clone(), web::authentication::authenticate))
         .with_state(state.clone());
     Router::new()
         .fallback_service(controllers)

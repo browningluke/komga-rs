@@ -49,6 +49,16 @@ impl Params {
         Params(values)
     }
 
+    /// The first value, as it was sent.
+    pub fn first(&self, name: &str) -> Option<&str> {
+        self.values(name).first().copied()
+    }
+
+    /// Adds the ones of a form, after the others.
+    pub fn extend(&mut self, others: Params) {
+        self.0.extend(others.0);
+    }
+
     /// Adds a field of a form.
     pub fn push(&mut self, name: String, value: String) {
         self.0.push((name, value));

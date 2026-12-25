@@ -1,4 +1,5 @@
 use crate::{sql, udf};
+use futures::future::BoxFuture;
 use komga_core::page::{Page, Pageable};
 use sea_query::{Expr, OnConflict, PostgresQueryBuilder, Query, SelectStatement, SqliteQueryBuilder};
 use sea_query_sqlx::{SqlxBinder, SqlxValues};
@@ -298,23 +299,27 @@ impl Conn {
     }
 
     /// Inserts many rows, with as few statements as possible.
-    pub async fn insert_all<const N: usize>(
+    pub fn insert_all<const N: usize>(
         &mut self,
         table: &'static str,
         columns: [&'static str; N],
         rows: impl IntoIterator<Item = [Expr; N]>,
-    ) -> Result<()> {
-        self.insert_all_or(table, columns, rows, None).await
+    ) -> BoxFuture<'_, Result<()>> {
+        self.insert_all_or(table, columns, rows, None)
     }
 
     /// Same as [`Conn::insert_all`], for rows which can exist already. PostgreSQL requires that rows are all different.
-    pub async fn insert_all_or<const N: usize>(
+    ///
+    /// Statements are built before the first one runs. Otherwise the future would keep `rows`, and the compiler could not
+    /// prove that callers are `Send`, which handlers need.
+    pub fn insert_all_or<const N: usize>(
         &mut self,
         table: &'static str,
         columns: [&'static str; N],
         rows: impl IntoIterator<Item = [Expr; N]>,
         on_conflict: Option<OnConflict>,
-    ) -> Result<()> {
+    ) -> BoxFuture<'_, Result<()>> {
+        let mut statements = vec![];
         let mut rows = rows.into_iter().peekable();
         while rows.peek().is_some() {
             let mut insert = Query::insert().into_table(table).columns(columns).take();
@@ -324,9 +329,14 @@ impl Conn {
             if let Some(o) = &on_conflict {
                 insert.on_conflict(o.clone());
             }
-            self.execute(&insert).await?;
+            statements.push(insert);
         }
-        Ok(())
+        Box::pin(async move {
+            for insert in statements {
+                self.execute(&insert).await?;
+            }
+            Ok(())
+        })
     }
 
     /// Fetches a page of a query, which must be sorted already. `sorted` is whether the requested sort was applied.

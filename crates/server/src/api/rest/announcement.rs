@@ -1,27 +1,54 @@
 //! Ports `AnnouncementController.kt`.
-//!
-//! The routes are not registered yet: they need the announcements read by the user, from the database, and
-//! `principal.require(UserRole::Admin)?` like in [`super::release`].
 use crate::state::AppState;
 use crate::web::cache::ExpiringCache;
 use crate::web::error::ApiError;
-use crate::web::json::zoned_date_time;
-use axum::Router;
+use crate::web::json::{JsonBody, zoned_date_time};
+use crate::web::negotiation::{JSON, produces};
+use crate::web::security::KomgaPrincipal;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::routing::get;
+use axum::{Json, Router};
 use chrono::{DateTime, Utc};
+use komga_core::model::UserRole;
+use komga_db::dao::komga_user;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 
 const WEBSITE: &str = "https://komga.org/blog/feed.json";
 
 static CACHE: ExpiringCache<JsonFeedDto> = ExpiringCache::new();
 
 pub fn router() -> Router<AppState> {
-    Router::new()
+    let route = get(get_announcements).put(mark_announcements_read);
+    produces(JSON, Router::new().route("/api/v1/announcements", route))
 }
 
-/// All announcements, without `_komga`.
-pub async fn announcements(state: &AppState) -> Result<Arc<JsonFeedDto>, ApiError> {
-    CACHE.get(|| fetch_website_announcements(&state.http, WEBSITE)).await
+async fn get_announcements(
+    State(state): State<AppState>,
+    principal: KomgaPrincipal,
+) -> Result<Json<JsonFeedDto>, ApiError> {
+    principal.require(UserRole::Admin)?;
+    let feed = CACHE.get(|| fetch_website_announcements(&state.http, WEBSITE)).await?;
+    let mut c = state.db.read().await?;
+    let read = komga_user::find_announcement_ids_read_by_user_id(&mut c, &principal.user.id).await?;
+    let mut feed = JsonFeedDto::clone(&feed);
+    for item in &mut feed.items {
+        item.komga_extension = Some(KomgaExtensionDto {
+            read: read.contains(&item.id),
+        });
+    }
+    Ok(Json(feed))
+}
+
+async fn mark_announcements_read(
+    State(state): State<AppState>,
+    principal: KomgaPrincipal,
+    JsonBody(announcement_ids): JsonBody<Vec<String>>,
+) -> Result<StatusCode, ApiError> {
+    principal.require(UserRole::Admin)?;
+    let mut c = state.db.write().await?;
+    komga_user::save_announcement_ids_read(&mut c, &principal.user.id, &announcement_ids).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn fetch_website_announcements(http: &reqwest::Client, url: &str) -> Result<JsonFeedDto, ApiError> {

@@ -1,18 +1,42 @@
 //! What handlers share.
+use crate::web::oauth2::ClientRegistrations;
 use komga_core::config::{Config, LogLevel};
+use komga_db::{Databases, Db};
+use komga_service::authentication_activity::AuthenticationActivityRecorder;
+use komga_service::events::EventPublisher;
+use komga_service::kepub_converter::KepubConverter;
+use komga_service::komga_user_lifecycle::KomgaUserLifecycle;
+use komga_service::password_encoder::PasswordEncoder;
+use komga_service::session_repository::SessionRepository;
+use komga_service::settings::SettingsProvider;
 use std::net::SocketAddr;
 use std::ops::Deref;
 use std::path::PathBuf;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
-/// Cheap to clone. Databases, services, and caches are added to [`Inner`].
+/// Cheap to clone. Services and caches are added to [`Inner`].
 #[derive(Clone)]
 pub struct AppState(Arc<Inner>);
 
 pub struct Inner {
+    /// With the port and the context path which are used, see [`Inner::configured_port`].
     pub config: Config,
+    /// The values of the configuration, which settings of the database can replace.
+    pub configured_port: u16,
+    pub configured_context_path: Option<String>,
+    /// The main database.
+    pub db: Db,
+    pub tasks_db: Db,
+    pub settings: SettingsProvider,
+    pub events: EventPublisher,
+    pub sessions: Arc<SessionRepository>,
+    pub password_encoder: PasswordEncoder,
+    pub user_lifecycle: KomgaUserLifecycle,
+    pub authentication_activity: AuthenticationActivityRecorder,
+    pub kepub_converter: KepubConverter,
+    pub oauth2: ClientRegistrations,
     /// Cancelled when the server stops. Responses which never end, like events, must stop then.
     pub shutdown: CancellationToken,
     /// For requests to other servers.
@@ -20,14 +44,6 @@ pub struct Inner {
     pub web_interfaces: crate::mvc::WebInterfaces,
     /// Whether `CommonsRequestLoggingFilter` is on.
     pub log_requests: bool,
-    web_settings: RwLock<WebSettings>,
-}
-
-/// The settings stored in the database which are needed for all requests.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct WebSettings {
-    pub kobo_port: Option<u16>,
-    pub next_ui_as_default: bool,
 }
 
 impl Deref for AppState {
@@ -39,18 +55,29 @@ impl Deref for AppState {
 }
 
 impl AppState {
-    pub fn new(config: Config) -> anyhow::Result<Self> {
+    /// Opens and migrates the databases.
+    pub async fn new(config: Config) -> anyhow::Result<Self> {
         let directory = std::env::var_os("KOMGA_WEBUI_DIR").unwrap_or_else(|| "/app/public".into());
-        Self::with_web_interfaces(config, directory.into())
+        Self::with_web_interfaces(config, directory.into()).await
     }
 
-    pub fn with_web_interfaces(config: Config, directory: PathBuf) -> anyhow::Result<Self> {
+    pub async fn with_web_interfaces(mut config: Config, directory: PathBuf) -> anyhow::Result<Self> {
         let filter = "org.springframework.web.filter.CommonsRequestLoggingFilter";
         let http = reqwest::Client::builder()
             .user_agent(concat!("komga/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(30))
             .timeout(Duration::from_secs(60))
             .build()?;
+        // a mistake in there must not wait for the migrations
+        let oauth2 = ClientRegistrations::new(&config.oauth2)?;
+        let Databases { main, tasks, sessions } = Databases::open(&config).await?;
+        let settings = SettingsProvider::load(main.clone()).await?;
+        let (configured_port, configured_context_path) = (config.server.port, config.server.context_path.clone());
+        customize(&mut config, &settings);
+
+        let events = EventPublisher::default();
+        let sessions = Arc::new(SessionRepository::new(sessions, config.server.session_timeout));
+        let password_encoder = PasswordEncoder::default();
         Ok(AppState(Arc::new(Inner {
             // names from environment variables are in lowercase
             log_requests: config
@@ -60,19 +87,44 @@ impl AppState {
                 .any(|(name, level)| name.eq_ignore_ascii_case(filter) && *level == LogLevel::Debug),
             web_interfaces: crate::mvc::WebInterfaces::load(directory),
             shutdown: CancellationToken::new(),
-            web_settings: RwLock::default(),
+            user_lifecycle: KomgaUserLifecycle::new(
+                main.clone(),
+                sessions.clone(),
+                password_encoder.clone(),
+                events.clone(),
+            ),
+            authentication_activity: AuthenticationActivityRecorder::start(main.clone()),
+            kepub_converter: KepubConverter::start(&settings, config.komga.kobo.kepubify_path.clone()).await,
+            db: main,
+            tasks_db: tasks,
+            configured_port,
+            configured_context_path,
+            settings,
+            events,
+            sessions,
+            password_encoder,
+            oauth2,
             http,
             config,
         })))
     }
+}
 
-    pub fn web_settings(&self) -> WebSettings {
-        *self.web_settings.read().unwrap_or_else(PoisonError::into_inner)
+/// Settings of the database replace the configuration. Ports `WebServerConfiguration.kt`.
+fn customize(config: &mut Config, settings: &SettingsProvider) {
+    let settings = settings.get();
+    if let Some(port) = settings.server_port {
+        match u16::try_from(port) {
+            Ok(port) if port > 1 => config.server.port = port,
+            _ => tracing::warn!("Ignoring invalid server port: {port}"),
+        }
     }
-
-    /// Must be called at startup and when the settings change.
-    pub fn set_web_settings(&self, settings: WebSettings) {
-        *self.web_settings.write().unwrap_or_else(PoisonError::into_inner) = settings;
+    if let Some(path) = &settings.server_context_path {
+        if path.starts_with('/') && !path.ends_with('/') {
+            config.server.context_path = Some(path.clone());
+        } else {
+            tracing::warn!("Ignoring invalid server context path: {path}");
+        }
     }
 }
 

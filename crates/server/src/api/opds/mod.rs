@@ -1,5 +1,6 @@
 //! Ports the package `interfaces.api.opds`.
 pub mod opds_common;
+pub mod opds_generator;
 pub mod v1;
 pub mod v2;
 

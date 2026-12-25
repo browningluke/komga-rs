@@ -182,6 +182,12 @@ impl From<StatusCode> for ApiError {
     }
 }
 
+impl From<komga_db::DbError> for ApiError {
+    fn from(error: komga_db::DbError) -> Self {
+        Self::internal(error)
+    }
+}
+
 /// Controllers of the original catch most of these, and answer with the code or the message.
 /// Where one of them uses another status, the handler has to map the error itself.
 impl From<komga_core::Error> for ApiError {

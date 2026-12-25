@@ -1,6 +1,6 @@
 use komga_core::config::Config;
 use komga_server::state::AppState;
-use komga_server::{logging, server};
+use komga_server::{background, logging, server};
 
 #[global_allocator]
 static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
@@ -20,5 +20,14 @@ fn main() -> anyhow::Result<()> {
         .max_blocking_threads(64)
         .enable_all()
         .build()?
-        .block_on(async { server::run(AppState::new(config)?).await })
+        .block_on(async {
+            let state = AppState::new(config).await?;
+            let arguments: Vec<String> = std::env::args_os()
+                .skip(1)
+                .filter_map(|a| a.into_string().ok())
+                .collect();
+            background::on_startup(&state, &arguments).await?;
+            background::start(&state);
+            server::run(state).await
+        })
 }

@@ -15,6 +15,10 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use md5::{Digest, Md5};
 
+/// Put in the extensions of a response which doesn't come from a controller, like a redirect to the login page.
+#[derive(Clone, Copy)]
+pub struct BeforeHandler;
+
 /// The header with the id of the session, for clients without cookies.
 pub const SESSION_HEADER: &str = "X-Auth-Token";
 
@@ -73,7 +77,8 @@ pub async fn filter(State(state): State<AppState>, mut request: Request, next: N
         for (name, value) in &parts.headers {
             // the body is not the one the handler described, and the router adds Allow to refused requests
             let is_replaced = matches!(*name, header::CONTENT_TYPE | header::CONTENT_LENGTH | header::ALLOW);
-            if !is_replaced && (*name == header::VARY || !response.headers().contains_key(name)) {
+            let is_list = matches!(*name, header::VARY | header::SET_COOKIE);
+            if !is_replaced && (is_list || !response.headers().contains_key(name)) {
                 response.headers_mut().append(name, value.clone());
             }
         }
@@ -110,13 +115,18 @@ fn request_info(state: &AppState, request: &Request) -> Result<RequestInfo, Box<
     let mut info = Values::new(headers, config.ssl.is_some(), context_path, path, remote_address);
     if is_under(path, "/kobo") && !has_forwarded_headers(headers) {
         // Kobo devices don't send the port in the Host header
-        info.port = Some(state.web_settings().kobo_port.unwrap_or(config.port));
+        info.port = Some(kobo_port(state));
         info.remove_default_port();
     }
     if config.forward_headers && info.apply_forwarded_headers(headers).is_err() {
         return Err(Box::new(StatusCode::BAD_REQUEST.into_response()));
     }
     Ok(info.into())
+}
+
+fn kobo_port(state: &AppState) -> u16 {
+    let port = state.settings.get().kobo_port.and_then(|p| p.try_into().ok());
+    port.unwrap_or(state.config.server.port)
 }
 
 /// Same as `StrictHttpFirewall`: refuses paths which could be understood in several ways.
@@ -210,6 +220,9 @@ fn check_cors(allowed_origins: &[String], is_preflight: bool, headers: &HeaderMa
 }
 
 async fn after_handler(mut response: Response, method: &Method, headers: &HeaderMap, info: &Values) -> Response {
+    if response.extensions().get::<BeforeHandler>().is_some() {
+        return response;
+    }
     // the router found the path, but not the method
     let error = response.extensions().get::<ApiError>();
     let mut is_handled = !error.is_some_and(|e| e.is_before_handler());

@@ -2,13 +2,17 @@
 //!
 //! Authentication puts a [`KomgaPrincipal`] in the extensions of the request. Without one, only public paths work.
 use super::error::ApiError;
+use super::filters::BeforeHandler;
+use super::negotiation;
+use super::request::RequestInfo;
+use crate::api::opds::opds_generator;
 use crate::state::AppState;
 use axum::extract::{FromRequestParts, OptionalFromRequestParts, Request, State};
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use komga_core::model::{KomgaUser, UserRole};
+use komga_core::model::{ApiKey, KomgaUser, UserRole};
 use std::convert::Infallible;
 use std::sync::Arc;
 
@@ -16,9 +20,18 @@ use std::sync::Arc;
 #[derive(Clone, Debug)]
 pub struct KomgaPrincipal {
     pub user: Arc<KomgaUser>,
+    /// The key which was used for this request, if there was one.
+    pub api_key: Option<Arc<ApiKey>>,
 }
 
 impl KomgaPrincipal {
+    pub fn new(user: KomgaUser) -> Self {
+        KomgaPrincipal {
+            user: Arc::new(user),
+            api_key: None,
+        }
+    }
+
     pub fn has_role(&self, role: UserRole) -> bool {
         self.user.roles.contains(&role)
     }
@@ -87,8 +100,6 @@ fn is_public(path: &str) -> bool {
     ];
     PUBLIC.contains(&path)
         || is_under(path, "/api/v1/fonts/resource")
-        || is_under(path, "/oauth2/authorization")
-        || is_under(path, "/login/oauth2/code")
         // `/api/v1/books/{bookId}/resource/**`
         || path
             .strip_prefix("/api/v1/books/")
@@ -96,40 +107,114 @@ fn is_public(path: &str) -> bool {
             .is_some_and(|(_, rest)| is_under(rest, "resource"))
 }
 
+/// In the extensions of the response when a request was refused because it has no user.
+#[derive(Clone, Copy)]
+pub struct AnonymousRefused;
+
 /// Refuses requests before they are routed, so that unknown paths are not found only for users.
-pub async fn authorize(State(state): State<AppState>, request: Request, next: Next) -> Response {
+pub async fn authorize(State(state): State<AppState>, info: RequestInfo, request: Request, next: Next) -> Response {
     let path = request.uri().path();
     let management_path = &state.config.management.base_path;
     let principal: Option<&KomgaPrincipal> = request.extensions().get();
     let has_role = |role| principal.is_some_and(|p| p.has_role(role));
-    let error = match FilterChain::of(path, management_path) {
-        None => None,
-        Some(FilterChain::Kobo) => (!has_role(UserRole::KoboSync)).then(forbidden),
-        Some(FilterChain::Kosync) => (!has_role(UserRole::KoreaderSync)).then(forbidden),
-        Some(FilterChain::Main) if is_public(path) => None,
+    let chain = FilterChain::of(path, management_path);
+    let is_allowed = match chain {
+        None => true,
+        Some(FilterChain::Kobo) => has_role(UserRole::KoboSync),
+        Some(FilterChain::Kosync) => has_role(UserRole::KoreaderSync),
+        Some(FilterChain::Main) if is_public(path) => true,
         Some(FilterChain::Main) if !management_path.is_empty() && is_under(path, management_path) => {
-            let is_health = is_under(&path[management_path.len()..], "/health");
-            match principal {
-                _ if is_health || has_role(UserRole::Admin) => None,
-                Some(_) => Some(forbidden()),
-                None => Some(unauthorized()),
-            }
+            is_under(&path[management_path.len()..], "/health") || has_role(UserRole::Admin)
         }
-        Some(FilterChain::Main) => principal.is_none().then(unauthorized),
+        // the valid ones were handled by the authentication
+        Some(FilterChain::Main) if is_under(path, "/oauth2") || is_under(path, "/login") => false,
+        Some(FilterChain::Main) => principal.is_some(),
     };
-    let Some(error) = error else {
+    if is_allowed {
         return next.run(request).await;
-    };
-    let is_script = request
-        .headers()
-        .get("x-requested-with")
-        .is_some_and(|v| v == "XMLHttpRequest");
-    if is_script && error.status() == StatusCode::UNAUTHORIZED {
-        // browsers would ask for a password if there was a WWW-Authenticate header
-        let error = ApiError::from(StatusCode::UNAUTHORIZED);
-        return error.without_body().before_handler().into_response();
     }
+    if principal.is_some() {
+        return forbidden().before_handler().into_response();
+    }
+    let mut response = match chain {
+        Some(FilterChain::Main) => entry_point(path, &info, request.headers(), state.oauth2.is_enabled()),
+        _ => forbidden().before_handler().into_response(),
+    };
+    response.extensions_mut().insert(AnonymousRefused);
+    response
+}
+
+/// Asks the client to log in. The first match wins, and the document of OPDS is the default, like with the
+/// `DelegatingAuthenticationEntryPoint` of the original server.
+fn entry_point(path: &str, info: &RequestInfo, headers: &HeaderMap, has_login_page: bool) -> Response {
+    if !is_under(path, "/opds/v2") {
+        if is_script(headers) || accepts_api_response(headers) {
+            return basic_entry_point(headers);
+        }
+        let pages = ["application/xhtml+xml", "image/*", "text/html", "text/plain"];
+        if has_login_page && accepts_one_of(headers, &pages) {
+            return redirect(&format!("{}/login", info.base_url()));
+        }
+    }
+    opds_generator::authentication_entry_point(info)
+}
+
+/// Asks for HTTP Basic, except scripts: browsers would show their own dialog.
+pub fn basic_entry_point(headers: &HeaderMap) -> Response {
+    let error = match is_script(headers) {
+        true => ApiError::from(StatusCode::UNAUTHORIZED).without_body(),
+        false => unauthorized(),
+    };
     error.before_handler().into_response()
+}
+
+pub fn redirect(location: &str) -> Response {
+    // the host is chosen by the client
+    let Ok(location) = HeaderValue::try_from(location) else {
+        return ApiError::bad_request("Invalid host").before_handler().into_response();
+    };
+    let mut response = (StatusCode::FOUND, [(header::LOCATION, location)]).into_response();
+    response.extensions_mut().insert(BeforeHandler);
+    response
+}
+
+pub fn is_script(headers: &HeaderMap) -> bool {
+    headers.get("x-requested-with").is_some_and(|v| v == "XMLHttpRequest")
+}
+
+/// Whether the client is not a browser, as decided by `HttpBasicConfigurer`.
+pub fn accepts_api_response(headers: &HeaderMap) -> bool {
+    const TYPES: &[&str] = &[
+        "application/atom+xml",
+        "application/x-www-form-urlencoded",
+        "application/json",
+        "application/octet-stream",
+        "application/xml",
+        "multipart/form-data",
+        "text/xml",
+    ];
+    let Ok(ranges) = negotiation::accept(headers) else {
+        return false;
+    };
+    match ranges.first() {
+        None => true,
+        Some(first) if first.is_all() && !first.has_parameters => true,
+        Some(_) => !ranges.iter().any(|r| r.is_compatible_with("text/html")) && accepts_one_of(headers, TYPES),
+    }
+}
+
+/// `*/*` and invalid headers don't count.
+fn accepts_one_of(headers: &HeaderMap, types: &[&str]) -> bool {
+    let ranges = negotiation::accept(headers).unwrap_or_default();
+    let mut ranges = ranges.iter().filter(|r| !r.is_all());
+    ranges.any(|range| types.iter().any(|t| range.is_compatible_with(t)))
+}
+
+/// Whether the original server remembers the refused page, for which it creates a session.
+pub fn is_page_remembered(path: &str, headers: &HeaderMap) -> bool {
+    let is_icon = path.rsplit('/').next().is_some_and(|name| name.starts_with("favicon."));
+    let others = ["application/json", "multipart/form-data", "text/event-stream"];
+    !is_icon && !is_script(headers) && !accepts_one_of(headers, &others)
 }
 
 fn unauthorized() -> ApiError {
@@ -137,7 +222,7 @@ fn unauthorized() -> ApiError {
     ApiError::new(StatusCode::UNAUTHORIZED, "Unauthorized").with_header(header::WWW_AUTHENTICATE, challenge)
 }
 
-fn forbidden() -> ApiError {
+pub fn forbidden() -> ApiError {
     ApiError::new(StatusCode::FORBIDDEN, "Forbidden")
 }
 

@@ -3,6 +3,7 @@ pub mod announcement;
 pub mod book;
 pub mod claim;
 pub mod client_settings;
+pub mod dto;
 pub mod file_system;
 pub mod fonts;
 pub mod historical_event;

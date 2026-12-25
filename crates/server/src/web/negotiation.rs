@@ -16,6 +16,7 @@ pub struct MediaRange {
     pub kind: String,
     pub subtype: String,
     pub quality: f32,
+    pub has_parameters: bool,
 }
 
 impl MediaRange {
@@ -31,8 +32,9 @@ impl MediaRange {
         if !is_token(kind) || !is_token(subtype) || (kind == "*" && subtype != "*") {
             return None;
         }
-        let mut quality = 1.0;
+        let (mut quality, mut has_parameters) = (1.0, false);
         for parameter in parts {
+            has_parameters = true;
             if let Some((name, value)) = parameter.split_once('=')
                 && name.trim().eq_ignore_ascii_case("q")
             {
@@ -43,6 +45,7 @@ impl MediaRange {
             kind: kind.to_string(),
             subtype: subtype.to_string(),
             quality,
+            has_parameters,
         })
     }
 
@@ -61,6 +64,11 @@ impl MediaRange {
                     .is_some_and(|suffix| b.ends_with(&format!("+{suffix}")))
         };
         self.kind == other.kind && (matches(&self.subtype, &other.subtype) || matches(&other.subtype, &self.subtype))
+    }
+
+    /// `*/*`, with or without a quality.
+    pub fn is_all(&self) -> bool {
+        self.kind == "*"
     }
 
     fn wildcards(&self) -> u8 {
