@@ -25,6 +25,35 @@ static URI: LazyLock<Option<Regex>> = LazyLock::new(|| {
     .ok()
 });
 
+/// Whether `URI(uri)` can be created. Only the syntax is checked: a host which is not valid is any other name.
+pub fn is_valid(uri: &str) -> bool {
+    static SYNTAX: LazyLock<Option<Regex>> = LazyLock::new(|| {
+        let unreserved = r"a-zA-Z0-9_\-!.~'()*";
+        let escaped = r"%[0-9a-fA-F]{2}|[^\x00-\x7f\p{Z}\p{Cc}]";
+        let uric = format!(r"(?:[{unreserved};/?:@&=+$,\[\]]|{escaped})");
+        let path = format!(r"(?:[{unreserved}:@&=+$,;/]|{escaped})*");
+        let tail = format!(r"(?: \? {uric}* )? (?: \# {uric}* )?");
+        let scheme = r"[a-zA-Z][a-zA-Z0-9+\-.]* :";
+        Regex::new(&format!(
+            r"(?x)^(?:
+            {scheme} (?:[{unreserved};?:@&=+$,\[\]]|{escaped}) {uric}* (?: \# {uric}* )?
+            | (?: {scheme} )? // (?: [{unreserved}$,;:@&=+]|{escaped} )+ (?: / {path} )? {tail}
+            | (?: {scheme} )? // (?: (?:[{unreserved};:&=+$,]|{escaped})* @ )?
+                \[ (?P<ipv6>[0-9a-fA-F:.]+) (?: % [a-zA-Z0-9_.%]+ )? \] (?: : [0-9]* )? (?: / {path} )? {tail}
+            | (?: {scheme} )? // (?: / {path} {tail} | \? {uric}* (?: \# {uric}* )? | \# {uric}* )
+            | (?: {scheme} )? / (?: (?:[{unreserved}:@&=+$,;]|{escaped}) {path} )? {tail}
+            | (?:[{unreserved}@&=+$,;]|{escaped})* (?: / {path} )? {tail}
+            )$"
+        ))
+        .ok()
+    });
+    let captures = SYNTAX.as_ref().and_then(|syntax| syntax.captures(uri));
+    captures.is_some_and(|c| {
+        let ipv6 = c.name("ipv6").map(|a| a.as_str());
+        ipv6.is_none_or(|a| a.parse::<Ipv6Addr>().is_ok())
+    })
+}
+
 /// Same as `URI(uri).host`, or None if it can't be parsed.
 pub fn host(uri: &str) -> Option<&str> {
     let captures = URI.as_ref()?.captures(uri)?;
@@ -41,6 +70,67 @@ pub fn host(uri: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Results taken from the original server.
+    #[test]
+    fn syntax() {
+        for uri in [
+            "http://a/b",
+            "http://a_b/x",
+            "http:///x",
+            "http://?q",
+            "http://#f",
+            "http:foo",
+            "mailto:a@b",
+            "",
+            "http://a/%20",
+            "http://a?x[y]=1",
+            "http://a:99999/",
+            "http://a:/x",
+            "http://a:-1/",
+            "http://u:p@a/",
+            "http://u@v@a/",
+            "http://é/x",
+            "http://a/é",
+            "http://[::1]:80/x",
+            "http://-a/",
+            "http://a..b/",
+            "http://1.2.3.400/",
+            "file:/x",
+            "file:x",
+            "ftp://x/y",
+            "jar:file:/x!/y",
+            "HTTP://A/B",
+            "http://a%20b/",
+            "http://a;b/",
+            "http://[::1%25eth0]/",
+            "http://:80/",
+            "http://@/",
+            "http://a/'()*!~;:@&=+$,",
+        ] {
+            assert!(is_valid(uri), "{uri}");
+        }
+        for uri in [
+            " http://a",
+            "http://a/b c",
+            "http://",
+            "http:",
+            "http:foo bar",
+            "http://a/<b>",
+            "http://a/{x}",
+            "http://a/%zz",
+            "http://a/[x]",
+            "http://a/#a#b",
+            "http://a/b?c d",
+            "http://a/^",
+            "http://a/|",
+            "http://a/`",
+            "http://a/\"",
+            "http://[::g]/",
+        ] {
+            assert!(!is_valid(uri), "{uri}");
+        }
+    }
 
     /// Results taken from Java.
     #[test]

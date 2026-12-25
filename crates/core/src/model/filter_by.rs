@@ -1,3 +1,4 @@
+use crate::named_enum;
 use indexmap::IndexSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,12 +15,7 @@ pub struct FilterBy {
     pub ids: IndexSet<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FilterTags {
-    Series,
-    Book,
-    Both,
-}
+named_enum!(FilterTags { Series = "SERIES", Book = "BOOK", Both = "BOTH" });
 
 /// Only the first filter which is not empty is used.
 pub fn unpack_filters(
