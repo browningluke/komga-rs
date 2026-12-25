@@ -13,7 +13,7 @@ use komga_media::mediacontainer::content_detector::{detect_media_type_file, is_i
 use komga_media::mediacontainer::divina::DivinaExtractor;
 use komga_media::mediacontainer::epub::{self, EpubPackage};
 use komga_media::mediacontainer::pdf_extractor;
-use komga_media::zip_file::get_zip_entry_bytes;
+use komga_media::zip_file::{MAX_PAGE_SIZE, get_zip_entry_bytes};
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -285,7 +285,7 @@ pub fn get_page_content(book: &BookWithMedia, number: i32) -> Result<Vec<u8>> {
 }
 
 fn get_page_bytes(book: &BookWithMedia, page: &BookPage) -> Result<Vec<u8>> {
-    get_file_content(book, &page.file_name)
+    get_file_content(book, &page.file_name, MAX_PAGE_SIZE)
 }
 
 /// The page as a document of its own. Only for PDF.
@@ -298,14 +298,15 @@ pub fn get_page_content_raw(book: &BookWithMedia, number: i32) -> Result<TypedBy
     pdf_extractor::get_page_content_as_pdf(&book.book.path(), number)
 }
 
-pub fn get_file_content(book: &BookWithMedia, file_name: &str) -> Result<Vec<u8>> {
+/// Fails if the content is above `max_size`, see the limits in [`komga_media::zip_file`].
+pub fn get_file_content(book: &BookWithMedia, file_name: &str, max_size: u64) -> Result<Vec<u8>> {
     check_ready(book)?;
     let media_type = book.media.media_type.as_deref().and_then(MediaType::from_media_type);
     let path = book.book.path();
     match media_type {
-        Some(MediaType::Epub) => get_zip_entry_bytes(&path, file_name),
+        Some(MediaType::Epub) => get_zip_entry_bytes(&path, file_name, max_size),
         Some(media_type) => match DivinaExtractor::for_media_type(media_type) {
-            Some(extractor) => extractor.get_entry_stream(&path, file_name),
+            Some(extractor) => extractor.get_entry_stream(&path, file_name, max_size),
             None => Err(unsupported("Extractor does not support extraction of files")),
         },
         None => Err(unsupported("Extractor does not support extraction of files")),

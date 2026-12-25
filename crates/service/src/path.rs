@@ -1,6 +1,7 @@
 //! Names of files like in Kotlin, where `.cbz` has an extension but no name, unlike in Rust.
 use chrono::{DateTime, Local, NaiveDateTime};
-use std::fs::Metadata;
+use std::fs::{File, Metadata};
+use std::io::{self, Read};
 use std::path::Path;
 
 /// Empty for the root directory.
@@ -23,6 +24,16 @@ pub fn updated_time(metadata: &Metadata) -> std::io::Result<NaiveDateTime> {
     // not all file systems have a creation date
     let time = metadata.created().map_or(modified, |created| created.max(modified));
     Ok(DateTime::<Local>::from(time).naive_local())
+}
+
+/// The whole file, or an error if it's above `max_size`.
+pub fn read_file(path: &Path, max_size: u64) -> io::Result<Vec<u8>> {
+    let mut content = vec![];
+    File::open(path)?.take(max_size + 1).read_to_end(&mut content)?;
+    match content.len() as u64 > max_size {
+        true => Err(io::Error::new(io::ErrorKind::InvalidData, "file is too big")),
+        false => Ok(content),
+    }
 }
 
 #[cfg(test)]

@@ -11,8 +11,12 @@ use std::sync::LazyLock;
 type Result<T> = std::result::Result<T, String>;
 
 const MAX_DEPTH: usize = 1000;
-/// Metadata files are small. This only protects the memory.
-const MAX_SIZE: usize = 50 * 1024 * 1024;
+/// Metadata files are small, even with a description of each page. These limits only protect the memory: an element with
+/// 4 characters needs more than 100 bytes.
+pub const MAX_SIZE: usize = 10 << 20;
+const MAX_ELEMENTS: usize = 500_000;
+/// Of one element. Each one is compared with all the others.
+const MAX_ATTRIBUTES: usize = 1000;
 
 const SCHEMA_INSTANCE: &str = "http://www.w3.org/2001/XMLSchema-instance";
 
@@ -150,6 +154,7 @@ pub fn parse(data: &[u8]) -> Result<Element> {
     let mut open: Vec<Element> = vec![];
     let mut pending = String::new();
     let mut is_first = true;
+    let mut count = 0;
     loop {
         let event = reader.read_event().map_err(|e| e.to_string())?;
         let is_empty = matches!(event, Event::Empty(_));
@@ -173,6 +178,10 @@ pub fn parse(data: &[u8]) -> Result<Element> {
             Event::Start(tag) | Event::Empty(tag) => {
                 if open.len() >= MAX_DEPTH {
                     return Err("too many nested elements".to_owned());
+                }
+                count += 1;
+                if count > MAX_ELEMENTS {
+                    return Err("too many elements".to_owned());
                 }
                 if let Some(parent) = open.last_mut() {
                     parent.has_text_before_child |= !pending.trim().is_empty();
@@ -248,7 +257,10 @@ fn start_element(reader: &NsReader<&[u8]>, tag: &BytesStart, version: XmlVersion
     };
     let raw = tag.attributes_raw();
     let mut end = 0;
-    for attribute in tag.attributes() {
+    for (count, attribute) in tag.attributes().enumerate() {
+        if count >= MAX_ATTRIBUTES {
+            return Err("too many attributes".to_owned());
+        }
         let attribute = attribute.map_err(|e| e.to_string())?;
         let name = attribute.key.as_ref();
         check_name(name)?;
@@ -536,6 +548,21 @@ mod tests {
             assert!(Root::parse(xml.as_bytes()).is_err(), "{xml}");
         }
         assert!(Root::parse(format!("{}{}", "<a>".repeat(1500), "</a>".repeat(1500)).as_bytes()).is_err());
+    }
+
+    #[test]
+    fn huge_documents_are_errors() {
+        let error = |xml: String| Root::parse(xml.as_bytes()).unwrap_err();
+        assert_eq!(
+            error(format!("<r>{}</r>", "<a/>".repeat(MAX_ELEMENTS))),
+            "too many elements"
+        );
+        assert_eq!(error("<a>".repeat(MAX_DEPTH + 1)), "too many nested elements");
+        assert_eq!(error(format!("<r>{}</r>", " ".repeat(MAX_SIZE))), "document is too big");
+        let attributes: String = (0..500_000).map(|i| format!(" a{i}=''")).collect();
+        assert_eq!(error(format!("<r{attributes}/>")), "too many attributes");
+        let laughs = r#"<!DOCTYPE r [<!ENTITY a "ha"><!ENTITY b "&a;&a;&a;">]><r Text="x"><Text>&b;</Text></r>"#;
+        assert!(Root::parse(laughs.as_bytes()).is_err());
     }
 
     #[test]

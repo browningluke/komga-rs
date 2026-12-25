@@ -5,6 +5,7 @@ use komga_core::text::fold_case;
 use komga_core::url::path_to_url;
 use komga_media::image::analyzer::get_dimension;
 use komga_media::mediacontainer::content_detector::{detect_media_type, is_image, read_prefix};
+use komga_media::zip_file::MAX_PAGE_SIZE;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
@@ -52,7 +53,7 @@ fn get_thumbnails(directory: &Path, owner_id: &str, is_match: impl Fn(&str) -> b
         // the start of the file is enough for most images
         let mut dimension = get_dimension(&data);
         if dimension.is_none() {
-            file.read_to_end(&mut data)?;
+            file.take(MAX_PAGE_SIZE).read_to_end(&mut data)?;
             dimension = get_dimension(&data);
         }
         let dimension = dimension.unwrap_or(Dimension { width: 0, height: 0 });

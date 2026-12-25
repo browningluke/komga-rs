@@ -4,7 +4,7 @@ use komga_core::{Error, Result};
 use komga_media::hash::compute_hash;
 use komga_media::mediacontainer::content_detector::detect_media_type_file;
 use komga_media::mediacontainer::divina::DivinaExtractor::{self, Rar, Zip};
-use komga_media::zip_file::{ZipFile, ZipStream, ZipWriter, get_zip_entry_bytes};
+use komga_media::zip_file::{MAX_FILE_SIZE, ZipFile, ZipStream, ZipWriter, get_zip_entry_bytes};
 use std::path::{Path, PathBuf};
 
 const PNG: &str = "b7fe3281eff6157695ecbb76bb89f8a2";
@@ -35,7 +35,9 @@ fn readable(extractor: DivinaExtractor, name: &str) -> Vec<String> {
     let entries = entries(extractor, name).into_iter().filter(|e| e.media_type.is_some());
     entries
         .map(|e| {
-            let bytes = extractor.get_entry_stream(&fixture(name), &e.name).unwrap();
+            let bytes = extractor
+                .get_entry_stream(&fixture(name), &e.name, MAX_FILE_SIZE)
+                .unwrap();
             if e.media_type.as_deref() == Some("image/png") {
                 assert_eq!(compute_hash(&bytes), PNG, "{}", e.name);
                 assert_eq!(
@@ -81,7 +83,9 @@ fn given_archives_when_parsing_for_entries_then_returns_all_images() {
                     analyze_dimensions.then_some(Dimension { width: 48, height: 48 })
                 );
                 assert_eq!(entry.file_size, Some(3108));
-                let bytes = extractor.get_entry_stream(&upstream(&name), &entry.name).unwrap();
+                let bytes = extractor
+                    .get_entry_stream(&upstream(&name), &entry.name, MAX_FILE_SIZE)
+                    .unwrap();
                 assert_eq!(bytes.len(), 3108);
             }
         }
@@ -161,7 +165,11 @@ fn duplicate_names_return_the_first_file() {
     for (extractor, name) in [(Zip, "dups.zip"), (Rar, "r4dups.rar")] {
         assert_eq!(names(extractor, name), ["a.png", "a.png"]);
         assert_eq!(
-            compute_hash(&extractor.get_entry_stream(&fixture(name), "a.png").unwrap()),
+            compute_hash(
+                &extractor
+                    .get_entry_stream(&fixture(name), "a.png", MAX_FILE_SIZE)
+                    .unwrap()
+            ),
             PNG
         );
     }
@@ -189,7 +197,7 @@ fn damaged_files_dont_hide_the_others() {
     for name in ["r4badcrc.rar", "r5badcrc.rar"] {
         assert_eq!(readable(Rar, name), ["b.png"]);
         assert_eq!(names(Rar, name), ["a.png", "b.png"]);
-        assert!(Rar.get_entry_stream(&fixture(name), "a.png").is_err());
+        assert!(Rar.get_entry_stream(&fixture(name), "a.png", MAX_FILE_SIZE).is_err());
     }
     assert_eq!(readable(Rar, "r4trunc.rar"), ["dir\\p2.png", "dir\\p10.png"]);
 }
@@ -208,11 +216,11 @@ fn damaged_archives_are_errors() {
 #[test]
 fn missing_entries() {
     assert!(matches!(
-        get_zip_entry_bytes(&fixture("order.zip"), "nope"),
+        get_zip_entry_bytes(&fixture("order.zip"), "nope", MAX_FILE_SIZE),
         Err(Error::EntryNotFound(_))
     ));
     assert!(matches!(
-        Rar.get_entry_stream(&fixture("r4dirs.rar"), "nope"),
+        Rar.get_entry_stream(&fixture("r4dirs.rar"), "nope", MAX_FILE_SIZE),
         Err(Error::EntryNotFound(_))
     ));
 }
@@ -239,8 +247,11 @@ fn converts_rar_to_zip() {
     let rar = fixture("r4dirs.rar");
     let mut zip = ZipWriter::new(vec![]);
     for entry in entries(Rar, "r4dirs.rar") {
-        zip.add(&entry.name, &Rar.get_entry_stream(&rar, &entry.name).unwrap()[..])
-            .unwrap();
+        zip.add(
+            &entry.name,
+            &Rar.get_entry_stream(&rar, &entry.name, MAX_FILE_SIZE).unwrap()[..],
+        )
+        .unwrap();
     }
     let large = vec![7; 200_000];
     zip.add("\u{e9}/large.bin", &large[..]).unwrap();
@@ -249,7 +260,7 @@ fn converts_rar_to_zip() {
     std::fs::write(&file, zip.finish().unwrap()).unwrap();
 
     assert_eq!(detect_media_type_file(file.path()).unwrap(), "application/zip");
-    let read = |name: &str| get_zip_entry_bytes(file.path(), name).unwrap();
+    let read = |name: &str| get_zip_entry_bytes(file.path(), name, MAX_FILE_SIZE).unwrap();
     // a backslash without any slash becomes one, which Komga does too when it reads the archives it wrote
     assert_eq!(compute_hash(&read("dir/p10.png")), PNG);
     assert_eq!(compute_hash(&read("cover.jpg")), JPEG);
@@ -282,8 +293,14 @@ fn streams_archives() {
     let zip = ZipFile::open(file.path()).unwrap();
     let entries: Vec<_> = zip.entries.iter().map(|e| (e.name.as_str(), e.size)).collect();
     assert_eq!(entries, [("1 - \u{e9}.cbz", 200_000), ("2 - empty.cbz", 0)]);
-    assert_eq!(get_zip_entry_bytes(file.path(), "1 - \u{e9}.cbz").unwrap(), large);
-    assert_eq!(get_zip_entry_bytes(file.path(), "2 - empty.cbz").unwrap(), b"");
+    assert_eq!(
+        get_zip_entry_bytes(file.path(), "1 - \u{e9}.cbz", MAX_FILE_SIZE).unwrap(),
+        large
+    );
+    assert_eq!(
+        get_zip_entry_bytes(file.path(), "2 - empty.cbz", MAX_FILE_SIZE).unwrap(),
+        b""
+    );
 
     let mut out = vec![];
     ZipStream::default().finish(&mut out);

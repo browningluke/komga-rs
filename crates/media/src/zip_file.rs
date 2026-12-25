@@ -8,8 +8,23 @@ use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::FileExt;
 use std::path::Path;
 
-/// Bigger entries can't be loaded in memory, like in Java.
-pub const MAX_ENTRY_SIZE: u64 = i32::MAX as u64;
+/// Limits for what is loaded in memory. Compressed files can be a thousand times bigger than they look.
+///
+/// For images. An uncompressed one with 80 million pixels still fits.
+pub const MAX_PAGE_SIZE: u64 = 256 << 20;
+/// For the XML and HTML files of EPUB books. The biggest ones have images inside of them.
+pub const MAX_DOCUMENT_SIZE: u64 = 64 << 20;
+/// For anything else, like the videos of EPUB books.
+pub const MAX_FILE_SIZE: u64 = 512 << 20;
+/// Bigger entries can't be written.
+const MAX_ENTRY_SIZE: u64 = i32::MAX as u64;
+/// Contents above the size in the directory are errors, because decisions were made from this size. Up to here they
+/// don't matter.
+const MAX_UNDECLARED_SIZE: u64 = 8 << 20;
+/// The list of entries is in memory.
+pub(crate) const MAX_ENTRIES: usize = 100_000;
+/// Entries can only add up to more than the whole file when they share their content, to waste the time of readers.
+const MAX_SHARED_CONTENT: u64 = 10;
 
 const END_LEN: u64 = 22;
 const STORED: u16 = 0;
@@ -89,16 +104,21 @@ impl ZipFile {
         })
     }
 
-    pub fn read(&self, entry: &ZipEntry) -> io::Result<Vec<u8>> {
+    /// Fails if the content is above `max_size`, which is one of the limits of this module.
+    pub fn read(&self, entry: &ZipEntry, max_size: u64) -> io::Result<Vec<u8>> {
+        if entry.size > max_size {
+            return Err(invalid(format!("entry {} is too big", entry.name)));
+        }
         // the size is not trusted for more than a first guess
         let mut bytes = Vec::with_capacity(entry.size.min(64 * 1024 * 1024) as usize);
-        read_limited(&mut self.reader(entry)?, &mut bytes)?;
+        let max_size = entry.size.max(MAX_UNDECLARED_SIZE).min(max_size);
+        read_limited(&mut self.reader(entry)?, &mut bytes, max_size)?;
         Ok(bytes)
     }
 
     /// Fails if the content is damaged, which [`ZipFile::read`] doesn't notice.
     pub fn read_verified(&self, entry: &ZipEntry) -> io::Result<Vec<u8>> {
-        let bytes = self.read(entry)?;
+        let bytes = self.read(entry, MAX_FILE_SIZE)?;
         if bytes.len() as u64 != entry.size || crc32(&bytes) != entry.crc {
             return Err(invalid(format!("entry {} is damaged", entry.name)));
         }
@@ -112,7 +132,7 @@ impl ZipFile {
             let mut file = archive.by_index(i)?;
             if file.header_start() == entry.header_offset {
                 let mut bytes = vec![];
-                read_limited(&mut file, &mut bytes)?;
+                read_limited(&mut file, &mut bytes, MAX_PAGE_SIZE)?;
                 return Ok(bytes);
             }
         }
@@ -155,10 +175,15 @@ impl ZipFile {
                 return Err(invalid("central directory is empty, can't expand corrupt archive"));
             }
         }
+        let mut total_size = 0u64;
         while signature == *b"PK\x01\x02" {
             let mut entry = read_entry(&mut reader, shift, start)?;
             if read_local_headers {
                 self.resolve_local_header(&mut entry, start)?;
+            }
+            total_size = total_size.saturating_add(entry.entry.compressed_size);
+            if self.entries.len() >= MAX_ENTRIES || total_size / MAX_SHARED_CONTENT > file_len {
+                return Err(invalid("archive has too many entries"));
             }
             self.entries.push(entry.entry);
             reader.read_exact(&mut signature)?;
@@ -301,9 +326,9 @@ impl Read for Section<'_> {
     }
 }
 
-fn read_limited(reader: &mut dyn Read, bytes: &mut Vec<u8>) -> io::Result<()> {
-    let read = reader.take(MAX_ENTRY_SIZE + 1).read_to_end(bytes)?;
-    if read as u64 > MAX_ENTRY_SIZE {
+fn read_limited(reader: &mut dyn Read, bytes: &mut Vec<u8>, max_size: u64) -> io::Result<()> {
+    let read = reader.take(max_size + 1).read_to_end(bytes)?;
+    if read as u64 > max_size {
         Err(invalid("entry is too big"))
     } else {
         Ok(())
@@ -336,13 +361,13 @@ fn unsupported(message: String) -> io::Error {
     io::Error::new(io::ErrorKind::Unsupported, message)
 }
 
-/// Reads one entry of an archive.
-pub fn get_zip_entry_bytes(path: &Path, entry_name: &str) -> Result<Vec<u8>> {
+/// Reads one entry of an archive, up to `max_size`.
+pub fn get_zip_entry_bytes(path: &Path, entry_name: &str, max_size: u64) -> Result<Vec<u8>> {
     // most names are found without reading the local header of every entry
     for read_local_headers in [false, true] {
         let zip = ZipFile::open_with(path, read_local_headers)?;
         if let Some(entry) = zip.entry(entry_name) {
-            return Ok(zip.read(entry)?);
+            return Ok(zip.read(entry, max_size)?);
         }
     }
     Err(Error::EntryNotFound(format!("Entry does not exist: {entry_name}")))

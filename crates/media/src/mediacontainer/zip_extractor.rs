@@ -3,7 +3,7 @@ use super::content_detector::{detect_media_type, is_image, read_prefix};
 use super::divina::failed_entry;
 use crate::image::analyzer::get_dimension;
 use crate::natsort;
-use crate::zip_file::{MAX_ENTRY_SIZE, ZipEntry, ZipFile};
+use crate::zip_file::{MAX_PAGE_SIZE, ZipEntry, ZipFile};
 use komga_core::Result;
 use komga_core::model::{Dimension, MediaContainerEntry};
 use std::io::{self, Read};
@@ -42,7 +42,7 @@ fn analyze(zip: &ZipFile, entry: &ZipEntry, dimensions: bool) -> io::Result<(&'s
         return Ok((media_type, None));
     }
     let mut dimension = get_dimension(&data);
-    if dimension.is_none() && reader.take(MAX_ENTRY_SIZE).read_to_end(&mut data)? > 0 {
+    if dimension.is_none() && reader.take(MAX_PAGE_SIZE).read_to_end(&mut data)? > 0 {
         dimension = get_dimension(&data);
     }
     Ok((media_type, dimension))

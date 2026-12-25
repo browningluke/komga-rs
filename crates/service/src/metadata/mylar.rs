@@ -1,4 +1,5 @@
 //! Ports `MylarSeriesProvider.kt`: the `series.json` files of Mylar.
+use crate::path::read_file;
 use encoding_rs::{UTF_16BE, UTF_16LE};
 use komga_core::model::{Library, MetadataPatchTarget, Series, SeriesMetadataPatch, SeriesStatus};
 use komga_core::text::{java_trim, to_int_or_null};
@@ -6,6 +7,7 @@ use serde_json::{Map, Value};
 use std::io::ErrorKind;
 
 pub const SERIES_JSON: &str = "series.json";
+const MAX_SIZE: u64 = 10 << 20;
 
 pub fn should_library_handle_patch(library: &Library, target: MetadataPatchTarget) -> bool {
     target == MetadataPatchTarget::Series && library.import_mylar_series
@@ -16,7 +18,7 @@ pub fn get_series_metadata(series: &Series) -> Option<SeriesMetadataPatch> {
         tracing::debug!("Disabled for oneshot series, skipping");
         return None;
     }
-    let content = match std::fs::read(series.path().join(SERIES_JSON)) {
+    let content = match read_file(&series.path().join(SERIES_JSON), MAX_SIZE) {
         Ok(content) => Ok(content),
         Err(e) if e.kind() == ErrorKind::NotFound => {
             tracing::debug!("Series folder does not contain any {SERIES_JSON} file: {}", series.url);

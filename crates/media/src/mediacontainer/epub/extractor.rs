@@ -5,14 +5,15 @@ use crate::image::analyzer::get_dimension;
 use crate::kepub_converter;
 use crate::markup::{Document, Element, Syntax};
 use crate::mediacontainer::content_detector::is_image;
-use crate::zip_file::{ZipFile, get_zip_entry_bytes};
+use crate::zip_file::{MAX_DOCUMENT_SIZE, MAX_PAGE_SIZE, ZipFile, get_zip_entry_bytes};
 use komga_core::model::{BookPage, EpubTocEntry, MediaFile, MediaFileSubType, R2Location, R2Locator, TypedBytes};
 use komga_core::{Error, Result};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 pub fn is_epub(path: &Path) -> bool {
-    get_zip_entry_bytes(path, "mimetype").is_ok_and(|m| String::from_utf8_lossy(&m).trim() == "application/epub+zip")
+    let media_type = get_zip_entry_bytes(path, "mimetype", MAX_DOCUMENT_SIZE);
+    media_type.is_ok_and(|m| String::from_utf8_lossy(&m).trim() == "application/epub+zip")
 }
 
 /// The cover declared in the manifest, with its declared type.
@@ -29,10 +30,9 @@ pub fn get_cover(path: &Path) -> Result<Option<TypedBytes>> {
         .or_else(epub2_cover)
         .or_else(|| items().find(|i| i.id == "cover-image"));
     let Some(cover) = cover else { return Ok(None) };
-    let bytes = entry_bytes(
-        &epub.zip,
-        &normalize_href(epub.opf_dir.as_deref(), &url_decode(&cover.href)?),
-    )?;
+    let name = normalize_href(epub.opf_dir.as_deref(), &url_decode(&cover.href)?);
+    let entry = epub.zip.entry(&name);
+    let bytes = entry.map(|entry| epub.zip.read(entry, MAX_PAGE_SIZE)).transpose()?;
     Ok(bytes.map(|bytes| TypedBytes {
         bytes,
         media_type: cover.media_type.clone(),
@@ -126,7 +126,7 @@ pub fn get_divina_pages(
         pages.push(BookPage {
             media_type: (*media_type).clone(),
             dimension: if analyze_dimensions {
-                get_dimension(&epub.zip.read(entry)?)
+                get_dimension(&epub.zip.read(entry, MAX_PAGE_SIZE)?)
             } else {
                 None
             },

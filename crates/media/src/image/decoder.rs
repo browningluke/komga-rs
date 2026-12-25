@@ -1,7 +1,7 @@
 //! Decodes the first frame of all supported formats, with 8 bits per channel.
 use super::analyzer::{Format, dimension};
-use super::{Error, check_size, jpeg, jxl};
-use image::{DynamicImage, ImageFormat, ImageReader, Rgb, RgbImage, RgbaImage};
+use super::{Error, MAX_METADATA_SIZE, check_size, jpeg, jxl};
+use image::{DynamicImage, ImageFormat, ImageReader, Limits, Rgb, RgbImage, RgbaImage};
 use libheif_rs::{ColorSpace, HeifContext, LibHeif, RgbChroma};
 use std::io::Cursor;
 
@@ -10,6 +10,9 @@ pub fn decode(data: &[u8], min_edge: Option<u32>) -> Result<DynamicImage, Error>
     let format = Format::detect(data)?;
     let (width, height) = dimension(data)?;
     check_size(width.into(), height.into())?;
+    // up to 4 channels of 16 bits, twice, and what is next to the pixels
+    let mut limits = Limits::no_limits();
+    limits.max_alloc = Some(u64::from(width) * u64::from(height) * 16 + MAX_METADATA_SIZE);
     match format {
         Format::Jpeg => jpeg::decode(data, min_edge),
         Format::Jxl => jxl::decode(data),
@@ -18,9 +21,9 @@ pub fn decode(data: &[u8], min_edge: Option<u32>) -> Result<DynamicImage, Error>
         Format::Other(ImageFormat::WebP) => match webp::Decoder::new(data).decode() {
             Some(webp) => copy_webp(&webp),
             // animations are not supported by the simple decoder of libwebp
-            None => decode_other(data, ImageFormat::WebP),
+            None => decode_other(data, ImageFormat::WebP, limits),
         },
-        Format::Other(format) => decode_other(data, format),
+        Format::Other(format) => decode_other(data, format, limits),
     }
 }
 
@@ -34,9 +37,9 @@ fn copy_webp(webp: &webp::WebPImage) -> Result<DynamicImage, Error> {
     image.ok_or_else(|| "unexpected size".into())
 }
 
-fn decode_other(data: &[u8], format: ImageFormat) -> Result<DynamicImage, Error> {
+fn decode_other(data: &[u8], format: ImageFormat, limits: Limits) -> Result<DynamicImage, Error> {
     let mut reader = ImageReader::with_format(Cursor::new(data), format);
-    reader.no_limits();
+    reader.limits(limits);
     let image = reader.decode()?;
     Ok(match image {
         // Java ignores the fourth channel of BMP

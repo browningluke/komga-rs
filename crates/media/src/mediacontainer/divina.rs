@@ -36,10 +36,11 @@ impl DivinaExtractor {
         }
     }
 
-    pub fn get_entry_stream(self, path: &Path, entry_name: &str) -> Result<Vec<u8>> {
+    /// Fails if the content is above `max_size`, see the limits in [`crate::zip_file`].
+    pub fn get_entry_stream(self, path: &Path, entry_name: &str, max_size: u64) -> Result<Vec<u8>> {
         match self {
-            DivinaExtractor::Zip => get_zip_entry_bytes(path, entry_name),
-            DivinaExtractor::Rar => rar_extractor::get_entry_stream(path, entry_name),
+            DivinaExtractor::Zip => get_zip_entry_bytes(path, entry_name, max_size),
+            DivinaExtractor::Rar => rar_extractor::get_entry_stream(path, entry_name, max_size),
         }
     }
 }

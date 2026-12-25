@@ -4,6 +4,7 @@ pub mod read_list;
 
 use super::not_blank;
 use crate::book_analyzer::get_file_content;
+use crate::xml;
 use chrono::NaiveDate;
 use dto::{ComicInfo, Manga};
 use komga_core::model::{
@@ -53,7 +54,7 @@ fn get_comic_info(book: &BookWithMedia) -> Option<ComicInfo> {
         tracing::debug!("Book does not contain any {COMIC_INFO} file: {}", book.book.url);
         return None;
     }
-    let content = get_file_content(book, COMIC_INFO).map_err(|e| e.to_string());
+    let content = get_file_content(book, COMIC_INFO, xml::MAX_SIZE as u64).map_err(|e| e.to_string());
     content.and_then(|c| ComicInfo::parse(&c)).unwrap_or_else(|e| {
         tracing::error!(
             "Error while retrieving metadata from {COMIC_INFO} of {}: {e}",

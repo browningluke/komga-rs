@@ -9,6 +9,7 @@ use komga_media::image::analyzer::get_dimension;
 use komga_media::image::converter::{convert_image, resize_image};
 use komga_media::mediacontainer::divina::DivinaExtractor::{self, Rar, Zip};
 use komga_media::mediacontainer::pdf_extractor;
+use komga_media::zip_file::MAX_FILE_SIZE;
 use std::error::Error;
 use std::path::Path;
 
@@ -60,7 +61,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let entries = extractor.get_entries(&path, true)?;
         let entry = entries.iter().find(|e| e.dimension.is_some());
         let entry = entry.ok_or_else(|| format!("{name}: no images"))?;
-        let bytes = extractor.get_entry_stream(&path, &entry.name)?;
+        let bytes = extractor.get_entry_stream(&path, &entry.name, MAX_FILE_SIZE)?;
         if get_dimension(&bytes) != entry.dimension {
             return Err(format!("{name}: {} is not the same", entry.name).into());
         }

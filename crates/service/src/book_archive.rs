@@ -5,7 +5,7 @@ use komga_core::model::{Book, BookPage, BookWithMedia, Media, MediaFile, MediaSt
 use komga_core::{Error, Result};
 use komga_media::hash::compute_hash;
 use komga_media::mediacontainer::divina::DivinaExtractor;
-use komga_media::zip_file::{ZipFile, ZipWriter};
+use komga_media::zip_file::{MAX_FILE_SIZE, ZipFile, ZipWriter};
 use std::collections::HashSet;
 use std::fs::OpenOptions;
 use std::io::BufWriter;
@@ -113,7 +113,7 @@ fn write(original: &BookWithMedia, names: &[&str], file: &Path) -> Result<Vec<St
                 let entry = entry.ok_or_else(|| Error::EntryNotFound(format!("Entry does not exist: {name}")))?;
                 source.read_verified(entry)?
             }
-            None => book_analyzer::get_file_content(original, name)?,
+            None => book_analyzer::get_file_content(original, name, MAX_FILE_SIZE)?,
         };
         zip.add(name, content.as_slice())?;
         hashes.push(compute_hash(&content));

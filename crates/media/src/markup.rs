@@ -6,6 +6,9 @@ use std::borrow::Cow;
 
 /// Deeper elements are added to the last allowed level.
 const MAX_DEPTH: usize = 512;
+/// Elements, attributes, and texts. Each needs about 100 bytes, but can be a single character in the document. What
+/// follows is ignored.
+const MAX_ITEMS: usize = 2_000_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Syntax {
@@ -57,6 +60,7 @@ impl Document {
             syntax,
             document: Document::default(),
             open: vec![],
+            items: 0,
         };
         parser.run();
         parser.document
@@ -239,12 +243,18 @@ struct Parser<'a> {
     document: Document,
     /// Elements which are not closed yet.
     open: Vec<usize>,
+    items: usize,
 }
 
 impl<'a> Parser<'a> {
     fn run(&mut self) {
         let mut utf16 = Utf16Position::default();
         while let Some(start) = self.text[self.position..].find('<').map(|i| self.position + i) {
+            if self.items >= MAX_ITEMS {
+                tracing::warn!("Document has too many elements, ignoring the rest");
+                self.position = self.text.len();
+                break;
+            }
             let rest = &self.text[start..];
             let next = rest.as_bytes().get(1).copied().unwrap_or(0);
             let is_close = next == b'/' && rest.as_bytes().get(2).is_some_and(u8::is_ascii_alphabetic);
@@ -292,6 +302,7 @@ impl<'a> Parser<'a> {
 
     /// Text outside of the root element is dropped.
     fn add(&mut self, content: Content) {
+        self.items += 1;
         if let Some(parent) = self.open.last() {
             self.document.nodes[*parent].content.push(content);
         }
@@ -351,7 +362,10 @@ impl<'a> Parser<'a> {
                     at = end;
                 }
             }
-            attributes.push((name.to_owned(), html_escape::decode_html_entities(value).into_owned()));
+            if self.items < MAX_ITEMS {
+                self.items += 1;
+                attributes.push((name.to_owned(), html_escape::decode_html_entities(value).into_owned()));
+            }
         }
 
         self.position = at;

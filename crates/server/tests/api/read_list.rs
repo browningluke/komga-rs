@@ -3,7 +3,7 @@ use super::fixtures::*;
 use super::*;
 use komga_core::model::{AllowExclude, Book, ReadList};
 use komga_core::url::path_to_url;
-use komga_media::zip_file::{ZipFile, get_zip_entry_bytes};
+use komga_media::zip_file::{MAX_FILE_SIZE, ZipFile, get_zip_entry_bytes};
 use komga_service::read_list_lifecycle::add_read_list;
 use serde_json::json;
 
@@ -403,8 +403,14 @@ async fn read_lists_are_downloaded() {
         "4 - empty.cbz".to_owned(),
     ];
     assert_eq!(names, expected);
-    assert_eq!(get_zip_entry_bytes(&archive, &names[0]).unwrap(), b"content");
-    assert_eq!(get_zip_entry_bytes(&archive, &names[1]).unwrap(), content);
+    assert_eq!(
+        get_zip_entry_bytes(&archive, &names[0], MAX_FILE_SIZE).unwrap(),
+        b"content"
+    );
+    assert_eq!(
+        get_zip_entry_bytes(&archive, &names[1], MAX_FILE_SIZE).unwrap(),
+        content
+    );
 }
 
 #[tokio::test]

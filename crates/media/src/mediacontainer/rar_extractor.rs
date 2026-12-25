@@ -3,7 +3,7 @@ use super::content_detector::{detect_media_type, is_image};
 use super::divina::failed_entry;
 use crate::image::analyzer::get_dimension;
 use crate::natsort;
-use crate::zip_file::MAX_ENTRY_SIZE;
+use crate::zip_file::{MAX_ENTRIES, MAX_PAGE_SIZE};
 use komga_core::model::MediaContainerEntry;
 use komga_core::{Error, Result};
 use std::fs::File;
@@ -12,10 +12,14 @@ use std::path::Path;
 use unrar::error::{Code, UnrarError};
 use unrar::{Archive, CursorBeforeHeader, FileHeader, OpenArchive, Process, VolumeInfo};
 
+/// More than any version of WinRAR uses unless it's asked to.
+const MAX_WINDOW_SIZE: u64 = 512 << 20;
+
 type Rar = OpenArchive<Process, CursorBeforeHeader>;
 
 pub fn get_entries(path: &Path, analyze_dimensions: bool) -> Result<Vec<MediaContainerEntry>> {
     let headers = read_headers(path)?;
+    check_window(path)?;
     let names = Names::read(path)?;
     let mut entries = Vec::with_capacity(headers.len());
     let mut rar = Some(open(path)?);
@@ -59,13 +63,14 @@ pub fn get_entry_names(path: &Path) -> Result<Vec<String>> {
     Ok(files.map(|(index, header)| names.get(index, header)).collect())
 }
 
-pub fn get_entry_stream(path: &Path, entry_name: &str) -> Result<Vec<u8>> {
+pub fn get_entry_stream(path: &Path, entry_name: &str, max_size: u64) -> Result<Vec<u8>> {
     let names = Names::read(path)?;
+    check_window(path)?;
     let mut rar = open(path)?;
     let mut index = 0;
     while let Some(file) = rar.read_header().map_err(to_error)? {
         if !file.entry().is_directory() && names.get(index, file.entry()) == entry_name {
-            check_size(file.entry()).map_err(Error::Internal)?;
+            check_size(file.entry(), max_size).map_err(Error::Internal)?;
             return Ok(file.read().map_err(to_error)?.0);
         }
         rar = file.skip().map_err(to_error)?;
@@ -85,6 +90,9 @@ fn read_headers(path: &Path) -> Result<Vec<FileHeader>> {
     let is_multi_volume = archive.volume_info() != VolumeInfo::None && !is_rar5(path)?;
     let mut headers = vec![];
     for header in archive {
+        if headers.len() >= MAX_ENTRIES {
+            return Err(Error::Internal("archive has too many entries".to_owned()));
+        }
         match header {
             Ok(header) if header.is_encrypted() => return Err(encrypted()),
             Ok(header) => headers.push(header),
@@ -117,6 +125,72 @@ fn is_solid(path: &Path) -> bool {
     open(path).is_ok_and(|rar| rar.is_solid())
 }
 
+/// The files of a solid archive share a window with the last content, which can be up to 4 GB with RAR 5.
+fn check_window(path: &Path) -> Result<()> {
+    if !is_rar5(path)? || !is_solid(path) {
+        return Ok(());
+    }
+    let window = read_rar5_window(&mut BufReader::new(File::open(path)?)).unwrap_or(0);
+    // only what is written uses memory
+    let content = Archive::new(path).open_for_listing_split().map_err(to_error)?;
+    let content = content
+        .map_while(Result::ok)
+        .fold(0u64, |sum, h| sum.saturating_add(h.unpacked_size));
+    match window.min(content) > MAX_WINDOW_SIZE {
+        true => Err(Error::Internal("the dictionary of the archive is too big".to_owned())),
+        false => Ok(()),
+    }
+}
+
+/// Size of the biggest window in the headers of files, until the first header which can't be read.
+fn read_rar5_window(reader: &mut BufReader<File>) -> io::Result<u64> {
+    const FILE: u64 = 2;
+    const SERVICE: u64 = 3;
+    const HAS_TIME: u64 = 2;
+    const HAS_CRC: u64 = 4;
+    // numbers have 7 bits per byte, the lowest first
+    fn number(reader: &mut dyn Read) -> io::Result<u64> {
+        let mut value = 0;
+        for shift in (0..64).step_by(7) {
+            let mut byte = [0];
+            reader.read_exact(&mut byte)?;
+            value |= u64::from(byte[0] & 0x7f) << shift;
+            if byte[0] & 0x80 == 0 {
+                return Ok(value);
+            }
+        }
+        Err(io::ErrorKind::InvalidData.into())
+    }
+    reader.seek_relative(8)?;
+    let mut largest = 0;
+    let mut next = || -> io::Result<()> {
+        reader.seek_relative(4)?;
+        let len = number(reader)?.min(2 << 20);
+        let mut header = vec![0; len as usize];
+        reader.read_exact(&mut header)?;
+        let mut header = header.as_slice();
+        let (kind, flags) = (number(&mut header)?, number(&mut header)?);
+        if flags & 1 != 0 {
+            number(&mut header)?;
+        }
+        let data_size = if flags & 2 != 0 { number(&mut header)? } else { 0 };
+        if matches!(kind, FILE | SERVICE) {
+            let flags = number(&mut header)?;
+            // size and attributes
+            number(&mut header)?;
+            number(&mut header)?;
+            let skipped = if flags & HAS_TIME != 0 { 4 } else { 0 } + if flags & HAS_CRC != 0 { 4 } else { 0 };
+            header = header.get(skipped..).ok_or(io::ErrorKind::InvalidData)?;
+            let compression = number(&mut header)?;
+            // 128 KB doubled several times. Newer versions also add fractions.
+            largest = largest.max((128 << 10) << (compression >> 10 & 0x1f));
+        }
+        reader.seek_relative(i64::try_from(data_size).map_err(|_| io::ErrorKind::InvalidData)?)
+    };
+    while next().is_ok() {}
+    Ok(largest)
+}
+
 fn skip(mut rar: Rar, count: usize) -> Result<Rar, String> {
     for _ in 0..count {
         let file = rar
@@ -129,7 +203,7 @@ fn skip(mut rar: Rar, count: usize) -> Result<Rar, String> {
 }
 
 fn read_file(rar: Rar, header: &FileHeader) -> Result<(Vec<u8>, Rar), String> {
-    check_size(header)?;
+    check_size(header, MAX_PAGE_SIZE)?;
     let file = rar
         .read_header()
         .map_err(|e| e.to_string())?
@@ -137,8 +211,8 @@ fn read_file(rar: Rar, header: &FileHeader) -> Result<(Vec<u8>, Rar), String> {
     file.read().map_err(|e| e.to_string())
 }
 
-fn check_size(header: &FileHeader) -> Result<(), String> {
-    if header.unpacked_size > MAX_ENTRY_SIZE {
+fn check_size(header: &FileHeader, max_size: u64) -> Result<(), String> {
+    if header.unpacked_size > max_size {
         Err("file is too big".to_owned())
     } else {
         Ok(())

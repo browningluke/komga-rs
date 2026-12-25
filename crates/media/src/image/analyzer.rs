@@ -1,6 +1,6 @@
 //! Ports `ImageAnalyzer.kt`.
-use super::{Error, jpeg, jxl};
-use image::{ImageFormat, ImageReader};
+use super::{Error, MAX_METADATA_SIZE, jpeg, jxl};
+use image::{ImageFormat, ImageReader, Limits};
 use komga_core::model::Dimension;
 use libheif_rs::HeifContext;
 use std::io::Cursor;
@@ -39,7 +39,13 @@ pub(super) fn dimension(data: &[u8]) -> Result<(u32, u32), Error> {
             let frame = decoder.next_frame_info()?.ok_or("no frame")?;
             Ok((frame.width.into(), frame.height.into()))
         }
-        Format::Other(format) => Ok(ImageReader::with_format(Cursor::new(data), format).into_dimensions()?),
+        Format::Other(format) => {
+            let mut reader = ImageReader::with_format(Cursor::new(data), format);
+            let mut limits = Limits::no_limits();
+            limits.max_alloc = Some(MAX_METADATA_SIZE);
+            reader.limits(limits);
+            Ok(reader.into_dimensions()?)
+        }
     }
 }
 

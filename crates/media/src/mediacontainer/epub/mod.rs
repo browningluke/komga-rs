@@ -8,7 +8,7 @@ pub use nav::{Epub2Nav, Epub3Nav, ResourceContent, process_nav, process_ncx, pro
 pub use path::{normalize_href, url_decode};
 
 use crate::markup::{Document, Syntax};
-use crate::zip_file::ZipFile;
+use crate::zip_file::{MAX_DOCUMENT_SIZE, ZipFile};
 use indexmap::IndexMap;
 use komga_core::{Error, Result};
 use std::path::Path;
@@ -84,8 +84,10 @@ pub fn get_package_file_content(path: &Path) -> Result<Option<String>> {
     Ok(content.ok().flatten().map(|c| String::from_utf8_lossy(&c).into_owned()))
 }
 
+/// Content of an XML or HTML file.
 fn entry_bytes(zip: &ZipFile, name: &str) -> Result<Option<Vec<u8>>> {
-    Ok(zip.entry(name).map(|entry| zip.read(entry)).transpose()?)
+    let entry = zip.entry(name);
+    Ok(entry.map(|entry| zip.read(entry, MAX_DOCUMENT_SIZE)).transpose()?)
 }
 
 fn unsupported(message: &str) -> Error {

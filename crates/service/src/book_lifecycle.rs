@@ -1,6 +1,7 @@
 //! Ports `BookLifecycle.kt`.
 use crate::book_analyzer::{self, AnalyzeOptions};
 use crate::memory_budget::Cancelled;
+use crate::path::read_file;
 use crate::services::{Services, blocking};
 use komga_core::event::DomainEvent;
 use komga_core::model::{
@@ -15,6 +16,7 @@ use komga_db::{Conn, dao};
 use komga_media::image::ImageType;
 use komga_media::image::converter::{can_convert_media_type, convert_image, resize_image};
 use komga_media::mediacontainer::pdf_extractor::scale_dimension;
+use komga_media::zip_file::{MAX_FILE_SIZE, MAX_PAGE_SIZE};
 use rustix::fs::Access;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -304,7 +306,7 @@ pub async fn get_thumbnail_bytes(s: &Services, book_id: &str, resize_to: Option<
 pub(crate) fn read_thumbnail(thumbnail: Thumbnail) -> Result<Option<TypedBytes>> {
     let bytes = match (thumbnail.thumbnail, &thumbnail.url) {
         (Some(bytes), _) => bytes,
-        (None, Some(url)) => std::fs::read(url_to_path(url).unwrap_or_default())?,
+        (None, Some(url)) => read_file(&url_to_path(url).unwrap_or_default(), MAX_PAGE_SIZE)?,
         (None, None) => return Ok(None),
     };
     Ok(Some(TypedBytes {
@@ -480,7 +482,7 @@ pub async fn get_book_page_raw(s: &Services, book: BookWithMedia, number: i32) -
 pub async fn get_book_file(s: &Services, book: BookWithMedia, file_name: String) -> Result<Vec<u8>> {
     let file = book.media.files.iter().find(|f| f.file_name == file_name);
     let size = file.and_then(|f| f.file_size).and_then(|size| u64::try_from(size).ok());
-    let code = move |_: &Cancelled| book_analyzer::get_file_content(&book, &file_name);
+    let code = move |_: &Cancelled| book_analyzer::get_file_content(&book, &file_name, MAX_FILE_SIZE);
     s.memory_budget.run(size.unwrap_or(0), code).await
 }
 
