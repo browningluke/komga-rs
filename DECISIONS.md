@@ -131,3 +131,23 @@ The login with OAuth2 and OpenID Connect is about 500 lines of our own code, on 
 - Reason: error codes, defaults, and checks have to be the same as with Spring Security. A library has its own, and brings another implementation of RSA.
 - Alternative: the `openidconnect` crate.
 - To reverse: replace `login` and `authorization_request` in `crates/server/src/web/oauth2.rs`. The tests in `crates/server/tests/api/oauth2.rs` don't depend on the implementation.
+
+## Sessions are only copied to PostgreSQL when their tables exist
+
+`copy-to-postgresql` copies the sessions of both servers, each to its own schema. Each server only creates the tables of its own sessions, so the others are left out with a message, and users of that server log in again.
+
+- Reason: the sessions of Komga can't be used here, but it can use them after switching back. Creating its tables here would mean writing its migration history for sessions which expire after 7 days.
+- Alternative: never copy the sessions of Komga.
+- To reverse: remove `sessions.sqlite` from `SOURCES` in `crates/db/src/copy_to_postgresql.rs`.
+
+## The language of the image is C.UTF-8
+
+The image of Komga sets `en_US.UTF-8`, which needs another package. `C.UTF-8` is part of Debian, and nothing here depends on the language.
+
+- To reverse: install `locales` and generate `en_US.UTF-8` in `docker/Dockerfile`.
+
+## Kepubify has a fixed version
+
+The image of Komga has the latest version of kepubify at the time it was built. Here the version and the checksums are in `docker/Dockerfile`, so that builds are the same.
+
+- To reverse: download `releases/latest` without a checksum.

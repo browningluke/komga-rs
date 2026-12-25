@@ -94,7 +94,13 @@ pub fn run(settings: &[String], arguments: &[String]) -> anyhow::Result<()> {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?
-        .block_on(copy_to_postgresql(&options, |line| println!("{line}")))
+        .block_on(async {
+            tokio::select! {
+                result = copy_to_postgresql(&options, |line| println!("{line}")) => result.map_err(|e| e.to_string()),
+                // not handled by the system for the first process of a container
+                _ = tokio::signal::ctrl_c() => Err("Interrupted".into()),
+            }
+        })
         .map_err(|e| anyhow::anyhow!("{e}\nNothing was changed."))
 }
 

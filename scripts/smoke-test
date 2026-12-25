@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Starts the image of ./dev release-image, and checks that it works: scripts/smoke-test [arm64|amd64]
+# The other platform than the one of Docker is emulated, so its times mean nothing.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+arch=${1:-$(docker version -f '{{.Server.Arch}}')}
+image=komga-rs-release:$arch
+platform=(--label komga-rs --platform "linux/$arch")
+name=komga-rs-smoke-$$
+trap 'docker rm -fv $name >/dev/null 2>&1 || true; docker image rm $name-check >/dev/null 2>&1 || true' EXIT
+fail() { echo "$*"; docker logs $name 2>&1 | tail -30; exit 1; }
+now() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
+
+echo "native libraries"
+docker build -q "${platform[@]}" --target native-check -t $name-check -f docker/Dockerfile . >/dev/null
+docker run --rm "${platform[@]}" $name-check
+# started by the server for Kobo readers
+docker run --rm "${platform[@]}" --entrypoint kepubify "$image" --version
+
+echo "server"
+# any user must work, with a directory that this user can write to
+start=$(now)
+docker run -d --name $name "${platform[@]}" --user 1234:1234 --tmpfs /config:uid=1234 -p 127.0.0.1::25600 "$image" >/dev/null
+url=http://$(docker port $name 25600/tcp | head -1)
+until curl -fsS -o /dev/null "$url/" 2>/dev/null; do
+  [ "$(docker inspect -f '{{.State.Running}}' $name)" = true ] || fail "stopped"
+  [ $(($(now) - start)) -lt 60000 ] || fail "not ready after 60 seconds"
+  sleep 0.05
+done
+echo "ready after $(($(now) - start)) ms, including the start of the container"
+status() { curl -s -o /dev/null -w '%{http_code}' "$url$1"; }
+for path in / /index-next.html /swagger-ui/index.html; do
+  [ "$(status "$path")" = 200 ] || fail "$path: $(status "$path")"
+done
+[ "$(status /api/v2/users/me)" = 401 ] || fail "/api/v2/users/me: $(status /api/v2/users/me)"
+docker exec $name test -s /config/logs/komga.log || fail "/config is not used"
+sleep 10
+echo "memory: $(docker exec $name awk '/VmHWM|VmRSS/ { printf "%s %d MB  ", $1, $2 / 1024 }' /proc/1/status)"
+start=$(now); docker stop $name >/dev/null
+[ "$(docker inspect -f '{{.State.ExitCode}}' $name)" = 0 ] || fail "exit code $(docker inspect -f '{{.State.ExitCode}}' $name)"
+echo "stopped after $(($(now) - start)) ms"
+echo OK

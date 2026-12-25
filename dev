@@ -8,6 +8,8 @@
 #   ./dev upstream-check    source map and unmodified copies match the baseline
 #   ./dev parity [mode]     compare with the original server, see parity/README.md
 #   ./dev image             rebuild the toolchain image
+#   ./dev release-image [arm64|amd64]
+#                           build the image komga-rs-release:<arch>, see scripts/smoke-test
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
@@ -40,6 +42,15 @@ pg_up() {
   export TEST_POSTGRES_URLS="postgres://komga:komga@komga-rs-pg15/komga,postgres://komga:komga@komga-rs-pg18/komga"
 }
 
+release_image() { # platform, by default the one of Docker
+  local arch=${1:-$(docker version -f "{{.Server.Arch}}")}
+  case $arch in arm64|amd64) ;; *) echo "unsupported platform: $arch" >&2; exit 1 ;; esac
+  docker build "${label[@]}" -t komga-rs-webui -f docker/webui.Dockerfile webui
+  docker build "${label[@]}" -t komga-rs-swagger-ui -f docker/swagger-ui.Dockerfile docker
+  docker build "${label[@]}" --platform "linux/$arch" -t "komga-rs-release:$arch" -f docker/Dockerfile \
+    --build-arg VERSION="$(sed -n "s/^version = \"\(.*\)\"/\1/p" Cargo.toml | head -1)" .
+}
+
 cmd=${1:-help}; shift || true
 case $cmd in
   image) docker build --label komga-rs -t $image -f docker/dev.Dockerfile docker ;;
@@ -51,6 +62,7 @@ case $cmd in
   pg-up) pg_up; echo "$TEST_POSTGRES_URLS" ;;
   pg-down) docker rm -f komga-rs-pg15 komga-rs-pg18 ;;
   parity) exec parity/run "$@" ;;
+  release-image) release_image "${1:-}" ;;
   upstream-check) exec scripts/upstream-check ;;
-  *) sed -n '2,12p' "$0" ;;
+  *) sed -n '2,14p' "$0" ;;
 esac
