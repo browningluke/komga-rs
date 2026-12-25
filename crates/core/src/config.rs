@@ -20,6 +20,8 @@ pub struct Config {
     pub logging: Logging,
     pub oauth2: OAuth2Client,
     pub management: Management,
+    /// `spring.profiles.include` and `spring.profiles.active`
+    pub profiles: Vec<String>,
     /// `spring.flyway.placeholders`, which are used in migrations.
     pub flyway_placeholders: IndexMap<String, String>,
 }
@@ -290,6 +292,7 @@ impl Config {
             logging: logging(&binder)?,
             oauth2: oauth2_client(&binder)?,
             management: management(&binder)?,
+            profiles: binder.0.profiles()?,
             flyway_placeholders: binder.0.map("spring.flyway.placeholders")?,
         })
     }

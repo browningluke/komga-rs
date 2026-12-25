@@ -26,6 +26,7 @@ pub mod series_collection;
 pub mod series_dto;
 pub mod series_metadata;
 pub mod server_settings;
+pub mod session;
 pub mod sidecar;
 pub mod sync_point;
 pub mod tasks;

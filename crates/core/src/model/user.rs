@@ -50,7 +50,7 @@ impl ContentRestrictions {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct KomgaUser {
     pub id: String,
     pub email: String,
@@ -128,7 +128,7 @@ impl KomgaUser {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct ApiKey {
     pub id: String,
     pub user_id: String,
@@ -137,6 +137,31 @@ pub struct ApiKey {
     pub comment: String,
     pub created_date: NaiveDateTime,
     pub last_modified_date: NaiveDateTime,
+}
+
+/// Without the hash of the password, because users are in logs.
+impl std::fmt::Debug for KomgaUser {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KomgaUser")
+            .field("id", &self.id)
+            .field("email", &self.email)
+            .field("roles", &self.roles)
+            .field("shared_all_libraries", &self.shared_all_libraries)
+            .field("shared_libraries_ids", &self.shared_libraries_ids)
+            .field("restrictions", &self.restrictions)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Without the key.
+impl std::fmt::Debug for ApiKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ApiKey")
+            .field("id", &self.id)
+            .field("user_id", &self.user_id)
+            .field("comment", &self.comment)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

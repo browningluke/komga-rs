@@ -298,8 +298,7 @@ impl Environment {
                 .insert(1, Source::yaml("SPRING_APPLICATION_JSON", &json, &[])?);
         }
 
-        let mut profiles = environment.list("spring.profiles.include")?.unwrap_or_default();
-        profiles.extend(environment.list("spring.profiles.active")?.unwrap_or_default());
+        let profiles = environment.profiles()?;
         let additional = environment
             .list("spring.config.additional-location")?
             .unwrap_or_default();
@@ -352,6 +351,13 @@ impl Environment {
             environment.0.splice(overrides..overrides, by_profile.into_iter().rev());
         }
         Ok(environment)
+    }
+
+    /// The active profiles, which can only be set by arguments and variables.
+    pub fn profiles(&self) -> Result<Vec<String>> {
+        let mut profiles = self.list("spring.profiles.include")?.unwrap_or_default();
+        profiles.extend(self.list("spring.profiles.active")?.unwrap_or_default());
+        Ok(profiles)
     }
 
     /// The value of a setting, where placeholders are replaced.

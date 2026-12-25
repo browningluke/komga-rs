@@ -21,6 +21,18 @@ pub enum DbError {
     InvalidData(String),
 }
 
+impl DbError {
+    pub fn is_unique_violation(&self) -> bool {
+        matches!(self, DbError::Sqlx(sqlx::Error::Database(e)) if e.is_unique_violation())
+    }
+}
+
+impl From<DbError> for komga_core::Error {
+    fn from(error: DbError) -> Self {
+        komga_core::Error::internal(error)
+    }
+}
+
 /// Values in a single statement. SQLite allows 32766, PostgreSQL 65535.
 pub(crate) const MAX_BINDS: usize = 30_000;
 

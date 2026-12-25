@@ -5,6 +5,7 @@
 pub mod book_search_helper;
 mod connection;
 pub mod dao;
+mod databases;
 pub mod migrate;
 pub mod required_join;
 mod search_operator_utils;
@@ -14,4 +15,5 @@ mod temp_table;
 mod udf;
 
 pub use connection::{Conn, Db, DbError, Dialect, Result, Row, SqliteOptions};
+pub use databases::Databases;
 pub use temp_table::TempTable;
