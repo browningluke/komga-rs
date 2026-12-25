@@ -37,9 +37,7 @@ pub fn decode_to_luminance(data: &[u8]) -> komga_core::Result<(u32, u32, Vec<u8>
     let image = decoder::decode(data, None).map_err(converter::to_error)?;
     let (width, height) = (image.width(), image.height());
     let pixels = if image.color().has_color() {
-        let pixels = image.into_rgb8().into_raw();
-        let luminance = |[r, g, b]: &[u8; 3]| ((u16::from(*r) + 2 * u16::from(*g) + u16::from(*b)) / 4) as u8;
-        pixels.as_chunks().0.iter().map(luminance).collect()
+        rgb_to_luminance(&image.into_rgb8().into_raw())
     } else {
         // Java takes gray images for linear ones, and makes them brighter when they are converted
         let mut pixels = image.into_luma8().into_raw();
@@ -56,6 +54,11 @@ pub fn decode_to_luminance(data: &[u8]) -> komga_core::Result<(u32, u32, Vec<u8>
         pixels
     };
     Ok((width, height, pixels))
+}
+
+pub fn rgb_to_luminance(pixels: &[u8]) -> Vec<u8> {
+    let luminance = |[r, g, b]: &[u8; 3]| ((u16::from(*r) + 2 * u16::from(*g) + u16::from(*b)) / 4) as u8;
+    pixels.as_chunks().0.iter().map(luminance).collect()
 }
 
 type Error = Box<dyn std::error::Error + Send + Sync>;

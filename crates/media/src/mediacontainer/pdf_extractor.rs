@@ -49,7 +49,17 @@ pub fn get_pages(path: &Path, analyze_dimensions: bool) -> Result<Vec<MediaConta
 
 /// Renders a page as JPEG. Numbers start at 1.
 pub fn get_page_content_as_image(path: &Path, page_number: i32) -> Result<TypedBytes> {
-    let image = with_document(path, |_, document| {
+    // others can use the library while this is encoded
+    let (width, height, pixels) = render_page(path, page_number)?;
+    Ok(TypedBytes {
+        bytes: image::encode_rgb_as_jpeg(width, height, pixels)?,
+        media_type: ImageType::Jpeg.media_type().to_owned(),
+    })
+}
+
+/// Width, height, and RGB pixels of a page. Numbers start at 1.
+pub fn render_page(path: &Path, page_number: i32) -> Result<(u32, u32, Vec<u8>)> {
+    with_document(path, |_, document| {
         let page = document.pages().get(page_index(page_number)?)?;
         let (width, height) = page_size(&page)?;
         let scale = RESOLUTION / width.min(height);
@@ -80,12 +90,6 @@ pub fn get_page_content_as_image(path: &Path, page_number: i32) -> Result<TypedB
             pixels.truncate(row_len * height as usize);
         }
         Ok((width, height, pixels))
-    })?;
-    // not needed anymore: others can use the library while this is encoded
-    let (width, height, pixels) = image;
-    Ok(TypedBytes {
-        bytes: image::encode_rgb_as_jpeg(width, height, pixels)?,
-        media_type: ImageType::Jpeg.media_type().to_owned(),
     })
 }
 
