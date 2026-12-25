@@ -35,6 +35,7 @@
 - Requests for several ranges of a static file get the whole file.
 - `/index.html` and `/index-next.html` don't have the attributes of Thymeleaf. The pages used by browsers are the same.
 - Secrets are masked in the log of requests, and bodies are not logged.
+- Some headers of errors differ: `Connection: close` is not sent with 400 and 500, `Last-Modified` is not repeated, and errors on paths of the web interface don't have `Content-Language`.
 - Emoji in JSON are written as they are, not as `\uD83D\uDC1B`. The value is the same, but the `ETag` is not.
 
 ## Verification

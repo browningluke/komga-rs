@@ -89,6 +89,10 @@ fn wait(child: &mut Child, timeout: Duration) -> Result<ExitStatus> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Mutex, PoisonError};
+
+    /// A program can't be started while another thread forks with the file still open for writing.
+    static PROGRAMS: Mutex<()> = Mutex::new(());
 
     fn program(dir: &Path, script: &str) -> PathBuf {
         let path = dir.join("kepubify");
@@ -99,6 +103,7 @@ mod tests {
 
     #[test]
     fn converts() {
+        let _guard = PROGRAMS.lock().unwrap_or_else(PoisonError::into_inner);
         let dir = tempfile::tempdir().unwrap();
         let book = dir.path().join("My book.epub");
         std::fs::write(&book, "content").unwrap();
@@ -112,6 +117,7 @@ mod tests {
 
     #[test]
     fn given_dummy_kepubify_when_converting_then_conversion_fails() {
+        let _guard = PROGRAMS.lock().unwrap_or_else(PoisonError::into_inner);
         let dir = tempfile::tempdir().unwrap();
         let book = dir.path().join("book.epub");
         std::fs::write(&book, "").unwrap();
