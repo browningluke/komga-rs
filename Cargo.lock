@@ -1720,10 +1720,12 @@ dependencies = [
  "komga-media",
  "komga-search",
  "quick-xml",
+ "rand 0.10.5",
  "regex",
  "rxing",
  "serde_json",
  "tempfile",
+ "tokio",
  "tracing",
 ]
 

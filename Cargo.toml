@@ -47,6 +47,7 @@ moxcms = "0.8"
 openidconnect = "4"
 pdfium-render = { version = "0.9", default-features = false, features = ["pdfium_latest", "thread_safe"] }
 percent-encoding = "2"
+rand = "0.10"
 quick-xml = { version = "0.43", features = ["serialize"] }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream"] }

@@ -187,8 +187,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/cache/TransientBookCache.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/ConfigurationChecker.kt` | `crates/core/src/config.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaProperties.kt` | `crates/core/src/config.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaSettingsProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/configuration/SettingChangedEvent.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaSettingsProvider.kt` | `crates/service/src/settings.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/configuration/SettingChangedEvent.kt` | `crates/service/src/settings.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/StaticConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/DataSourcesConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywaySessionsMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
