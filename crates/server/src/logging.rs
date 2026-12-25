@@ -85,9 +85,11 @@ fn levels(config: &Logging) -> Targets {
     let mut loggers: Vec<_> = config.levels.iter().collect();
     loggers.sort_by_key(|(name, _)| name.len());
     for (name, value) in loggers {
+        // names from environment variables are in lowercase
         let is_in = |package: &str| {
-            name.strip_prefix(package)
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+            let start = name.get(..package.len());
+            start.is_some_and(|s| s.eq_ignore_ascii_case(package))
+                && matches!(name.as_bytes().get(package.len()), None | Some(b'.'))
         };
         match TARGETS.iter().find(|(package, _)| is_in(package)) {
             Some((_, names)) => targets = targets.with_targets(names.iter().map(|n| (*n, level(value)))),
@@ -252,6 +254,12 @@ mod tests {
         assert!(targets.would_enable("sqlx::query", &Level::WARN));
         assert!(!targets.would_enable("sqlx::query", &Level::INFO));
         assert!(levels(&config(&[])).would_enable("sqlx::query", &Level::INFO));
+
+        let name = "org.springframework.web.filter.commonsrequestloggingfilter";
+        let targets = levels(&config(&[(name, LogLevel::Debug)]));
+        assert!(
+            targets.would_enable("requests", &Level::DEBUG) && !targets.would_enable("komga_server", &Level::DEBUG)
+        );
     }
 
     #[test]

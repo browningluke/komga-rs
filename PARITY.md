@@ -26,6 +26,16 @@
 - PDF files which are cut before their trailer can't be opened. PDFBox can recover some of them.
 - ZIP archives with a file compressed with XZ can be read, without that file. Their analysis fails in Komga.
 - RAR 5 volumes: when the next volumes are in the same folder, their files can be listed in the first one.
+- Messages of errors in JSON bodies don't have the names of Java classes and methods. The status and the format are the same.
+- Validation messages and the `Content-Language` header are always in English. Komga translates them with the `Accept-Language` header. Violations are in a fixed order.
+- Request bodies in YAML or XML are refused with status 415, only JSON is read. Error bodies in YAML are empty.
+- JSON bodies above 32 MB are refused.
+- Unexpected errors have the message "Internal Server Error". Komga sends the message of the exception.
+- Requests with an invalid path or method have the error format of the API, or no body. Komga sends the HTML page of Tomcat for some of them.
+- Requests for several ranges of a static file get the whole file.
+- `/index.html` and `/index-next.html` don't have the attributes of Thymeleaf. The pages used by browsers are the same.
+- Secrets are masked in the log of requests, and bodies are not logged.
+- Emoji in JSON are written as they are, not as `\uD83D\uDC1B`. The value is the same, but the `ETag` is not.
 
 ## Verification
 

@@ -52,7 +52,12 @@ impl AppState {
             .timeout(Duration::from_secs(60))
             .build()?;
         Ok(AppState(Arc::new(Inner {
-            log_requests: config.logging.levels.get(filter) == Some(&LogLevel::Debug),
+            // names from environment variables are in lowercase
+            log_requests: config
+                .logging
+                .levels
+                .iter()
+                .any(|(name, level)| name.eq_ignore_ascii_case(filter) && *level == LogLevel::Debug),
             web_interfaces: crate::mvc::WebInterfaces::load(directory),
             shutdown: CancellationToken::new(),
             web_settings: RwLock::default(),

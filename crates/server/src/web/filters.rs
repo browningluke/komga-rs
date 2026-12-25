@@ -39,15 +39,21 @@ pub async fn filter(State(state): State<AppState>, mut request: Request, next: N
     let headers = request.headers().clone();
     let query = request.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
     let target = format!("{}{query}", info.request_uri);
-    let chain = FilterChain::of(&info.path, &state.config.management.base_path);
-    let mut response = if !is_normalized(&info.path) {
+    let is_normalized = is_normalized(&info.path);
+    let is_preflight = method == Method::OPTIONS
+        && headers.contains_key(header::ORIGIN)
+        && headers.contains_key(header::ACCESS_CONTROL_REQUEST_METHOD);
+    let chain = FilterChain::of(&info.path, &state.config.management.base_path).filter(|_| is_normalized);
+    let mut response = if !is_normalized {
         ApiError::bad_request("No message available")
             .before_handler()
             .into_response()
     } else {
         request.extensions_mut().insert(info.clone());
         let cors = match chain {
-            Some(_) => check_cors(&state.config.komga.cors_allowed_origins, &method, &headers, &info),
+            Some(_) => check_cors(&state.config.komga.cors_allowed_origins, is_preflight, &headers, &info),
+            // the settings are only for APIs
+            None if is_preflight => check_cors(&[], true, &headers, &info),
             None => Cors::default(),
         };
         let mut response = match cors.response {
@@ -65,15 +71,17 @@ pub async fn filter(State(state): State<AppState>, mut request: Request, next: N
         let (parts, _) = response.into_parts();
         response = error.render(&method, &info, &headers);
         for (name, value) in &parts.headers {
-            // the body is not the one the handler described
-            if !matches!(*name, header::CONTENT_TYPE | header::CONTENT_LENGTH) && !response.headers().contains_key(name)
-            {
+            // the body is not the one the handler described, and the router adds Allow to refused requests
+            let is_replaced = matches!(*name, header::CONTENT_TYPE | header::CONTENT_LENGTH | header::ALLOW);
+            if !is_replaced && (*name == header::VARY || !response.headers().contains_key(name)) {
                 response.headers_mut().append(name, value.clone());
             }
         }
     }
-    if let Some(chain) = chain {
-        security_headers(response.headers_mut(), chain, &info);
+    match chain {
+        Some(chain) => security_headers(response.headers_mut(), chain, &info),
+        None if is_preflight => vary(response.headers_mut()),
+        None => {}
     }
     if state.log_requests {
         log_request(&method, &target, &headers, &info);
@@ -157,16 +165,17 @@ struct Cors {
     response: Option<Response>,
 }
 
-fn check_cors(allowed_origins: &[String], method: &Method, headers: &HeaderMap, info: &Values) -> Cors {
+fn check_cors(allowed_origins: &[String], is_preflight: bool, headers: &HeaderMap, info: &Values) -> Cors {
     let mut cors = Cors::default();
     let Some(origin) = headers.get(header::ORIGIN) else {
         return cors;
     };
     if info.origin().as_bytes() == origin.as_bytes() {
+        // there is nothing to allow, but it still ends here
+        cors.response = is_preflight.then(|| StatusCode::OK.into_response());
         return cors;
     }
     let requested_method = headers.get(header::ACCESS_CONTROL_REQUEST_METHOD);
-    let is_preflight = method == Method::OPTIONS && requested_method.is_some();
     let without_slash = |o: &[u8]| o.strip_suffix(b"/").unwrap_or(o).to_vec();
     let is_allowed = allowed_origins
         .iter()
@@ -286,6 +295,17 @@ async fn add_etag(response: Response, request_headers: &HeaderMap) -> Response {
         return Response::from_parts(parts, Body::empty());
     }
     Response::from_parts(parts, Body::from(bytes))
+}
+
+/// Added wherever CORS could apply, even without settings for it.
+pub fn vary(headers: &mut HeaderMap) {
+    for name in [
+        "Origin",
+        "Access-Control-Request-Method",
+        "Access-Control-Request-Headers",
+    ] {
+        headers.append(header::VARY, HeaderValue::from_static(name));
+    }
 }
 
 fn security_headers(headers: &mut HeaderMap, chain: FilterChain, info: &Values) {

@@ -1,6 +1,7 @@
 //! Static files. Ports `addResourceHandlers` of `WebMvcConfiguration.kt`.
 use crate::state::AppState;
 use crate::web::error::ApiError;
+use crate::web::filters::vary;
 use crate::web::request::RequestInfo;
 use crate::web::response::{Resource, check_not_modified, http_date, media_type_of_file, resource};
 use axum::Router;
@@ -50,24 +51,31 @@ pub fn router() -> Router<AppState> {
 }
 
 async fn serve(State(state): State<AppState>, info: RequestInfo, method: Method, headers: HeaderMap) -> Response {
-    match method {
+    let mut response = match open(&state, &info).await {
+        Ok((file, metadata)) => respond(&info, &method, &headers, file, metadata).await,
+        Err(error) => error.into_response(),
+    };
+    vary(response.headers_mut());
+    response
+}
+
+async fn respond(
+    info: &RequestInfo,
+    method: &Method,
+    headers: &HeaderMap,
+    file: File,
+    metadata: std::fs::Metadata,
+) -> Response {
+    match *method {
         Method::GET | Method::HEAD => {}
         Method::OPTIONS => return [(header::ALLOW, "GET,HEAD,OPTIONS")].into_response(),
         _ => {
-            // files are searched first
-            if let Err(error) = open(&state, &info).await {
-                return error.into_response();
-            }
             let message = format!("Method '{method}' is not supported.");
             return ApiError::new(StatusCode::METHOD_NOT_ALLOWED, message)
                 .with_header(header::ALLOW, "GET, HEAD")
                 .into_response();
         }
     }
-    let (file, metadata) = match open(&state, &info).await {
-        Ok(file) => file,
-        Err(error) => return error.into_response(),
-    };
     let mut response_headers = HeaderMap::new();
     let cache_control = match &info.path {
         path if FILES.contains(&path.as_str()) => Some("no-store"),
@@ -79,14 +87,14 @@ async fn serve(State(state): State<AppState>, info: RequestInfo, method: Method,
     }
     if let Ok(modified) = metadata.modified() {
         response_headers.insert(header::LAST_MODIFIED, http_date(modified.into()));
-        if check_not_modified(&method, &headers, modified.into()) {
+        if check_not_modified(method, headers, modified.into()) {
             return (StatusCode::NOT_MODIFIED, response_headers).into_response();
         }
     }
     if let Some(media_type) = media_type_of_file(&info.path) {
         response_headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(media_type));
     }
-    resource(&headers, response_headers, Resource::File(file, metadata.len())).await
+    resource(headers, response_headers, Resource::File(file, metadata.len())).await
 }
 
 async fn open(state: &AppState, info: &RequestInfo) -> Result<(File, std::fs::Metadata), ApiError> {

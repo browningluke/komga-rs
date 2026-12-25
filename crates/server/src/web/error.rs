@@ -31,6 +31,7 @@ enum ErrorBody {
     Default,
     Violations(Vec<Violation>),
     Problem,
+    Empty,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -78,6 +79,12 @@ impl ApiError {
         error
     }
 
+    /// Only the status and headers.
+    pub fn without_body(mut self) -> Self {
+        self.0.body = ErrorBody::Empty;
+        self
+    }
+
     /// Text of the error for API v3, when it's not the same.
     pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
         self.0.detail = Some(detail.into());
@@ -123,6 +130,7 @@ impl ApiError {
         let is_v3 = info.path.starts_with("/api/v3/") && !before_handler && status != StatusCode::INTERNAL_SERVER_ERROR;
         let (content_type, body) = match body {
             ErrorBody::Violations(violations) => json_body("application/json", &json!({ "violations": violations })),
+            ErrorBody::Empty => (None, String::new()),
             ErrorBody::Default if !is_v3 => default_body(status, &message, info, headers),
             ErrorBody::Default | ErrorBody::Problem => {
                 let mut problem =
@@ -305,27 +313,13 @@ pub fn escape_html(text: &str) -> String {
 }
 
 fn has_safe_extension(path: &str) -> bool {
-    const SAFE: &[&str] = &[
-        "txt",
-        "text",
-        "yml",
-        "properties",
-        "csv",
-        "json",
-        "xml",
-        "atom",
-        "rss",
-        "png",
-        "jpe",
-        "jpeg",
-        "jpg",
-        "gif",
-        "wbmp",
-        "bmp",
-    ];
+    // images, text, and formats based on XML
+    const SAFE: &str = "txt text yml properties csv json xml atom rss png jpe jpeg jpg gif wbmp bmp ico webp svg avif \
+                        xhtml opf ncx";
     let name = path.rsplit('/').next().unwrap_or_default();
     match name.rsplit_once('.') {
-        Some((_, extension)) => SAFE.contains(&extension.to_lowercase().as_str()),
+        Some((_, "")) => true,
+        Some((_, extension)) => SAFE.split(' ').any(|safe| extension.eq_ignore_ascii_case(safe)),
         None => true,
     }
 }

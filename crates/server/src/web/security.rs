@@ -126,7 +126,8 @@ pub async fn authorize(State(state): State<AppState>, request: Request, next: Ne
         .is_some_and(|v| v == "XMLHttpRequest");
     if is_script && error.status() == StatusCode::UNAUTHORIZED {
         // browsers would ask for a password if there was a WWW-Authenticate header
-        return StatusCode::UNAUTHORIZED.into_response();
+        let error = ApiError::from(StatusCode::UNAUTHORIZED);
+        return error.without_body().before_handler().into_response();
     }
     error.before_handler().into_response()
 }

@@ -219,6 +219,7 @@ async fn users_are_needed_except_on_public_paths() {
         .await;
     assert_eq!((answer.status.as_u16(), answer.body.as_str()), (401, ""));
     assert!(answer.headers.get("www-authenticate").is_none());
+    assert!(answer.headers.get("cache-control").is_none());
 
     for path in ["/kobo/nope", "/koreader/nope"] {
         for request in [
@@ -874,6 +875,18 @@ async fn cors() {
     assert_eq!(answer.header("access-control-max-age"), "1800");
     assert_eq!(preflight(&server, origin.1, "FOO").await.status, 403);
     assert_eq!(preflight(&server, "http://evil", "GET").await.status, 403);
+    // it ends there even if there is nothing to allow
+    let answer = preflight(&server, "http://komga:25600", "GET").await;
+    assert_eq!(
+        (answer.status.as_u16(), answer.header("access-control-allow-origin")),
+        (200, "")
+    );
+    // the settings are not for other paths
+    let headers = [origin, ("access-control-request-method", "GET")];
+    assert_eq!(
+        server.send(request(Method::OPTIONS, "/url", &headers, "")).await.status,
+        403
+    );
 
     // without settings, only preflight requests are refused
     let server = Server::new(&[], Some(controllers()));
@@ -917,4 +930,19 @@ async fn urls_behind_a_proxy() {
 
     let server = Server::new(&[("SERVER_FORWARDHEADERSSTRATEGY", "none")], Some(controllers()));
     assert_eq!(server.get("/url", &proxy).await.body, "http://komga:25600");
+}
+
+#[tokio::test]
+async fn headers_of_static_files_and_refused_requests() {
+    let server = Server::new(&[], None);
+    for path in ["/js/app.js", "/js/nope.js", "/manifest.json"] {
+        assert_eq!(server.get(path, &[]).await.all("vary").len(), 3, "{path}");
+    }
+    let answer = server.send(request(Method::OPTIONS, "/js/nope.js", &[], "")).await;
+    assert_eq!(answer.status, 404);
+    // the router doesn't tell which methods exist
+    let answer = server.send(request(Method::POST, "/api/v1/releases", &[], "")).await;
+    assert_eq!((answer.status.as_u16(), answer.header("allow")), (401, ""));
+    // images can't be used to download something else
+    assert_eq!(server.get("/favicon.ico", &[]).await.header("content-disposition"), "");
 }
