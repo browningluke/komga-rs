@@ -1,5 +1,6 @@
 //! What handlers share.
 use crate::api::rest::fonts::Fonts;
+use crate::api::sse::SseEvents;
 use crate::web::oauth2::ClientRegistrations;
 use komga_core::config::{Config, LogLevel};
 use komga_db::Db;
@@ -33,6 +34,7 @@ pub struct Inner {
     pub db: Db,
     pub settings: SettingsProvider,
     pub events: EventPublisher,
+    pub sse_events: SseEvents,
     pub sessions: Arc<SessionRepository>,
     pub password_encoder: PasswordEncoder,
     pub user_lifecycle: KomgaUserLifecycle,
@@ -80,6 +82,7 @@ impl AppState {
 
         let sessions = Arc::new(SessionRepository::new(sessions, config.server.session_timeout));
         let password_encoder = PasswordEncoder::default();
+        let shutdown = CancellationToken::new();
         Ok(AppState(Arc::new(Inner {
             // names from environment variables are in lowercase
             log_requests: config
@@ -89,7 +92,8 @@ impl AppState {
                 .any(|(name, level)| name.eq_ignore_ascii_case(filter) && *level == LogLevel::Debug),
             fonts: Fonts::load(config.komga.fonts_data_directory.as_ref()),
             web_interfaces: crate::mvc::WebInterfaces::load(directory),
-            shutdown: CancellationToken::new(),
+            sse_events: SseEvents::start(services.clone(), shutdown.clone()),
+            shutdown,
             user_lifecycle: KomgaUserLifecycle::new(
                 main.clone(),
                 sessions.clone(),
