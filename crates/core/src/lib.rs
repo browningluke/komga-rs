@@ -1,4 +1,5 @@
 //! Domain model shared by all crates. Ports `org.gotson.komga.domain.model` and `org.gotson.komga.language`.
+pub mod config;
 pub mod error;
 pub mod event;
 pub mod language;
