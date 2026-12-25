@@ -293,7 +293,7 @@ These were found in a review, and are the same as in Komga: failed logins are no
 - Consequence: a write which never ends is not reported.
 - To reverse: use `write` and `read` in `connection` in `crates/server/src/actuator/health.rs`.
 
-## Files which can't be read are not missing
+## 40. Files which can't be read are not missing
 
 A scan remembers which files and directories it could not read. The books which are there are not moved to the trash, and with "empty trash after scan", the trash is not emptied by this scan. The log says which path it was.
 
@@ -302,7 +302,7 @@ A scan remembers which files and directories it could not read. The books which 
 - Limit: a volume which is not mounted inside of a library is an empty directory, without an error. With this option, the books of such a volume are lost, like in Komga. Use one library for each volume, or empty the trash by hand.
 - To reverse: remove `unreadable` from `ScanResult` in `crates/core/src/model/series.rs`.
 
-## Tasks which are added while they run
+## 41. Tasks which are added while they run
 
 A scan, an analysis, or a refresh which is added while the same task is running runs again after it. Until then, the owner of the task in the database is `addedAgain`. Tasks which can't be read have the owner `unreadable`.
 
