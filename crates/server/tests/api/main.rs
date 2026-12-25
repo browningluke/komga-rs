@@ -11,6 +11,7 @@ mod fonts;
 mod kosync;
 mod library;
 mod oauth2;
+mod opds;
 mod page_hash;
 mod read_list;
 mod referential;

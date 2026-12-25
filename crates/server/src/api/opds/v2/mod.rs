@@ -1,4 +1,5 @@
 //! Ports the package `interfaces.api.opds.v2`.
+mod dto;
 pub mod opds2;
 
 use crate::state::AppState;

@@ -2,7 +2,7 @@
 use super::error::ApiError;
 use axum::Router;
 use axum::extract::Request;
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 
@@ -17,6 +17,8 @@ pub struct MediaRange {
     pub subtype: String,
     pub quality: f32,
     pub has_parameters: bool,
+    /// As they were sent, without the quality: `;charset=utf-8`.
+    pub parameters: String,
 }
 
 impl MediaRange {
@@ -32,13 +34,16 @@ impl MediaRange {
         if !is_token(kind) || !is_token(subtype) || (kind == "*" && subtype != "*") {
             return None;
         }
-        let (mut quality, mut has_parameters) = (1.0, false);
+        let (mut quality, mut has_parameters, mut parameters) = (1.0, false, String::new());
         for parameter in parts {
             has_parameters = true;
             if let Some((name, value)) = parameter.split_once('=')
                 && name.trim().eq_ignore_ascii_case("q")
             {
                 quality = value.trim().parse().ok().filter(|q| (0.0..=1.0).contains(q))?;
+            } else if !parameter.is_empty() {
+                parameters.push(';');
+                parameters.push_str(parameter);
             }
         }
         Some(MediaRange {
@@ -46,6 +51,7 @@ impl MediaRange {
             subtype: subtype.to_string(),
             quality,
             has_parameters,
+            parameters,
         })
     }
 
@@ -124,6 +130,39 @@ pub fn produces<S: Clone + Send + Sync + 'static>(types: &'static [&'static str]
     }))
 }
 
+/// Same as [`produces`], for routes which leave the choice of the `Content-Type` to the client. It is sent back with its
+/// parameters, like `application/atom+xml;profile=opds-catalog`.
+pub fn produces_negotiated<S: Clone + Send + Sync + 'static>(
+    types: &'static [&'static str],
+    routes: Router<S>,
+) -> Router<S> {
+    let routes = routes.route_layer(middleware::from_fn(move |request: Request, next: Next| async move {
+        let content_type = negotiated_content_type(request.headers(), types);
+        let mut response = next.run(request).await;
+        if let Some(value) = content_type.filter(|_| response.status().is_success()) {
+            response.headers_mut().insert(header::CONTENT_TYPE, value);
+        }
+        response
+    }));
+    produces(types, routes)
+}
+
+fn negotiated_content_type(headers: &HeaderMap, types: &[&'static str]) -> Option<HeaderValue> {
+    let negotiated = negotiate(headers, types)?;
+    let ranges = accept(headers).ok()?;
+    let range = ranges.iter().find(|range| range.is_compatible_with(negotiated));
+    let parameters = range.map_or("", |range| match range.wildcards() {
+        0 => range.parameters.as_str(),
+        _ => "",
+    });
+    // bodies are always in UTF-8
+    let parameters = match parameters.to_ascii_lowercase().split_once("charset=") {
+        Some((_, charset)) if !charset.trim_start_matches('"').starts_with("utf-8") => "",
+        _ => parameters,
+    };
+    HeaderValue::try_from(format!("{negotiated}{parameters}")).ok()
+}
+
 fn not_acceptable(types: &[&str]) -> Response {
     let types = types.join(", ");
     ApiError::new(
@@ -179,5 +218,30 @@ mod tests {
             negotiate(&headers("application/divina+json, */*;q=0.1"), types),
             Some(types[1])
         );
+    }
+
+    #[test]
+    fn parameters_of_the_client_are_sent_back() {
+        const TYPES: &[&str] = &["application/atom+xml", "application/xml", "text/xml"];
+        for (accept, expected) in [
+            ("text/xml", "text/xml"),
+            ("application/xml;q=0.9", "application/xml"),
+            ("*/*, application/xml", "application/xml"),
+            ("application/*;x=y", "application/atom+xml"),
+            ("text/*", "text/xml"),
+            (
+                "application/atom+xml;profile=opds-catalog; kind=navigation;q=0.8, */*;q=0.1",
+                "application/atom+xml;profile=opds-catalog;kind=navigation",
+            ),
+            ("application/xml;charset=UTF-8", "application/xml;charset=UTF-8"),
+            ("application/xml;charset=utf-16", "application/xml"),
+        ] {
+            assert_eq!(
+                negotiated_content_type(&headers(accept), TYPES).unwrap(),
+                expected,
+                "{accept}"
+            );
+        }
+        assert_eq!(negotiated_content_type(&headers("text/html"), TYPES), None);
     }
 }

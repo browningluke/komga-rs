@@ -317,32 +317,40 @@ impl WebPubGenerator {
     }
 }
 
+/// Characters which are kept in a path.
+const PATH: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~')
+    .remove(b'!')
+    .remove(b'$')
+    .remove(b'&')
+    .remove(b'\'')
+    .remove(b'(')
+    .remove(b')')
+    .remove(b'*')
+    .remove(b'+')
+    .remove(b',')
+    .remove(b';')
+    .remove(b'=')
+    .remove(b':')
+    .remove(b'@')
+    .remove(b'/');
+
 /// Same as `path()` and `encode()` of `UriComponentsBuilder`.
-fn encode_path(path: &str) -> String {
-    const PATH: &AsciiSet = &NON_ALPHANUMERIC
-        .remove(b'-')
-        .remove(b'.')
-        .remove(b'_')
-        .remove(b'~')
-        .remove(b'!')
-        .remove(b'$')
-        .remove(b'&')
-        .remove(b'\'')
-        .remove(b'(')
-        .remove(b')')
-        .remove(b'*')
-        .remove(b'+')
-        .remove(b',')
-        .remove(b';')
-        .remove(b'=')
-        .remove(b':')
-        .remove(b'@')
-        .remove(b'/');
+pub fn encode_path(path: &str) -> String {
     let mut path = path.to_string();
     while path.contains("//") {
         path = path.replace("//", "/");
     }
     utf8_percent_encode(&path, PATH).to_string()
+}
+
+/// Same as `UriUtils.encodeQueryParam`, for a name or a value.
+pub fn encode_query_param(text: &str) -> String {
+    const QUERY_PARAM: &AsciiSet = &PATH.add(b'=').add(b'&').remove(b'?');
+    utf8_percent_encode(text, QUERY_PARAM).to_string()
 }
 
 fn with_series_metadata(metadata: WPMetadataDto, series_metadata: &SeriesMetadata) -> WPMetadataDto {

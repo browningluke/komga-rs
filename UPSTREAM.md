@@ -349,8 +349,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebMvcConfiguration.kt` | `crates/server/src/mvc/resources.rs`, `crates/server/src/web/filters.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebServerConfiguration.kt` | `crates/server/src/state.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebServerEffectiveSettings.kt` | `crates/server/src/state.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/xml/MappingJackson2XmlHttpMessageConverterConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/xml/NamespaceXmlFactory.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/xml/MappingJackson2XmlHttpMessageConverterConfiguration.kt` | `crates/server/src/api/opds/v1/dto.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/xml/NamespaceXmlFactory.kt` | `crates/server/src/api/opds/v1/dto.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/CommonBookController.kt` | `crates/server/src/api/common_book.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/ContentRestrictionChecker.kt` | `crates/server/src/api/content_restriction_checker.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/dto/Constants.kt` | `crates/server/src/api/dto.rs` |
@@ -387,17 +387,17 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/DocumentProgressDto.kt` | `crates/server/src/api/kosync.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/kosync/dto/UserAuthenticationDto.kt` | `crates/server/src/api/kosync.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/kosync/KoreaderSyncController.kt` | `crates/server/src/api/kosync.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/OpdsCommonController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsAuthor.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsEntry.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsFeed.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsLink.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpenSearchDescription.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/XmlNamespaces.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/OpdsController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/dto/Opds2Dto.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/OpdsCommonController.kt` | `crates/server/src/api/opds/opds_common.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsAuthor.kt` | `crates/server/src/api/opds/v1/dto.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsEntry.kt` | `crates/server/src/api/opds/v1/dto.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsFeed.kt` | `crates/server/src/api/opds/v1/dto.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpdsLink.kt` | `crates/server/src/api/opds/v1/dto.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/OpenSearchDescription.kt` | `crates/server/src/api/opds/v1/dto.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/XmlNamespaces.kt` | `crates/server/src/api/opds/v1/dto.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/OpdsController.kt` | `crates/server/src/api/opds/v1/opds.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/dto/Opds2Dto.kt` | `crates/server/src/api/opds/v2/dto.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/dto/OpdsAuthDto.kt` | `crates/server/src/api/opds/opds_generator.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/Opds2Controller.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/Opds2Controller.kt` | `crates/server/src/api/opds/v2/opds2.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/OpdsGenerator.kt` | `crates/server/src/api/web_pub_generator.rs`, `crates/server/src/api/opds/opds_generator.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/BookDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/HistoricalEventDtoRepository.kt` | n/a: interface with a single implementation |

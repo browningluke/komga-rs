@@ -69,6 +69,8 @@
 - `|` and `^` are accepted in URLs without being encoded. Tomcat refuses them.
 - The previous and the next book of a book which doesn't exist are not found. Komga returns an error 500 to users who can see everything.
 - Downloads of books with OPDS v2 have a `Content-Length`.
+- Control characters which are not allowed in XML are left out of the OPDS v1.2 feeds. In Komga, a single one in a title or a summary makes the whole feed fail with an error 500.
+- OPDS feeds are always in UTF-8. Komga returns an error 500 when the `Accept` header asks for another character set.
 - Images converted to PNG have 24 or 32 bits per pixel, and keep the transparency of WebP. Komga keeps palettes, and shows what is behind transparent areas. Gray images stay gray in JPEG.
 - Updates of the metadata of several books are refused with a short message when one is not valid, and nothing is changed if one of them fails.
 - Conditions on `numberSort` without a value are refused with status 400. Komga returns an error 500, or ignores them.
