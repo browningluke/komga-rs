@@ -203,6 +203,7 @@ impl From<komga_core::Error> for ApiError {
             | MediaUnsupported { .. }
             | InvalidArgument(_) => Self::bad_request(error.to_string()),
             UserEmailAlreadyExists { .. } => Self::bad_request("A user with this email already exists"),
+            IndexOutOfBounds(_) => Self::bad_request("Page number does not exist"),
             MediaNotReady => Self::new(StatusCode::NOT_FOUND, "Book analysis failed"),
             ImageConversion { .. } => Self::new(StatusCode::NOT_FOUND, error.to_string()),
             NoThumbnailFound | EntryNotFound(_) => StatusCode::NOT_FOUND.into(),

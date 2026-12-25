@@ -14,6 +14,5 @@ pub mod text;
 pub mod tsid;
 pub mod uri;
 pub mod url;
-pub mod validation;
 
 pub use error::{Error, Result};

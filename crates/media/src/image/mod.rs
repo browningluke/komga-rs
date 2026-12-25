@@ -45,7 +45,11 @@ pub fn decode_to_luminance(data: &[u8]) -> komga_core::Result<(u32, u32, Vec<u8>
         let mut pixels = image.into_luma8().into_raw();
         let srgb: [u8; 256] = std::array::from_fn(|gray| {
             let gray = gray as f32 / 255.0;
-            let value = if gray <= 0.0031308 { gray * 12.92 } else { 1.055 * gray.powf(1.0 / 2.4) - 0.055 };
+            let value = if gray <= 0.0031308 {
+                gray * 12.92
+            } else {
+                1.055 * gray.powf(1.0 / 2.4) - 0.055
+            };
             (value * 255.0).round() as u8
         });
         pixels.iter_mut().for_each(|p| *p = srgb[usize::from(*p)]);

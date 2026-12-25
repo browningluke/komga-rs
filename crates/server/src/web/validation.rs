@@ -117,7 +117,7 @@ impl Violations {
     }
 
     pub fn null_or_blank_or_bcp47(&mut self, field: &str, value: Option<&str>) {
-        if value.is_some_and(|v| !v.trim().is_empty() && !is_bcp47(v)) {
+        if value.is_some_and(|v| !v.trim().is_empty() && !bcp47::is_valid(v)) {
             self.add(field, "must be null");
             self.add(field, "Must be blank");
             self.add(field, "Must be a valid BCP 47 language tag");
@@ -195,17 +195,6 @@ fn is_url(value: &str) -> bool {
     };
     is_host && (port.is_empty() || port.parse::<i32>().is_ok_and(|p| p >= -1))
 }
-
-/// Ports `BCP47TagValidator.isValid`, for the languages known by ICU.
-fn is_bcp47(value: &str) -> bool {
-    let tag = bcp47::normalize(value);
-    let language = tag.split('-').next().unwrap_or_default();
-    // `und` is in the list, but ICU gives an empty language for it
-    language != "und" && ISO_LANGUAGES.split_ascii_whitespace().any(|l| l == language)
-}
-
-/// `ULocale.getISOLanguages()`
-const ISO_LANGUAGES: &str = include_str!("iso_languages.txt");
 
 #[cfg(test)]
 mod tests {
@@ -351,7 +340,7 @@ mod tests {
             "art-lojban",
             "en--US",
         ] {
-            assert!(is_bcp47(valid), "{valid}");
+            assert!(bcp47::is_valid(valid), "{valid}");
         }
         for invalid in [
             "zz",
@@ -360,6 +349,7 @@ mod tests {
             "x-foo",
             "en_US",
             "cmn",
+            "iw",
             "english",
             "e",
             "sh",
@@ -367,7 +357,7 @@ mod tests {
             "123",
             " en",
         ] {
-            assert!(!is_bcp47(invalid), "{invalid}");
+            assert!(!bcp47::is_valid(invalid), "{invalid}");
         }
     }
 

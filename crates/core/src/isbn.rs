@@ -27,18 +27,12 @@ pub fn validate(code: &str) -> Option<String> {
         .map(|(c, weight)| value(c) * weight)
         .sum();
     // the original refuses a sum of zero
-    if sum == 0 || sum % 11 != 0 {
+    if sum == 0 || !sum.is_multiple_of(11) {
         return None;
     }
     let isbn = format!("978{}", &digits[..9]);
     let check = (10 - weighted_sum(&isbn) % 10) % 10;
     Some(format!("{isbn}{check}"))
-}
-
-/// Same as the `@ISBN` constraint of Hibernate Validator, which ignores everything except digits and `X`.
-pub fn is_valid_isbn_13(isbn: &str) -> bool {
-    let digits: String = isbn.chars().filter(|c| c.is_ascii_digit() || *c == 'X').collect();
-    is_checksum_13_valid(&digits)
 }
 
 fn is_checksum_13_valid(digits: &str) -> bool {
@@ -57,34 +51,33 @@ fn weighted_sum(digits: &str) -> u32 {
 mod tests {
     use super::*;
 
-    /// Results taken from both Java validators.
+    /// Results taken from commons-validator.
     #[test]
     fn same_as_java() {
-        for (isbn, expected, is_isbn_13) in [
-            ("9783440077894", Some("9783440077894"), true),
-            ("978-3-440-07789-4", Some("9783440077894"), true),
-            ("978 3-440 07789-4", Some("9783440077894"), true),
-            (" 9783440077894\n", Some("9783440077894"), true),
-            ("3440077896", Some("9783440077894"), false),
-            ("3-440-07789-6", Some("9783440077894"), false),
-            ("344007789X", None, false),
-            ("0-8044-2957-X", Some("9780804429573"), false),
-            ("080442957x", None, false),
-            ("9793440077893", Some("9793440077893"), true),
-            ("9773440077894", None, false),
-            ("9783440077895", None, false),
-            ("978-3440077894", None, true),
-            ("isbn:9783440077894", None, true),
-            ("9-7-8-3-4-4-0-0-7-7-8-9-4", None, true),
-            ("9783440077894X", None, false),
-            ("97834400778944", None, false),
-            ("0000000000", None, false),
-            ("", None, false),
-            ("\u{a0}9783440077894", None, true),
-            ("٩783440077894", None, false),
+        for (isbn, expected) in [
+            ("9783440077894", Some("9783440077894")),
+            ("978-3-440-07789-4", Some("9783440077894")),
+            ("978 3-440 07789-4", Some("9783440077894")),
+            (" 9783440077894\n", Some("9783440077894")),
+            ("3440077896", Some("9783440077894")),
+            ("3-440-07789-6", Some("9783440077894")),
+            ("344007789X", None),
+            ("0-8044-2957-X", Some("9780804429573")),
+            ("080442957x", None),
+            ("9793440077893", Some("9793440077893")),
+            ("9773440077894", None),
+            ("9783440077895", None),
+            ("978-3440077894", None),
+            ("isbn:9783440077894", None),
+            ("9-7-8-3-4-4-0-0-7-7-8-9-4", None),
+            ("9783440077894X", None),
+            ("97834400778944", None),
+            ("0000000000", None),
+            ("", None),
+            ("\u{a0}9783440077894", None),
+            ("٩783440077894", None),
         ] {
             assert_eq!(validate(isbn).as_deref(), expected, "{isbn}");
-            assert_eq!(is_valid_isbn_13(isbn), is_isbn_13, "{isbn}");
         }
     }
 }
