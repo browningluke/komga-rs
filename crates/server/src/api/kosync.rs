@@ -1,4 +1,5 @@
 //! Ports `KoreaderSyncController.kt`.
+use super::common_book::check_content_restriction;
 use crate::state::AppState;
 use crate::web::error::{ApiError, body_without_length};
 use crate::web::json::JsonBody;
@@ -10,7 +11,7 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use indexmap::IndexSet;
-use komga_core::model::{Book, MediaProfile, R2Progression};
+use komga_core::model::{Book, KomgaUser, MediaProfile, R2Progression};
 use komga_db::{Conn, dao};
 use komga_service::book_lifecycle;
 use komga_service::koreader::{KoreaderProgress, convert_koreader_progress_to_r2};
@@ -56,8 +57,16 @@ async fn authorize(headers: HeaderMap) -> Result<Response, ApiError> {
     json_response(&headers, &json!({"authorized": "OK"}))
 }
 
-async fn find_book(c: &mut Conn, hash: &str) -> Result<Book, ApiError> {
-    let mut books = dao::book::find_all_by_hash_koreader(c, hash).await?;
+/// Unlike the original, books which the user can't see are like the ones which don't exist.
+async fn find_book(c: &mut Conn, user: &KomgaUser, hash: &str) -> Result<Book, ApiError> {
+    let mut books = vec![];
+    for book in dao::book::find_all_by_hash_koreader(c, hash).await? {
+        match check_content_restriction(c, user, &book).await {
+            Ok(()) => books.push(book),
+            Err(e) if e.status() == StatusCode::FORBIDDEN => {}
+            Err(e) => return Err(e),
+        }
+    }
     if books.len() > 1 {
         let count = books.len();
         tracing::debug!("No unique book found with KOReader hash: {hash}. Found {count} books with the same hash.");
@@ -77,7 +86,7 @@ async fn get_progress(
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let mut c = state.db.read().await?;
-    let book = find_book(&mut c, &book_hash).await?;
+    let book = find_book(&mut c, &principal.user, &book_hash).await?;
     let media = dao::media::find_by_id(&mut c, &book.id).await?;
     let user_id = &principal.user.id;
     let read_progress = dao::read_progress::find_by_book_id_and_user_id_or_null(&mut c, &book.id, user_id).await?;
@@ -122,7 +131,7 @@ async fn update_progress(
     JsonBody(dto): JsonBody<DocumentProgressDto>,
 ) -> Result<(), ApiError> {
     let mut c = state.db.read().await?;
-    let book = find_book(&mut c, &dto.document).await?;
+    let book = find_book(&mut c, &principal.user, &dto.document).await?;
     let profile = dao::media::find_by_id(&mut c, &book.id).await?.profile();
     let extension = match profile {
         Some(MediaProfile::Epub) => dao::media::find_extension_by_id_or_null(&mut c, &book.id).await?,

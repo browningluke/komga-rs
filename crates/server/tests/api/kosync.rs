@@ -189,3 +189,69 @@ async fn progress_is_refused() {
         404
     );
 }
+
+/// Unlike Komga: otherwise hashes of files tell which books exist, and progress can be saved for them.
+#[tokio::test]
+async fn hidden_books_are_like_unknown_ones() {
+    let (server, user) = server_with_books().await;
+    let mut c = server.state.db.read().await.unwrap();
+    let series_id = dao::book::find_all_by_hash_koreader(&mut c, "comic").await.unwrap()[0]
+        .series_id
+        .clone();
+    let series = dao::series::find_by_id_or_null(&mut c, &series_id)
+        .await
+        .unwrap()
+        .unwrap();
+    drop(c);
+    server.restrict_series(&series, Some(18), &["adult"]).await;
+    let with_role = |user: KomgaUser| KomgaUser {
+        roles: [UserRole::KoreaderSync].into(),
+        ..user
+    };
+    let age = Some((16, AllowExclude::Exclude));
+    for hidden_from in [
+        limited_to(&["other"]),
+        restricted(age, &[], &[]),
+        restricted(None, &[], &["adult"]),
+    ] {
+        let hidden_from = with_role(hidden_from);
+        // also when several books have this hash
+        for hash in ["comic", "twice"] {
+            let hidden = server.get_as(&hidden_from, &format!("{PROGRESS}/{hash}")).await;
+            let unknown = server.get_as(&hidden_from, &format!("{PROGRESS}/nope")).await;
+            assert_eq!(
+                (hidden.status, unknown.status),
+                (StatusCode::NOT_FOUND, StatusCode::NOT_FOUND)
+            );
+            assert_eq!(hidden.json()["message"], unknown.json()["message"]);
+            let body = progress(hash, 0.5, "1");
+            let answer = server.send_as(&hidden_from, Method::PUT, PROGRESS, &body).await;
+            assert_eq!(answer.status, 404);
+        }
+    }
+    // users who can see it are not affected
+    let allowed = with_role(restricted(None, &["adult"], &[]));
+    for user in [&user, &allowed] {
+        assert_eq!(server.get_as(user, &format!("{PROGRESS}/comic")).await.status, 200);
+        assert_eq!(server.get_as(user, &format!("{PROGRESS}/twice")).await.status, 409);
+    }
+}
+
+#[tokio::test]
+async fn only_visible_books_with_the_same_hash_count() {
+    let (server, _) = server_with_books().await;
+    server.add_library("2", "library2", "file:/library2").await;
+    let (_, books) = server.add_series("2", "other", &["comic"]).await;
+    let mut c = server.state.db.begin().await.unwrap();
+    let mut book = books[0].clone();
+    book.file_hash_koreader = "comic".to_owned();
+    dao::book::update(&mut c, &book).await.unwrap();
+    c.commit().await.unwrap();
+    let path = format!("{PROGRESS}/comic");
+    assert_eq!(server.get_as(&koreader(), &path).await.status, 409);
+    let only_first = KomgaUser {
+        roles: [UserRole::KoreaderSync].into(),
+        ..limited_to(&["1"])
+    };
+    assert_eq!(server.get_as(&only_first, &path).await.status, 200);
+}
