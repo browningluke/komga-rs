@@ -1,7 +1,7 @@
 //! Values used by books and series, to filter them. Ports `ReferentialDao.kt`.
 //!
-//! The functions which don't return a page are for older versions of the API. Their `filter_on_library_ids` are the
-//! libraries that the user can see, `None` for all.
+//! The functions which don't return a page are for older versions of the API. Unlike in the original, they also apply
+//! the content restrictions of the user.
 use crate::Dialect;
 use crate::connection::{Conn, DbError, Result, Row};
 use crate::sql::{self, col, unicode_3};
@@ -11,8 +11,6 @@ use komga_core::model::{Author, FilterBy, FilterByEntity, FilterTags, NotableEnt
 use komga_core::page::{Page, Pageable, SortOrder};
 use komga_core::search::SearchContext;
 use sea_query::{Condition, Expr, ExprTrait, Order, Query, SelectStatement};
-
-type Libraries<'a> = Option<&'a [String]>;
 
 /// What the values of a table belong to.
 #[derive(Clone, Copy, PartialEq)]
@@ -45,7 +43,7 @@ fn select_values(
     owner: Owner,
     columns: &[&'static str],
     scope: Scope,
-    filter_on_library_ids: Libraries,
+    context: &SearchContext,
 ) -> SelectStatement {
     let (owner_table, owner_id) = match owner {
         Owner::Book => ("book", col(table, "book_id")),
@@ -56,11 +54,24 @@ fn select_values(
         .columns(columns.iter().map(|c| (table, *c)))
         .from(table)
         .take();
+    let library_ids = context.library_ids.as_ref();
+    let is_restricted = context.restrictions.is_restricted();
     let needs_owner = matches!(scope, Scope::Libraries(_))
-        || filter_on_library_ids.is_some()
+        || library_ids.is_some()
+        || (owner == Owner::Book && is_restricted)
         || (owner == Owner::Book && matches!(scope, Scope::Series(_)));
     if needs_owner {
         q.inner_join(owner_table, owner_id.clone().eq(col(owner_table, "id")));
+    }
+    if is_restricted {
+        if table != SERIES {
+            let series_id = match owner {
+                Owner::Book => col("book", "series_id"),
+                Owner::Series => owner_id.clone(),
+            };
+            q.inner_join(SERIES, series_id.eq(col(SERIES, "series_id")));
+        }
+        q.cond_where(sql::restrictions(&context.restrictions));
     }
     match scope {
         Scope::All => {}
@@ -76,7 +87,7 @@ fn select_values(
                 .and_where(col("readlist_book", "readlist_id").eq(id));
         }
     }
-    q.and_where_option(filter_on_library_ids.map(|ids| col(owner_table, "library_id").is_in(ids)))
+    q.and_where_option(library_ids.map(|ids| col(owner_table, "library_id").is_in(ids)))
         .take()
 }
 
@@ -89,9 +100,9 @@ async fn find_texts(
     c: &mut Conn,
     (table, owner, column): (&'static str, Owner, &'static str),
     scope: Scope<'_>,
-    filter: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    let mut q = select_values(table, owner, &[column], scope, filter);
+    let mut q = select_values(table, owner, &[column], scope, context);
     if table == SERIES {
         q.and_where(col(table, column).ne(""));
     }
@@ -106,9 +117,9 @@ async fn find_authors_where(
     (table, owner): (&'static str, Owner),
     search: &str,
     scope: Scope<'_>,
-    filter: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<Author>> {
-    let mut q = select_values(table, owner, &["name", "role"], scope, filter);
+    let mut q = select_values(table, owner, &["name", "role"], scope, context);
     q.and_where(contains(col(table, "name"), search, c.dialect()));
     q.order_by_expr(unicode_3(col(table, "name"), c.dialect()), Order::Asc);
     c.fetch_all(&q).await?.iter().map(author).collect()
@@ -120,54 +131,54 @@ fn author(r: &Row) -> Result<Author> {
 
 const AGGREGATED_AUTHOR: (&str, Owner) = ("book_metadata_aggregation_author", Owner::Series);
 
-pub async fn find_all_authors_by_name(c: &mut Conn, search: &str, filter: Libraries<'_>) -> Result<Vec<Author>> {
-    find_authors_where(c, (BOOK_AUTHOR, Owner::Book), search, Scope::All, filter).await
+pub async fn find_all_authors_by_name(c: &mut Conn, search: &str, context: &SearchContext) -> Result<Vec<Author>> {
+    find_authors_where(c, (BOOK_AUTHOR, Owner::Book), search, Scope::All, context).await
 }
 
 pub async fn find_all_authors_by_name_and_library(
     c: &mut Conn,
     search: &str,
     library_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<Author>> {
     let library_ids = [library_id.to_string()];
     let scope = Scope::Libraries(&library_ids);
-    find_authors_where(c, AGGREGATED_AUTHOR, search, scope, filter_on_library_ids).await
+    find_authors_where(c, AGGREGATED_AUTHOR, search, scope, context).await
 }
 
 pub async fn find_all_authors_by_name_and_collection(
     c: &mut Conn,
     search: &str,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<Author>> {
     let scope = Scope::Collection(collection_id);
-    find_authors_where(c, AGGREGATED_AUTHOR, search, scope, filter_on_library_ids).await
+    find_authors_where(c, AGGREGATED_AUTHOR, search, scope, context).await
 }
 
 pub async fn find_all_authors_by_name_and_series(
     c: &mut Conn,
     search: &str,
     series_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<Author>> {
     let scope = Scope::Series(series_id);
-    find_authors_where(c, AGGREGATED_AUTHOR, search, scope, filter_on_library_ids).await
+    find_authors_where(c, AGGREGATED_AUTHOR, search, scope, context).await
 }
 
 pub async fn find_all_authors_names_by_name(
     c: &mut Conn,
     search: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    let mut q = select_values(BOOK_AUTHOR, Owner::Book, &["name"], Scope::All, filter_on_library_ids);
+    let mut q = select_values(BOOK_AUTHOR, Owner::Book, &["name"], Scope::All, context);
     q.and_where(contains(col(BOOK_AUTHOR, "name"), search, c.dialect()));
     q.order_by_expr(unicode_3(col(BOOK_AUTHOR, "name"), c.dialect()), Order::Asc);
     c.fetch_column(&q).await
 }
 
-pub async fn find_all_authors_roles(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    let mut q = select_values(BOOK_AUTHOR, Owner::Book, &["role"], Scope::All, filter_on_library_ids);
+pub async fn find_all_authors_roles(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    let mut q = select_values(BOOK_AUTHOR, Owner::Book, &["role"], Scope::All, context);
     c.fetch_column(q.order_by((BOOK_AUTHOR, "role"), Order::Asc)).await
 }
 
@@ -220,24 +231,24 @@ pub async fn find_authors_names(
 
 const GENRES: (&str, Owner, &str) = (GENRE, Owner::Series, "genre");
 
-pub async fn find_all_genres(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    find_texts(c, GENRES, Scope::All, filter_on_library_ids).await
+pub async fn find_all_genres(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    find_texts(c, GENRES, Scope::All, context).await
 }
 
 pub async fn find_all_genres_by_libraries(
     c: &mut Conn,
     library_ids: &[String],
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, GENRES, Scope::Libraries(library_ids), filter_on_library_ids).await
+    find_texts(c, GENRES, Scope::Libraries(library_ids), context).await
 }
 
 pub async fn find_all_genres_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, GENRES, Scope::Collection(collection_id), filter_on_library_ids).await
+    find_texts(c, GENRES, Scope::Collection(collection_id), context).await
 }
 
 /// Can only be filtered by library or collection.
@@ -263,9 +274,9 @@ async fn find_tags_of_both(
     c: &mut Conn,
     tables: [(&'static str, Owner); 2],
     scope: Scope<'_>,
-    filter: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    let [a, b] = tables.map(|(table, owner)| select_values(table, owner, &["tag"], scope, filter));
+    let [a, b] = tables.map(|(table, owner)| select_values(table, owner, &["tag"], scope, context));
     let mut q = a;
     q.union(sea_query::UnionType::Distinct, b);
     let mut tags: Vec<String> = c.fetch_column(&q).await?;
@@ -277,69 +288,69 @@ const BOTH_TAGS: [(&str, Owner); 2] = [(BOOK_TAG, Owner::Book), (SERIES_TAG, Own
 const SERIES_TAGS: (&str, Owner, &str) = (SERIES_TAG, Owner::Series, "tag");
 const BOOK_TAGS: (&str, Owner, &str) = (BOOK_TAG, Owner::Book, "tag");
 
-pub async fn find_all_series_and_book_tags(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    find_tags_of_both(c, BOTH_TAGS, Scope::All, filter_on_library_ids).await
+pub async fn find_all_series_and_book_tags(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    find_tags_of_both(c, BOTH_TAGS, Scope::All, context).await
 }
 
 pub async fn find_all_series_and_book_tags_by_libraries(
     c: &mut Conn,
     library_ids: &[String],
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_tags_of_both(c, BOTH_TAGS, Scope::Libraries(library_ids), filter_on_library_ids).await
+    find_tags_of_both(c, BOTH_TAGS, Scope::Libraries(library_ids), context).await
 }
 
 pub async fn find_all_series_and_book_tags_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
     let tables = [
         ("book_metadata_aggregation_tag", Owner::Series),
         (SERIES_TAG, Owner::Series),
     ];
-    find_tags_of_both(c, tables, Scope::Collection(collection_id), filter_on_library_ids).await
+    find_tags_of_both(c, tables, Scope::Collection(collection_id), context).await
 }
 
-pub async fn find_all_series_tags(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    find_texts(c, SERIES_TAGS, Scope::All, filter_on_library_ids).await
+pub async fn find_all_series_tags(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    find_texts(c, SERIES_TAGS, Scope::All, context).await
 }
 
 pub async fn find_all_series_tags_by_library(
     c: &mut Conn,
     library_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
     let library_ids = [library_id.to_string()];
-    find_texts(c, SERIES_TAGS, Scope::Libraries(&library_ids), filter_on_library_ids).await
+    find_texts(c, SERIES_TAGS, Scope::Libraries(&library_ids), context).await
 }
 
 pub async fn find_all_series_tags_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, SERIES_TAGS, Scope::Collection(collection_id), filter_on_library_ids).await
+    find_texts(c, SERIES_TAGS, Scope::Collection(collection_id), context).await
 }
 
-pub async fn find_all_book_tags(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    find_texts(c, BOOK_TAGS, Scope::All, filter_on_library_ids).await
+pub async fn find_all_book_tags(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    find_texts(c, BOOK_TAGS, Scope::All, context).await
 }
 
 pub async fn find_all_book_tags_by_series(
     c: &mut Conn,
     series_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, BOOK_TAGS, Scope::Series(series_id), filter_on_library_ids).await
+    find_texts(c, BOOK_TAGS, Scope::Series(series_id), context).await
 }
 
 pub async fn find_all_book_tags_by_read_list(
     c: &mut Conn,
     read_list_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, BOOK_TAGS, Scope::ReadList(read_list_id), filter_on_library_ids).await
+    find_texts(c, BOOK_TAGS, Scope::ReadList(read_list_id), context).await
 }
 
 pub async fn find_tags(
@@ -364,30 +375,30 @@ pub async fn find_tags(
 
 // languages
 
-async fn find_languages_where(c: &mut Conn, scope: Scope<'_>, filter: Libraries<'_>) -> Result<Vec<String>> {
-    let mut q = select_values(SERIES, Owner::Series, &["language"], scope, filter);
+async fn find_languages_where(c: &mut Conn, scope: Scope<'_>, context: &SearchContext) -> Result<Vec<String>> {
+    let mut q = select_values(SERIES, Owner::Series, &["language"], scope, context);
     q.and_where(col(SERIES, "language").ne(""));
     c.fetch_column(q.order_by((SERIES, "language"), Order::Asc)).await
 }
 
-pub async fn find_all_languages(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    find_languages_where(c, Scope::All, filter_on_library_ids).await
+pub async fn find_all_languages(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    find_languages_where(c, Scope::All, context).await
 }
 
 pub async fn find_all_languages_by_libraries(
     c: &mut Conn,
     library_ids: &[String],
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_languages_where(c, Scope::Libraries(library_ids), filter_on_library_ids).await
+    find_languages_where(c, Scope::Libraries(library_ids), context).await
 }
 
 pub async fn find_all_languages_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_languages_where(c, Scope::Collection(collection_id), filter_on_library_ids).await
+    find_languages_where(c, Scope::Collection(collection_id), context).await
 }
 
 /// Can only be filtered by library or collection.
@@ -411,18 +422,18 @@ pub async fn find_languages(
 
 const PUBLISHERS: (&str, Owner, &str) = (SERIES, Owner::Series, "publisher");
 
-pub async fn find_all_publishers(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    find_texts(c, PUBLISHERS, Scope::All, filter_on_library_ids).await
+pub async fn find_all_publishers(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    find_texts(c, PUBLISHERS, Scope::All, context).await
 }
 
 /// Like in the original, the page is always sorted by `name`.
 pub async fn find_all_publishers_paged(
     c: &mut Conn,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
     pageable: &Pageable,
 ) -> Result<Page<String>> {
     let publisher = || col(SERIES, "publisher");
-    let mut q = select_values(SERIES, Owner::Series, &["publisher"], Scope::All, filter_on_library_ids);
+    let mut q = select_values(SERIES, Owner::Series, &["publisher"], Scope::All, context);
     q.and_where(publisher().ne(""));
     q.order_by_expr(unicode_3(publisher(), c.dialect()), Order::Asc);
     c.fetch_page(q, &sorted_by(pageable, "name", true), true, |r| r.at(0))
@@ -432,17 +443,17 @@ pub async fn find_all_publishers_paged(
 pub async fn find_all_publishers_by_libraries(
     c: &mut Conn,
     library_ids: &[String],
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, PUBLISHERS, Scope::Libraries(library_ids), filter_on_library_ids).await
+    find_texts(c, PUBLISHERS, Scope::Libraries(library_ids), context).await
 }
 
 pub async fn find_all_publishers_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, PUBLISHERS, Scope::Collection(collection_id), filter_on_library_ids).await
+    find_texts(c, PUBLISHERS, Scope::Collection(collection_id), context).await
 }
 
 /// Can only be filtered by library or collection.
@@ -464,31 +475,31 @@ pub async fn find_publishers(
 
 // age ratings
 
-async fn find_age_ratings_where(c: &mut Conn, scope: Scope<'_>, filter: Libraries<'_>) -> Result<Vec<Option<i32>>> {
-    let mut q = select_values(SERIES, Owner::Series, &["age_rating"], scope, filter);
+async fn find_age_ratings_where(c: &mut Conn, scope: Scope<'_>, context: &SearchContext) -> Result<Vec<Option<i32>>> {
+    let mut q = select_values(SERIES, Owner::Series, &["age_rating"], scope, context);
     sql::order_by(&mut q, col(SERIES, "age_rating"), Order::Asc);
     c.fetch_column(&q).await
 }
 
 /// `None` is first, if there are series without age rating.
-pub async fn find_all_age_ratings(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<Option<i32>>> {
-    find_age_ratings_where(c, Scope::All, filter_on_library_ids).await
+pub async fn find_all_age_ratings(c: &mut Conn, context: &SearchContext) -> Result<Vec<Option<i32>>> {
+    find_age_ratings_where(c, Scope::All, context).await
 }
 
 pub async fn find_all_age_ratings_by_libraries(
     c: &mut Conn,
     library_ids: &[String],
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<Option<i32>>> {
-    find_age_ratings_where(c, Scope::Libraries(library_ids), filter_on_library_ids).await
+    find_age_ratings_where(c, Scope::Libraries(library_ids), context).await
 }
 
 pub async fn find_all_age_ratings_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<Option<i32>>> {
-    find_age_ratings_where(c, Scope::Collection(collection_id), filter_on_library_ids).await
+    find_age_ratings_where(c, Scope::Collection(collection_id), context).await
 }
 
 /// Can only be filtered by library or collection.
@@ -510,35 +521,32 @@ pub async fn find_age_ratings(
 
 // release dates
 
-async fn find_release_dates_where(c: &mut Conn, scope: Scope<'_>, filter: Libraries<'_>) -> Result<Vec<NaiveDate>> {
-    let mut q = select_values(AGGREGATION, Owner::Series, &["release_date"], scope, filter);
+async fn find_release_dates_where(c: &mut Conn, scope: Scope<'_>, context: &SearchContext) -> Result<Vec<NaiveDate>> {
+    let mut q = select_values(AGGREGATION, Owner::Series, &["release_date"], scope, context);
     q.and_where(col(AGGREGATION, "release_date").is_not_null());
     c.fetch_column(q.order_by((AGGREGATION, "release_date"), Order::Desc))
         .await
 }
 
 /// The most recent is first.
-pub async fn find_all_series_release_dates(
-    c: &mut Conn,
-    filter_on_library_ids: Libraries<'_>,
-) -> Result<Vec<NaiveDate>> {
-    find_release_dates_where(c, Scope::All, filter_on_library_ids).await
+pub async fn find_all_series_release_dates(c: &mut Conn, context: &SearchContext) -> Result<Vec<NaiveDate>> {
+    find_release_dates_where(c, Scope::All, context).await
 }
 
 pub async fn find_all_series_release_dates_by_libraries(
     c: &mut Conn,
     library_ids: &[String],
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<NaiveDate>> {
-    find_release_dates_where(c, Scope::Libraries(library_ids), filter_on_library_ids).await
+    find_release_dates_where(c, Scope::Libraries(library_ids), context).await
 }
 
 pub async fn find_all_series_release_dates_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<NaiveDate>> {
-    find_release_dates_where(c, Scope::Collection(collection_id), filter_on_library_ids).await
+    find_release_dates_where(c, Scope::Collection(collection_id), context).await
 }
 
 /// Can only be filtered by library or collection. The most recent year is first.
@@ -570,30 +578,24 @@ pub async fn find_series_release_years(
 
 const SHARING_LABELS: (&str, Owner, &str) = (SHARING, Owner::Series, "label");
 
-pub async fn find_all_sharing_labels(c: &mut Conn, filter_on_library_ids: Libraries<'_>) -> Result<Vec<String>> {
-    find_texts(c, SHARING_LABELS, Scope::All, filter_on_library_ids).await
+pub async fn find_all_sharing_labels(c: &mut Conn, context: &SearchContext) -> Result<Vec<String>> {
+    find_texts(c, SHARING_LABELS, Scope::All, context).await
 }
 
 pub async fn find_all_sharing_labels_by_libraries(
     c: &mut Conn,
     library_ids: &[String],
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(c, SHARING_LABELS, Scope::Libraries(library_ids), filter_on_library_ids).await
+    find_texts(c, SHARING_LABELS, Scope::Libraries(library_ids), context).await
 }
 
 pub async fn find_all_sharing_labels_by_collection(
     c: &mut Conn,
     collection_id: &str,
-    filter_on_library_ids: Libraries<'_>,
+    context: &SearchContext,
 ) -> Result<Vec<String>> {
-    find_texts(
-        c,
-        SHARING_LABELS,
-        Scope::Collection(collection_id),
-        filter_on_library_ids,
-    )
-    .await
+    find_texts(c, SHARING_LABELS, Scope::Collection(collection_id), context).await
 }
 
 /// Can only be filtered by library or collection.

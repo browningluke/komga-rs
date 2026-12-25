@@ -352,7 +352,7 @@ async fn pages() {
         );
         assert_eq!(page.pageable.sort, Pageable::unpaged().sorted("year", false).sort);
 
-        let page = find_all_publishers_paged(c, None, &requested(1, 3)).await.unwrap();
+        let page = find_all_publishers_paged(c, all, &requested(1, 3)).await.unwrap();
         assert_eq!((page.content.len(), page.total), (1, 4));
         assert_eq!(page.pageable, Pageable::paged(1, 3).sorted("name", true));
     })
@@ -373,11 +373,9 @@ async fn older_versions() {
             assert_eq!(sorted(found.unwrap()), expected);
         }
 
-        for (filter, v) in [
-            (None, [true; 4]),
-            (Some(lib1.as_slice()), [true, false, true, true]),
-            (Some(&[] as &[String]), [false; 4]),
-        ] {
+        for (name, context, v) in contexts(&s) {
+            println!("{name}");
+            let filter = &context;
             // values of the library 1, of both libraries, and of the collection
             let one = [v[0], false, v[2], v[3]];
             let in_collection = [false, v[1], false, v[3]];
@@ -467,30 +465,34 @@ async fn older_versions() {
             assert_eq!(names(found), items([v[0], false, false, false]));
         }
 
+        let all = &SearchContext::anonymous();
+        let of_libraries = |ids: &[String]| SearchContext {
+            library_ids: Some(ids.to_vec()),
+            ..SearchContext::anonymous()
+        };
+        let (only_lib1, in_both) = (&of_libraries(&lib1), &of_libraries(&both));
         assert_eq!(
-            find_all_age_ratings(c, None).await.unwrap(),
+            find_all_age_ratings(c, all).await.unwrap(),
             [None, Some(10), Some(18), Some(19)]
         );
         assert_eq!(
-            find_all_age_ratings_by_libraries(c, &lib2, None).await.unwrap(),
+            find_all_age_ratings_by_libraries(c, &lib2, all).await.unwrap(),
             [None, Some(19)]
         );
         assert_eq!(
-            find_all_age_ratings_by_libraries(c, &lib2, Some(&lib1)).await.unwrap(),
+            find_all_age_ratings_by_libraries(c, &lib2, only_lib1).await.unwrap(),
             []
         );
         assert_eq!(
-            find_all_age_ratings_by_collection(c, col, Some(&lib1)).await.unwrap(),
+            find_all_age_ratings_by_collection(c, col, only_lib1).await.unwrap(),
             [Some(10)]
         );
         let dates = |d: Vec<chrono::NaiveDate>| d.iter().map(|d| d.to_string()).collect::<Vec<_>>();
-        let found = find_all_series_release_dates(c, None).await.unwrap();
+        let found = find_all_series_release_dates(c, all).await.unwrap();
         assert_eq!(dates(found), ["2004-01-01", "2003-01-01", "2002-02-01", "2002-01-01"]);
-        let found = find_all_series_release_dates_by_libraries(c, &lib2, None)
-            .await
-            .unwrap();
+        let found = find_all_series_release_dates_by_libraries(c, &lib2, all).await.unwrap();
         assert_eq!(dates(found), ["2002-02-01"]);
-        let found = find_all_series_release_dates_by_collection(c, col, Some(&both))
+        let found = find_all_series_release_dates_by_collection(c, col, in_both)
             .await
             .unwrap();
         assert_eq!(dates(found), ["2004-01-01", "2002-02-01"]);
@@ -511,9 +513,9 @@ async fn order() {
             update_series_metadata(c, &s, |m| m.tags = tags(&[tag])).await;
         }
         let expected = ["abc", "Éa", "eb", "zoé"];
-        assert_eq!(find_all_publishers(c, None).await.unwrap(), expected);
-        assert_eq!(find_all_authors_names_by_name(c, "", None).await.unwrap(), expected);
         let all = SearchContext::anonymous();
+        assert_eq!(find_all_publishers(c, &all).await.unwrap(), expected);
+        assert_eq!(find_all_authors_names_by_name(c, "", &all).await.unwrap(), expected);
         assert_eq!(
             find_authors_names(c, &all, None, None, None, &ALL)
                 .await
@@ -522,8 +524,8 @@ async fn order() {
             expected
         );
         let expected = ["abc", "éa", "eb", "zoé"];
-        assert_eq!(find_all_series_and_book_tags(c, None).await.unwrap(), expected);
-        assert_eq!(find_all_series_tags(c, None).await.unwrap(), expected);
+        assert_eq!(find_all_series_and_book_tags(c, &all).await.unwrap(), expected);
+        assert_eq!(find_all_series_tags(c, &all).await.unwrap(), expected);
     })
     .await;
 }

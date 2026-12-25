@@ -1,4 +1,5 @@
 //! Ports `ReferentialV1Controller.kt`. All of it is deprecated upstream.
+//! Unlike there, the content restrictions of the user apply, like in the newer versions.
 use crate::state::AppState;
 use crate::web::error::ApiError;
 use crate::web::negotiation::{JSON, produces};
@@ -10,6 +11,7 @@ use axum::{Json, Router};
 use chrono::Datelike;
 use indexmap::IndexSet;
 use komga_core::dto::AuthorDto;
+use komga_core::search::SearchContext;
 use komga_db::dao::referential;
 
 pub fn router() -> Router<AppState> {
@@ -37,50 +39,46 @@ async fn get_authors_deprecated(
     params: Params,
 ) -> Result<Json<Vec<AuthorDto>>, ApiError> {
     let search = params.text("search").unwrap_or_default();
-    let libraries = principal.user.authorized_library_ids(None);
-    let libraries = libraries.as_deref();
+    let context = &SearchContext::new(&principal.user);
     let mut c = state.db.read().await?;
     let authors = if let Some(id) = params.text("library_id") {
-        referential::find_all_authors_by_name_and_library(&mut c, &search, &id, libraries).await?
+        referential::find_all_authors_by_name_and_library(&mut c, &search, &id, context).await?
     } else if let Some(id) = params.text("collection_id") {
-        referential::find_all_authors_by_name_and_collection(&mut c, &search, &id, libraries).await?
+        referential::find_all_authors_by_name_and_collection(&mut c, &search, &id, context).await?
     } else if let Some(id) = params.text("series_id") {
-        referential::find_all_authors_by_name_and_series(&mut c, &search, &id, libraries).await?
+        referential::find_all_authors_by_name_and_series(&mut c, &search, &id, context).await?
     } else {
-        referential::find_all_authors_by_name(&mut c, &search, libraries).await?
+        referential::find_all_authors_by_name(&mut c, &search, context).await?
     };
     Ok(Json(authors))
 }
 
 async fn get_authors_names(State(state): State<AppState>, principal: KomgaPrincipal, params: Params) -> Names {
     let search = params.text("search").unwrap_or_default();
-    let libraries = principal.user.authorized_library_ids(None);
+    let context = &SearchContext::new(&principal.user);
     let mut c = state.db.read().await?;
-    let names = referential::find_all_authors_names_by_name(&mut c, &search, libraries.as_deref()).await?;
+    let names = referential::find_all_authors_names_by_name(&mut c, &search, context).await?;
     Ok(Json(names))
 }
 
 async fn get_authors_roles(State(state): State<AppState>, principal: KomgaPrincipal) -> Names {
-    let libraries = principal.user.authorized_library_ids(None);
+    let context = &SearchContext::new(&principal.user);
     let mut c = state.db.read().await?;
-    Ok(Json(
-        referential::find_all_authors_roles(&mut c, libraries.as_deref()).await?,
-    ))
+    Ok(Json(referential::find_all_authors_roles(&mut c, context).await?))
 }
 
 /// Calls the function for the libraries, the collection, or everything: only the first filter is used.
 macro_rules! find {
     ($state:ident, $principal:ident, $params:ident, $by_libraries:ident, $by_collection:ident, $all:ident) => {{
         let library_ids = $params.list("library_id").unwrap_or_default();
-        let libraries = $principal.user.authorized_library_ids(None);
-        let libraries = libraries.as_deref();
+        let context = &SearchContext::new(&$principal.user);
         let mut c = $state.db.read().await?;
         if !library_ids.is_empty() {
-            referential::$by_libraries(&mut c, &library_ids, libraries).await?
+            referential::$by_libraries(&mut c, &library_ids, context).await?
         } else if let Some(id) = $params.text("collection_id") {
-            referential::$by_collection(&mut c, &id, libraries).await?
+            referential::$by_collection(&mut c, &id, context).await?
         } else {
-            referential::$all(&mut c, libraries).await?
+            referential::$all(&mut c, context).await?
         }
     }};
 }
@@ -120,33 +118,34 @@ async fn get_tags(State(state): State<AppState>, principal: KomgaPrincipal, para
 
 async fn get_book_tags(State(state): State<AppState>, principal: KomgaPrincipal, params: Params) -> Names {
     let library_ids = params.list("library_id").unwrap_or_default();
-    let libraries = principal.user.authorized_library_ids(None);
-    let libraries = libraries.as_deref();
+    let context = &SearchContext::new(&principal.user);
     let mut c = state.db.read().await?;
     let tags = if let Some(id) = params.text("series_id") {
-        referential::find_all_book_tags_by_series(&mut c, &id, libraries).await?
+        referential::find_all_book_tags_by_series(&mut c, &id, context).await?
     } else if let Some(id) = params.text("readlist_id") {
-        referential::find_all_book_tags_by_read_list(&mut c, &id, libraries).await?
+        referential::find_all_book_tags_by_read_list(&mut c, &id, context).await?
     } else if !library_ids.is_empty() {
-        let libraries = principal.user.authorized_library_ids(Some(&library_ids));
-        referential::find_all_book_tags(&mut c, libraries.as_deref()).await?
+        let context = SearchContext {
+            library_ids: principal.user.authorized_library_ids(Some(&library_ids)),
+            ..context.clone()
+        };
+        referential::find_all_book_tags(&mut c, &context).await?
     } else {
-        referential::find_all_book_tags(&mut c, libraries).await?
+        referential::find_all_book_tags(&mut c, context).await?
     };
     Ok(Json(tags))
 }
 
 /// Unlike the others, this one has a single library.
 async fn get_series_tags(State(state): State<AppState>, principal: KomgaPrincipal, params: Params) -> Names {
-    let libraries = principal.user.authorized_library_ids(None);
-    let libraries = libraries.as_deref();
+    let context = &SearchContext::new(&principal.user);
     let mut c = state.db.read().await?;
     let tags = if let Some(id) = params.text("library_id") {
-        referential::find_all_series_tags_by_library(&mut c, &id, libraries).await?
+        referential::find_all_series_tags_by_library(&mut c, &id, context).await?
     } else if let Some(id) = params.text("collection_id") {
-        referential::find_all_series_tags_by_collection(&mut c, &id, libraries).await?
+        referential::find_all_series_tags_by_collection(&mut c, &id, context).await?
     } else {
-        referential::find_all_series_tags(&mut c, libraries).await?
+        referential::find_all_series_tags(&mut c, context).await?
     };
     Ok(Json(tags))
 }

@@ -153,3 +153,87 @@ async fn filters() {
         "{message}"
     );
 }
+
+/// Unlike Komga, whose first version only looks at libraries.
+#[tokio::test]
+async fn restrictions_of_users_apply_to_all_versions() {
+    let server = Server::new(&[]).await;
+    let mut c = server.state.db.begin().await.unwrap();
+    let (library, series, book) = insert(&mut c, "a").await;
+    let (hidden_library, hidden_series, hidden_book) = insert(&mut c, "b").await;
+    let collection = SeriesCollection {
+        series_ids: vec![series.id.clone(), hidden_series.id.clone()],
+        ..SeriesCollection::new("collection")
+    };
+    dao::series_collection::insert(&mut c, &collection).await.unwrap();
+    let read_list = ReadList {
+        book_ids: [(0, book.id.clone()), (1, hidden_book.id.clone())].into(),
+        ..ReadList::new("read list")
+    };
+    dao::read_list::insert(&mut c, &read_list).await.unwrap();
+    c.commit().await.unwrap();
+    // `a` has the age rating 10, and `b` has none
+    let age = AgeRestriction {
+        age: 10,
+        restriction: AllowExclude::AllowOnly,
+    };
+    let none: [&str; 0] = [];
+    let users = [
+        ContentRestrictions::new(None, none, ["b-label"]),
+        ContentRestrictions::new(None, ["a-label"], none),
+        ContentRestrictions::new(Some(age), none, none),
+    ]
+    .map(|restrictions| KomgaUser {
+        restrictions,
+        ..user(&[])
+    });
+    let libraries = format!("library_id={},{}", library.id, hidden_library.id);
+    let in_collection = format!("collection_id={}", collection.id);
+    let lists = [
+        ("genres", r#"["a-genre"]"#),
+        ("sharing-labels", r#"["a-label"]"#),
+        ("tags", r#"["a-book","a-series"]"#),
+        ("tags/series", r#"["a-series"]"#),
+        ("tags/book", r#"["a-book"]"#),
+        ("languages", r#"["en"]"#),
+        ("publishers", r#"["a"]"#),
+        ("age-ratings", r#"["10"]"#),
+        ("series/release-dates", r#"["2001"]"#),
+        ("authors", r#"[{"name":"a","role":"writer"}]"#),
+        ("authors/names", r#"["a"]"#),
+    ];
+    for user in &users {
+        for (path, expected) in lists {
+            for query in ["", &libraries, &in_collection] {
+                if query == libraries && (path == "authors" || path == "tags/series") {
+                    // only a single library
+                    continue;
+                }
+                let answer = server
+                    .send_as(user, Method::GET, &format!("/api/v1/{path}?{query}"), "")
+                    .await;
+                assert_eq!(answer.body, expected, "{path}?{query}");
+            }
+        }
+        for path in [
+            format!("genres?library_id={}", hidden_library.id),
+            format!("authors?library_id={}", hidden_library.id),
+            format!("tags/series?library_id={}", hidden_library.id),
+            format!("authors?series_id={}", hidden_series.id),
+            format!("tags/book?series_id={}", hidden_series.id),
+        ] {
+            let answer = server.send_as(user, Method::GET, &format!("/api/v1/{path}"), "").await;
+            assert_eq!(answer.body, "[]", "{path}");
+        }
+        let path = format!("/api/v1/tags/book?readlist_id={}", read_list.id);
+        assert_eq!(server.send_as(user, Method::GET, &path, "").await.body, r#"["a-book"]"#);
+        for path in [
+            "libraries/browse".to_owned(),
+            format!("libraries/{}/browse", hidden_library.id),
+        ] {
+            let answer = server.send_as(user, Method::GET, &format!("/opds/v2/{path}"), "").await;
+            assert_eq!(answer.status, 200);
+            assert!(!answer.body.contains("publisher=b"), "{}", answer.body);
+        }
+    }
+}

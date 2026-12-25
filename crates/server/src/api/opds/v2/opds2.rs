@@ -440,7 +440,11 @@ async fn get_libraries_browse(
 
     let path = format!("{}/browse", scope.path());
     let uri = feeds.links.uri(&path);
-    let publishers = referential::find_all_publishers(&mut c, scope.library_ids.as_deref()).await?;
+    let visible = SearchContext {
+        library_ids: scope.library_ids.clone(),
+        ..SearchContext::new(user)
+    };
+    let publishers = referential::find_all_publishers(&mut c, &visible).await?;
     let publisher_links = publishers.iter().map(|publisher| WPLinkDto {
         href: Some(with_query_param(&uri, "publisher", publisher)),
         ..feeds.link(publisher, None, "")
@@ -584,7 +588,7 @@ async fn get_one_series(
 
     let path = format!("series/{id}");
     let uri = feeds.links.uri(&path);
-    let tags = referential::find_all_book_tags_by_series(&mut c, &series.id, None).await?;
+    let tags = referential::find_all_book_tags_by_series(&mut c, &series.id, &context).await?;
     let tag_links = tags.iter().map(|value| WPLinkDto {
         href: Some(with_query_param(&uri, "tag", value)),
         rel: (Some(value) == tag.as_ref()).then_some(opds_link_rel::SELF),
