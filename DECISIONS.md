@@ -220,7 +220,7 @@ Items are marked once the response is ready, after the answer of the Kobo store.
 - Consequence: a device can get an item twice, which changes nothing for it.
 - To reverse: call `mark_synced` right after `find_items_to_sync` in `crates/server/src/api/kobo.rs`.
 
-## Hidden content is hidden everywhere
+## 32. Hidden content is hidden everywhere
 
 KOReader, the lists of values of API v1, and the publishers of OPDS v2 apply the libraries and restrictions of the user, like all the other endpoints.
 
@@ -228,7 +228,7 @@ KOReader, the lists of values of API v1, and the publishers of OPDS v2 apply the
 - Consequence: only users with restrictions get other answers than with Komga. For KOReader, a hidden book has status 404 and not 403, so that it can't be told apart from an unknown one.
 - To reverse: use `find_all_by_hash_koreader` directly in `crates/server/src/api/kosync.rs`, and remove the restrictions from `select_values` in `crates/db/src/dao/referential.rs`.
 
-## Event streams end when the rights of a user change
+## 33. Event streams end when the rights of a user change
 
 The stream is closed after the event `SessionExpired`. Clients can connect again, with the new rights.
 
@@ -236,7 +236,7 @@ The stream is closed after the event `SessionExpired`. Clients can connect again
 - Alternative: also filter events by library. All users get the ids of all libraries, series, and books, like in Komga: the interfaces and other clients were made with that.
 - To reverse: remove `end_streams_of` in `crates/server/src/api/sse.rs`.
 
-## Remember-me cookies are not sent from other sites
+## 34. Remember-me cookies are not sent from other sites
 
 `komga-remember-me` always has `SameSite=Lax`, whatever `server.servlet.session.cookie.same-site` is.
 
@@ -244,7 +244,7 @@ The stream is closed after the event `SessionExpired`. Clients can connect again
 - Consequence: when Komga is shown in a frame of another site, users have to log in there after each session. The session cookie already has the same limit by default.
 - To reverse: remove the attribute in `remember_me` of `crates/server/src/web/cookies.rs`.
 
-## Limits for the headers of requests
+## 35. Limits for the headers of requests
 
 A connection has 60 seconds to send the headers of a request, which is also the time it can stay idle. All headers together can have 16 KB. There is no time limit for bodies and responses.
 
@@ -252,7 +252,7 @@ A connection has 60 seconds to send the headers of a request, which is also the 
 - Consequence: the server accepts connections with `hyper` directly, because `axum::serve` has no such settings. It was already a dependency.
 - To reverse: change `HEADER_TIMEOUT` and `MAX_HEADER_SIZE` in `crates/server/src/server.rs`.
 
-## Weaknesses of Komga which were kept
+## 36. Weaknesses of Komga which were kept
 
 These were found in a review, and are the same as in Komga: failed logins are not limited, passwords can be changed without the old one, API keys can do everything their user can, forwarded headers are accepted from any client, the web interface can be shown in a frame, the image runs as root by default, and files in `/config` can be read by all users of the machine.
 
