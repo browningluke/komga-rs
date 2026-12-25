@@ -19,6 +19,14 @@ The image is used like the one of Komga: the same `/config` volume, port, settin
 
 Never run it at the same time as Komga on the same databases.
 
+## Switching from Komga, and back
+
+Both servers use the same databases, as long as they are based on the same version of Komga (see [UPSTREAM.md](UPSTREAM.md)). Try it on a copy of the config directory first, or back it up.
+
+1. Stop one server before starting the other.
+2. **Delete the search index of the server you are about to start**, if it was used before: `lucene` in the config directory for Komga, `lucene-rs` for komga-rs. It is built again at the start. Without this, nothing is lost, but the search doesn't find what changed in the meantime.
+3. Users have to log in again. API keys keep working.
+
 ## Copying SQLite databases to PostgreSQL
 
 Everything is copied, except the search index, which is built again. The SQLite files are never modified. PostgreSQL is changed in a single transaction, after checking that every value was copied: if anything fails, nothing is changed.

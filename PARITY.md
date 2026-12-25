@@ -100,4 +100,18 @@
 
 ## Verification
 
-In progress.
+With `./dev parity`, on generated libraries, against the image of the original server. All differences have a known cause, listed above or below.
+
+| Comparison | SQLite | PostgreSQL |
+|---|---|---|
+| Requests which read | 510 of 9127 differ | 498 of 9127 differ |
+| Requests which change something, then the databases | 79 of 16973 differ | 72 of 16973 differ |
+| Databases after a first scan | 53 of 1510 differ | |
+| The original server on databases changed by this one | 400 of 8490 differ | |
+
+Most of them are `Last-Modified` on errors (351 of the requests which read), and the size of generated thumbnails, which are encoded by another library. In the last comparison, most are the times of files which were created a second later, and the search index of the original, which was not deleted.
+
+Only seen here:
+
+- `resize=0` for a duplicate page which does not exist returns status 500 instead of 404.
+- Settings which were never changed are not written to the database when others are saved.
