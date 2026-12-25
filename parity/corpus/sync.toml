@@ -27,10 +27,12 @@ body = '{"a":1}'
 
 [[case]]
 request = "GET /kobo/{key.kobo}/v1/library/sync"
+unordered_postgres = ["$"]
 serial = true
 
 [[case]]
 request = "GET /kobo/{key.kobo}/v1/library/sync"
+unordered_postgres = ["$"]
 headers = [{ "X-Kobo-SyncToken" = "nonsense" }, { "X-Kobo-SyncToken" = "abc.def" }, { "X-Kobo-SyncToken" = "KOMGA.e30" }]
 serial = true
 

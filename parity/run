@@ -128,9 +128,10 @@ make_snapshot() {
   start_server left $original '' "$readonly_books"
   tool tool.setup data "$run-left" || { docker logs --tail 8 "$run-left"; exit 1; }
   stop_server left
-  docker run --rm "${label[@]}" --network $network -v "$run-left:/left" -v "$snap:/snap" -e PGPASSWORD=komga $tools sh -c "
+  # with the tools of the server, which have the right version
+  [ "$db" = sqlite ] || docker exec "$run-pg" pg_dump -U komga -Fc left | docker run --rm -i "${label[@]}" -v "$snap:/snap" $tools sh -c 'cat > /snap/dump'
+  docker run --rm "${label[@]}" -v "$run-left:/left" -v "$snap:/snap" $tools sh -c "
     set -e; rm -rf /left/logs; cp -a /left/. /snap/config/
-    [ $db = sqlite ] || pg_dump -h $run-pg -U komga -Fc -f /snap/dump left
     echo '$version' > /snap/version"
   [ "$db" = sqlite ] || docker rm -fv "$run-pg" >/dev/null
   docker volume rm "$run-left" >/dev/null
@@ -142,9 +143,12 @@ restore() {
   start_pg
   local side
   for side in left right; do work_volume "$run-$side"; done
-  docker run --rm "${label[@]}" --network $network -v "$run-left:/left" -v "$run-right:/right" -v "$snap:/snap:ro" -e PGPASSWORD=komga $tools sh -c "
-    set -e; cp -a /snap/config/. /left/; cp -a /snap/config/. /right/
-    [ $db = sqlite ] || for s in left right; do pg_restore -h $run-pg -U komga -d \$s /snap/dump & done; wait"
+  docker run --rm "${label[@]}" -v "$run-left:/left" -v "$run-right:/right" -v "$snap:/snap:ro" $tools sh -c "
+    cp -a /snap/config/. /left/ && cp -a /snap/config/. /right/"
+  [ "$db" = postgres ] || return 0
+  for side in left right; do
+    docker run --rm "${label[@]}" -v "$snap:/snap:ro" $tools cat /snap/dump | docker exec -i "$run-pg" pg_restore -U komga --exit-on-error -d $side
+  done
 }
 
 # Each server gets its own files. Hard links keep the creation dates, which are used by the servers.

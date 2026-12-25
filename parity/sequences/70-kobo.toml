@@ -1,11 +1,13 @@
 # Kobo sync over several requests, and KOReader
 [[step]]
 do = "GET /kobo/{key.kobo}/v1/library/sync"
+unordered_postgres = ["$"]
 user = "anon"
 save = { token = "header X-Kobo-SyncToken" }
 
 [[step]]
 do = "GET /kobo/{key.kobo}/v1/library/sync"
+unordered_postgres = ["$"]
 user = "anon"
 headers = { "X-Kobo-SyncToken" = "{var.token}" }
 save = { token = "header X-Kobo-SyncToken" }
@@ -39,6 +41,7 @@ user = "anon"
 
 [[step]]
 do = "GET /kobo/{key.kobo}/v1/library/sync"
+unordered_postgres = ["$"]
 user = "anon"
 headers = { "X-Kobo-SyncToken" = "{var.token}" }
 save = { token = "header X-Kobo-SyncToken" }
@@ -48,6 +51,7 @@ do = "DELETE /api/v1/readlists/{var.list}"
 
 [[step]]
 do = "GET /kobo/{key.kobo}/v1/library/sync"
+unordered_postgres = ["$"]
 user = "anon"
 headers = { "X-Kobo-SyncToken" = "{var.token}" }
 

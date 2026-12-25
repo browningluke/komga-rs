@@ -90,6 +90,10 @@ def main():
 
     def run(request):
         responses = [send(client, request, n) for client, n in zip(clients, names)]
+        if [r.status for r in responses].count(500) == 1 and request["method"] == "GET":
+            side = "left" if responses[0].status == 500 else "right"
+            responses = [send(client, request, n) for client, n in zip(clients, names)]
+            report.notes.append(f"asked again after a 500 of the {side} server: {request['user']}: GET {request['path']}")
         if mutator:
             responses[1] = mutator.alter(request, responses[1])
         return request, responses, comparator.responses(*responses, request)

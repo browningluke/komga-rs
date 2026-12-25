@@ -50,6 +50,7 @@ query = ["", "library_id={lib.comics}", "library_id={lib.manga},{lib.ebooks}", "
 
 [[case]]
 request = "GET /api/v1/authors<<|/names|/roles>>"
+unordered_postgres = ["$"]  # sorted by name only, a person with several roles is there several times
 query = ["", "search=ada", "search=ZOE", "search=é", "library_id={lib.manga}", "collection_id={collection.ordered}", "series_id={series.harbor}"]
 users = ["admin", "library", "age", "anon"]
 

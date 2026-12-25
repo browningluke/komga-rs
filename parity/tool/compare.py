@@ -7,6 +7,7 @@ import base64
 import gzip
 import io
 import json
+import os
 import re
 import threading
 import xml.etree.ElementTree as ET
@@ -19,6 +20,7 @@ import pypdfium2
 from PIL import Image, ImageChops, ImageStat
 
 HIGH, LOW = "high", "low"
+DB = os.environ.get("PARITY_DB", "sqlite")
 SERVER_ZONE = ZoneInfo("America/New_York")  # TZ in parity/run
 PDF_LOCK = threading.Lock()  # the library is not thread safe
 
@@ -38,6 +40,9 @@ NORMALIZED = {
     "PDF": "page extraction: number of pages, sizes, and rendering are compared",
     "error timestamp": "the `timestamp` of error bodies is the moment of the request, see recent dates",
     "order of violations": "the original validates in no fixed order, the same request gives different orders",
+    "unordered": "lists which the original returns in no fixed order, marked in the corpus and the sequences; `unordered_postgres` only for PostgreSQL",
+    "child lists on PostgreSQL": "tags, genres, authors and so on are read without an order: SQLite gives the order of insertion, PostgreSQL any order. Strict on SQLite",
+    "500 once": "the original sometimes fails to stream a file: when only one side answers 500, both are asked again, and it is noted",
     "header Last-Modified of static files": "the date when the image was built; that there is one, and its format, is compared",
     "repeated header": "the original sometimes writes security headers twice on streamed responses, by chance",
 }
@@ -45,6 +50,8 @@ NORMALIZED = {
 # Only these make archives or PDF files on request. All other files come from the disk, and must have the same bytes.
 GENERATED = re.compile(r"/(series|readlists)/[^/]+/file|/pages/[^/]+(/raw)?(\?|$)|convert_kepub=true")
 STATIC = re.compile(r"/(css|js|img|fonts|assets|webjars|swagger-ui)/|/[\w.-]+\.(html|png|ico|json|css)$|/\{asset\.")
+
+CHILD_LISTS = ("tags", "genres", "sharingLabels", "authors", "notableEntities", "links", "alternateTitles") if DB == "postgres" else ()
 
 IGNORED_HEADERS = {"date", "keep-alive", "connection", "transfer-encoding"}
 SETS = {"vary", "allow", "access-control-allow-methods", "access-control-allow-headers", "access-control-expose-headers", "accept"}
@@ -251,7 +258,7 @@ class Comparator:
         try:
             if type.endswith("json"):
                 x, y = parse_json(a), parse_json(b)
-                paths = ["$.violations", *options.get("unordered", [])]
+                paths = ["$.violations", *options.get("unordered", []), *(options.get("unordered_postgres", []) if DB == "postgres" else [])]
                 same = x == y
                 found = self.values(unordered(x, paths), unordered(y, paths))
                 if not found and same and self.key_order and not DATE.search(a.decode()) and self.ids.to_right(a.decode()) != b.decode():
@@ -342,7 +349,7 @@ def unordered(value, paths):
             return {k: walk(x, f"{where}.{k}") for k, x in v.items()}
         if isinstance(v, list):
             items = [walk(x, where + "[]") for x in v]
-            return sorted(items, key=canonical) if where in paths else items
+            return sorted(items, key=canonical) if where in paths or where.rpartition(".")[2] in CHILD_LISTS else items
         return v
 
     return walk(value, "$")
