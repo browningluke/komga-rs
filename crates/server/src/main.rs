@@ -8,11 +8,35 @@ use std::time::Duration;
 static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
 /// Gives memory back to the system soon after it was used, instead of keeping it for the next time.
-/// Few arenas, because each one keeps its own free memory.
+/// A single arena and small caches of threads, because each one keeps its own free memory.
 #[unsafe(export_name = "_rjem_malloc_conf")]
-pub static MALLOC_CONF: &[u8] = b"narenas:2,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0\0";
+pub static MALLOC_CONF: &[u8] =
+    b"narenas:1,tcache_max:4096,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0\0";
+
+/// The same for the libraries written in C, like SQLite and those for images, which use the allocator of the system. By
+/// default it has an arena for each thread, and never gives back most of what they used.
+#[cfg(target_env = "gnu")]
+fn configure_system_allocator() {
+    use std::ffi::c_int;
+    const M_TRIM_THRESHOLD: c_int = -1;
+    const M_MMAP_THRESHOLD: c_int = -3;
+    const M_ARENA_MAX: c_int = -8;
+    unsafe extern "C" {
+        safe fn mallopt(param: c_int, value: c_int) -> c_int;
+    }
+    for (param, value) in [
+        (M_ARENA_MAX, 1),
+        (M_TRIM_THRESHOLD, 128 << 10),
+        (M_MMAP_THRESHOLD, 128 << 10),
+    ] {
+        // nothing depends on it if this fails
+        mallopt(param, value);
+    }
+}
 
 fn main() -> anyhow::Result<()> {
+    #[cfg(target_env = "gnu")]
+    configure_system_allocator();
     let arguments: Vec<String> = std::env::args_os()
         .skip(1)
         .filter_map(|a| a.into_string().ok())
