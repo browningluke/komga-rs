@@ -218,8 +218,11 @@ async def edit_a_series_and_upload_a_poster(t):
     await form.get_by_label("Age Rating").fill("12")
     t.step = "poster"
     await form.get_by_role("tab", name="Poster").click()
+    await t.settled()  # the list is loaded
+    posters = form.locator(".v-window-item--active .v-image")
+    before = await posters.count()
     await form.locator("input[type=file]").set_input_files("/library/books/client/poster.jpg")
-    await expect(form.locator(".v-window-item--active .v-card")).not_to_have_count(0)
+    await expect(posters).to_have_count(before + 1)
     await form.get_by_role("button", name="Save changes").last.click()
     t.step = "shown without loading the page again"
     await expect(page.locator(".v-main").get_by_text("Zebra crossing").first).to_be_visible()

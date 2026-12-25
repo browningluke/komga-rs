@@ -130,8 +130,10 @@ async def edit_a_book_and_upload_a_poster(t):
     await form.get_by_role("textbox", name="Summary").fill("Two lines\nwith é and 月")
     t.step = "poster"
     await form.get_by_role("tab", name="Poster").click()
+    posters = form.locator(".v-window-item--active img[src]")
+    await expect(posters).to_have_count(1)  # the list is loaded
     await form.locator("input[type=file]").first.set_input_files("/library/books/client/poster.png")
-    await expect(form.locator(".v-window-item--active img")).not_to_have_count(1)
+    await expect(posters).to_have_count(2)
     await form.get_by_role("button", name="Save").click()
     t.step = "shown without loading the page again"
     await expect(page.locator("main").get_by_text("Another tide")).to_be_visible()
