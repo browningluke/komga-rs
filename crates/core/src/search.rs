@@ -3,7 +3,9 @@ use crate::model::{
     ContentRestrictions, KomgaUser, MediaProfile, MediaStatus, ReadStatus, SeriesStatus, ThumbnailType,
 };
 use chrono::{DateTime, FixedOffset};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
+use std::sync::LazyLock;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "operator", rename_all = "camelCase")]
@@ -57,21 +59,55 @@ pub enum NumericNullable<T> {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "operator", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DateOp {
-    Before {
-        date_time: DateTime<FixedOffset>,
-    },
-    After {
-        date_time: DateTime<FixedOffset>,
-    },
-    /// ISO 8601 duration, like `P30D`.
-    IsInTheLast {
-        duration: String,
-    },
-    IsNotInTheLast {
-        duration: String,
-    },
+    Before { date_time: DateTime<FixedOffset> },
+    After { date_time: DateTime<FixedOffset> },
+    IsInTheLast { duration: IsoDuration },
+    IsNotInTheLast { duration: IsoDuration },
     IsNull,
     IsNotNull,
+}
+
+/// ISO 8601 duration, like `P30D`, with the syntax of `java.time.Duration`: days, hours, minutes, and seconds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct IsoDuration {
+    text: String,
+    /// Full days.
+    pub days: i64,
+}
+
+impl TryFrom<String> for IsoDuration {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        static DURATION: LazyLock<Regex> = LazyLock::new(|| {
+            let time = r"(?:([-+]?[0-9]+)H)?(?:([-+]?[0-9]+)M)?(?:([-+]?[0-9]+)(?:[.,][0-9]{0,9})?S)?";
+            Regex::new(&format!(r"(?i)^([-+]?)P(?:([-+]?[0-9]+)D)?(T{time})?$")).expect("constant")
+        });
+        let invalid = || format!("invalid duration: {text}");
+        let captures = DURATION.captures(&text).ok_or_else(invalid)?;
+        let is_empty = |i| captures.get(i).is_none_or(|m| m.as_str().eq_ignore_ascii_case("t"));
+        if (captures.get(2).is_none() && is_empty(3)) || (captures.get(3).is_some() && is_empty(3)) {
+            return Err(invalid());
+        }
+        let mut seconds = 0i64;
+        for (i, unit) in [(2, 86400), (4, 3600), (5, 60), (6, 1)] {
+            if let Some(n) = captures.get(i) {
+                let n: i64 = n.as_str().parse().map_err(|_| invalid())?;
+                let part = n.checked_mul(unit).ok_or_else(invalid)?;
+                seconds = seconds.checked_add(part).ok_or_else(invalid)?;
+            }
+        }
+        let sign = if &captures[1] == "-" { -1 } else { 1 };
+        let days = seconds / 86400 * sign;
+        Ok(IsoDuration { text, days })
+    }
+}
+
+impl From<IsoDuration> for String {
+    fn from(d: IsoDuration) -> Self {
+        d.text
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -207,6 +243,27 @@ impl SearchContext {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn durations() {
+        let days = |s: &str| IsoDuration::try_from(s.to_string()).ok().map(|d| d.days);
+        for (text, expected) in [
+            ("P30D", Some(30)),
+            ("p1dt23h", Some(1)),
+            ("PT720H", Some(30)),
+            ("P1DT24H0M0.5S", Some(2)),
+            ("-P2D", Some(-2)),
+            ("P-2D", Some(-2)),
+            ("P", None),
+            ("PT", None),
+            ("P1DT", None),
+            ("P1M", None),
+            ("30", None),
+            ("P99999999999999999999D", None),
+        ] {
+            assert_eq!(days(text), expected, "{text}");
+        }
+    }
 
     #[test]
     fn json_is_the_same_as_upstream() {

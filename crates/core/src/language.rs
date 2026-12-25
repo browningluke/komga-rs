@@ -1,5 +1,5 @@
 //! Ports `org.gotson.komga.language.LanguageUtils`.
-use chrono::{NaiveDateTime, Timelike};
+use chrono::{Local, LocalResult, NaiveDateTime, Offset, TimeDelta, TimeZone, Timelike};
 use indexmap::IndexMap;
 use std::hash::Hash;
 use unicode_normalization::UnicodeNormalization;
@@ -52,9 +52,35 @@ pub fn date_not_equals(a: NaiveDateTime, b: NaiveDateTime) -> bool {
     millis(a) != millis(b)
 }
 
+/// Converts a date in the timezone of the server to UTC.
+pub fn to_utc(date: NaiveDateTime) -> NaiveDateTime {
+    to_utc_from(&Local, date)
+}
+
+/// Like in Java, times skipped by a change of offset use the offset before the change, and times which happen twice are
+/// the first one.
+fn to_utc_from(zone: &impl TimeZone, date: NaiveDateTime) -> NaiveDateTime {
+    match zone.from_local_datetime(&date) {
+        LocalResult::Single(d) | LocalResult::Ambiguous(d, _) => d.naive_utc(),
+        LocalResult::None => {
+            let before = zone.offset_from_utc_datetime(&(date - TimeDelta::days(1)));
+            date - before.fix()
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_dates() {
+        let to_utc = |s: &str| to_utc_from(&chrono_tz::Europe::Paris, s.parse().unwrap()).to_string();
+        assert_eq!(to_utc("2024-01-15T10:00:00.5"), "2024-01-15 09:00:00.500");
+        assert_eq!(to_utc("2024-07-15T10:00:00"), "2024-07-15 08:00:00");
+        assert_eq!(to_utc("2024-03-31T02:30:00"), "2024-03-31 01:30:00");
+        assert_eq!(to_utc("2024-10-27T02:30:00"), "2024-10-27 00:30:00");
+    }
 
     #[test]
     fn accents() {

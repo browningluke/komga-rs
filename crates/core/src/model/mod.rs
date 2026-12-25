@@ -2,6 +2,7 @@
 //! timestamp of historical events, which are in the timezone of the server, like in the database.
 mod book;
 mod collection;
+mod filter_by;
 mod history;
 mod library;
 mod media;
@@ -14,6 +15,7 @@ mod user;
 
 pub use book::*;
 pub use collection::*;
+pub use filter_by::*;
 pub use history::*;
 pub use library::*;
 pub use media::*;
