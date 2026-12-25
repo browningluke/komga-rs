@@ -34,6 +34,7 @@ With a Java key store in `server.ssl`, the server stops with a message instead o
 
 - Alternative: read PKCS12 files, with one more dependency.
 - To reverse: add it in `ssl()` in `crates/core/src/config.rs`.
+
 ## Databases of a newer version are refused
 
 If the database was migrated by a newer version of Komga, the server doesn't start, and says so. The original only logs a warning and continues.
