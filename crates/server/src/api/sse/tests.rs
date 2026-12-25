@@ -385,6 +385,34 @@ async fn streams_end_when_the_server_stops() {
     assert_eq!(next_event(&mut connect(&state, &user(&[]))).await, None);
 }
 
+/// They were opened with the rights which the user had then.
+#[tokio::test]
+async fn streams_end_when_the_rights_of_the_user_change() {
+    let (state, _directory) = state().await;
+    let (changed, other) = (user(&[UserRole::Admin]), user(&[]));
+    let mut others = connect(&state, &other);
+    let updated = |expire_session| DomainEvent::UserUpdated {
+        user: (*changed).clone(),
+        expire_session,
+    };
+    for event in [updated(true), DomainEvent::UserDeleted((*changed).clone())] {
+        let mut streams = [connect(&state, &changed), connect(&state, &changed)];
+        // nothing changed for the rights
+        state.events.publish(updated(false));
+        state.events.publish(library_added(1));
+        state.events.publish(event);
+        state.events.publish(library_added(2));
+        for stream in &mut streams {
+            assert!(next_event(stream).await.unwrap().contains("LibraryAdded"));
+            assert!(next_event(stream).await.unwrap().contains("SessionExpired"));
+            assert_eq!(next_event(stream).await, None);
+        }
+        for _ in 0..2 {
+            assert!(next_event(&mut others).await.unwrap().contains("LibraryAdded"));
+        }
+    }
+}
+
 #[tokio::test]
 async fn streams_end_after_an_hour() {
     let (state, _directory) = state().await;

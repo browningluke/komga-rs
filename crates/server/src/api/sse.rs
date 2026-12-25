@@ -53,13 +53,19 @@ struct Client {
 struct Queue {
     messages: VecDeque<Bytes>,
     size: usize,
+    /// The client was too late, nothing is sent anymore.
     is_closed: bool,
+    /// Closed once everything was sent.
+    is_ending: bool,
 }
 
 impl Client {
-    /// Returns false when the client is too late.
+    /// Returns false when the client doesn't get events anymore: it is too late, or its stream is ending.
     fn push(&self, message: Bytes) -> bool {
         let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        if queue.is_ending {
+            return false;
+        }
         queue.size += message.len();
         queue.messages.push_back(message);
         // a single one can be larger, with the content of a huge collection
@@ -74,7 +80,13 @@ impl Client {
         !queue.is_closed
     }
 
-    /// `None` when the client was too late.
+    /// What was already published is still sent.
+    fn end(&self) {
+        self.queue.lock().unwrap_or_else(PoisonError::into_inner).is_ending = true;
+        self.changed.notify_one();
+    }
+
+    /// `None` when the client was too late, or when its stream ended.
     async fn next(&self) -> Option<Bytes> {
         loop {
             {
@@ -88,6 +100,9 @@ impl Client {
                         queue.messages.shrink_to(64);
                     }
                     return Some(message);
+                }
+                if queue.is_ending {
+                    return None;
                 }
             }
             self.changed.notified().await;
@@ -130,6 +145,7 @@ impl SseEvents {
                 timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
             }
             loop {
+                let mut ended_user = None;
                 let message = tokio::select! {
                     _ = shutdown.cancelled() => return,
                     _ = heartbeat.tick() => Some(Message {
@@ -142,12 +158,18 @@ impl SseEvents {
                     },
                     event = events.recv() => match event {
                         Some(_) if this.count() == 0 => None,
-                        Some(event) => handle_sse_event(&services, &event).await,
+                        Some(event) => {
+                            ended_user = user_with_other_rights(&event).map(|u| u.id.clone());
+                            handle_sse_event(&services, &event).await
+                        }
                         None => return,
                     },
                 };
                 if let Some(message) = message {
                     this.emit(&message);
+                }
+                if let Some(user_id) = ended_user {
+                    this.end_streams_of(&user_id);
                 }
             }
         });
@@ -169,7 +191,15 @@ impl SseEvents {
         });
     }
 
-    /// What a client receives. It ends when the server stops, after an hour, or when the client is too late.
+    /// Unlike in the original. The streams were opened with rights which the user doesn't have anymore.
+    fn end_streams_of(&self, user_id: &str) {
+        let clients = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let clients = clients.iter().filter_map(Weak::upgrade);
+        clients.filter(|c| c.user.id == user_id).for_each(|c| c.end());
+    }
+
+    /// What a client receives. It ends when the server stops, after an hour, when the client is too late, or when the
+    /// rights of the user change.
     fn stream(
         &self,
         user: Arc<KomgaUser>,
@@ -223,6 +253,18 @@ async fn task_queue_status(services: &Services) -> Option<Message> {
         count_by_type,
     };
     message("TaskQueueStatus", &data, Audience::Admins)
+}
+
+/// The user whose sessions ended with this event.
+fn user_with_other_rights(event: &DomainEvent) -> Option<&KomgaUser> {
+    match event {
+        DomainEvent::UserUpdated {
+            user,
+            expire_session: true,
+        }
+        | DomainEvent::UserDeleted(user) => Some(user),
+        _ => None,
+    }
 }
 
 /// `None` for events that clients don't get.
