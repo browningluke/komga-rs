@@ -344,7 +344,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/web/KoboMissingPortFilter.kt` | `crates/server/src/web/request.rs`, `crates/server/src/web/filters.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/KoboMissingPortFilterConfiguration.kt` | `crates/server/src/web/filters.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/RequestLoggingFilterConfig.kt` | `crates/server/src/web/filters.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/web/Utils.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/web/Utils.kt` | `crates/server/src/web/response.rs`, `crates/core/src/url.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebMvcConfiguration.kt` | `crates/server/src/mvc/resources.rs`, `crates/server/src/web/filters.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebServerConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebServerEffectiveSettings.kt` | TODO |
