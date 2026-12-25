@@ -22,7 +22,7 @@ The git tag `upstream-1.30.3` in this repository marks the first version of the 
 3. Go through every commit. Port it using the source map below, or note in the sync log why it does not apply.
 4. Replace the unmodified copies listed below. A new SQLite migration needs a PostgreSQL migration with the same version: take it from the fork, or write it.
 5. Port new and changed Kotlin tests.
-6. Create the files of `crates/db/tests/reference` again from a new database of the new version: the queries are in `crates/db/src/migrate/tests.rs`. Run `scripts/db-interop` with `KOMGA_IMAGE` set to the new version.
+6. Create the files of `crates/db/tests/reference` again from a new database of the new version: the queries are in `crates/db/src/migrate/tests.rs`. Run `scripts/db-interop` and `scripts/copy-interop` with `KOMGA_IMAGE` set to the new version.
 7. Run `./dev check`, `./dev upstream-check`, and `./dev parity` against the image of the new Komga version.
 8. Update the baseline and the source map, add a sync log entry, and tag `upstream-<version>`.
 
