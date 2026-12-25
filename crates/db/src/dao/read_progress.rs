@@ -39,7 +39,9 @@ pub async fn find_all_by_book_ids_and_user_id(
     book_ids: &[String],
     user_id: &str,
 ) -> Result<Vec<ReadProgress>> {
-    let condition = Expr::col("book_id").is_in(book_ids).and(Expr::col("user_id").eq(user_id));
+    let condition = Expr::col("book_id")
+        .is_in(book_ids)
+        .and(Expr::col("user_id").eq(user_id));
     find_where(c, condition).await
 }
 

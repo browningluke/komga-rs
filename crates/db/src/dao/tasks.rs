@@ -24,7 +24,11 @@ fn is_available() -> Expr {
 }
 
 pub async fn has_available(c: &mut Conn) -> Result<bool> {
-    let query = Query::select().column("id").from("task").and_where(is_available()).take();
+    let query = Query::select()
+        .column("id")
+        .from("task")
+        .and_where(is_available())
+        .take();
     c.exists(query).await
 }
 
@@ -53,7 +57,10 @@ pub async fn find_all(c: &mut Conn) -> Result<Vec<Task>> {
 }
 
 pub async fn find_all_grouped_by_owner(c: &mut Conn) -> Result<HashMap<Option<String>, Vec<Task>>> {
-    let query = Query::select().columns(["owner", "class", "payload"]).from("task").take();
+    let query = Query::select()
+        .columns(["owner", "class", "payload"])
+        .from("task")
+        .take();
     let mut tasks: HashMap<Option<String>, Vec<Task>> = HashMap::new();
     for row in c.fetch_all(&query).await? {
         if let Some(task) = to_domain(&row) {

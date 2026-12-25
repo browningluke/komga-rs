@@ -91,10 +91,7 @@ pub async fn get_series_id_or_null(c: &mut Conn, book_id: &str) -> Result<Option
 /// Ids of the books of a series, sorted by number.
 fn select_ids_in_series(series_id: &str, order: Order) -> SelectStatement {
     select("id", col("book", "series_id").eq(series_id))
-        .left_join(
-            "book_metadata",
-            col("book", "id").eq(col("book_metadata", "book_id")),
-        )
+        .left_join("book_metadata", col("book", "id").eq(col("book_metadata", "book_id")))
         .order_by(("book_metadata", "number_sort"), order)
         .limit(1)
         .take()
@@ -129,11 +126,13 @@ pub async fn find_first_unread_id_in_series_or_null(
 }
 
 pub async fn find_all_ids_by_series_id(c: &mut Conn, series_id: &str) -> Result<Vec<String>> {
-    c.fetch_column(&select("id", Expr::col("series_id").eq(series_id))).await
+    c.fetch_column(&select("id", Expr::col("series_id").eq(series_id)))
+        .await
 }
 
 pub async fn find_all_ids_by_library_id(c: &mut Conn, library_id: &str) -> Result<Vec<String>> {
-    c.fetch_column(&select("id", Expr::col("library_id").eq(library_id))).await
+    c.fetch_column(&select("id", Expr::col("library_id").eq(library_id)))
+        .await
 }
 
 pub async fn exists_by_id(c: &mut Conn, book_id: &str) -> Result<bool> {
@@ -174,7 +173,9 @@ pub async fn find_all_by_library_id_and_mismatched_extension(
 }
 
 pub async fn find_all_by_library_id_and_with_empty_hash(c: &mut Conn, library_id: &str) -> Result<Vec<Book>> {
-    let condition = Expr::col("library_id").eq(library_id).and(Expr::col("file_hash").eq(""));
+    let condition = Expr::col("library_id")
+        .eq(library_id)
+        .and(Expr::col("file_hash").eq(""));
     find_where(c, condition).await
 }
 

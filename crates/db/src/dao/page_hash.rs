@@ -52,7 +52,10 @@ pub async fn find_all_known(
         .column(("page_hash", Asterisk))
         .expr_as(Func::count(col("media_page", "file_hash")), "count")
         .from("page_hash")
-        .left_join("media_page", col("page_hash", "hash").eq(col("media_page", "file_hash")))
+        .left_join(
+            "media_page",
+            col("page_hash", "hash").eq(col("media_page", "file_hash")),
+        )
         .and_where_option(actions.map(|a| col("page_hash", "action").is_in(a.iter().map(|a| a.as_str()))))
         .group_by_col(("page_hash", "hash"))
         .take();
@@ -97,11 +100,7 @@ pub async fn find_all_unknown(c: &mut Conn, pageable: &Pageable) -> Result<Page<
     .await
 }
 
-pub async fn find_matches_by_hash(
-    c: &mut Conn,
-    page_hash: &str,
-    pageable: &Pageable,
-) -> Result<Page<PageHashMatch>> {
+pub async fn find_matches_by_hash(c: &mut Conn, page_hash: &str, pageable: &Pageable) -> Result<Page<PageHashMatch>> {
     let mut query = Query::select()
         .columns([
             ("media_page", "book_id"),
@@ -145,7 +144,10 @@ pub async fn find_matches_by_known_hash_action(
         .take();
     if let Some(library_id) = library_id {
         query
-            .inner_join("book", Condition::all().add(col("book", "id").eq(col("media_page", "book_id"))))
+            .inner_join(
+                "book",
+                Condition::all().add(col("book", "id").eq(col("media_page", "book_id"))),
+            )
             .and_where(col("book", "library_id").eq(library_id));
     }
     let mut matches: IndexMap<String, Vec<BookPageNumbered>> = IndexMap::new();
@@ -184,7 +186,10 @@ pub async fn insert(c: &mut Conn, page_hash: &PageHashKnown, thumbnail: Option<V
     ))
     .await?;
     if let Some(thumbnail) = thumbnail {
-        let values = vec![("hash", page_hash.hash.as_str().into()), ("thumbnail", thumbnail.into())];
+        let values = vec![
+            ("hash", page_hash.hash.as_str().into()),
+            ("thumbnail", thumbnail.into()),
+        ];
         c.execute(&sql::insert("page_hash_thumbnail", values)).await?;
     }
     Ok(())

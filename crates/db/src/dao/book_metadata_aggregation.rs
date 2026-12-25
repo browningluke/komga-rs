@@ -19,7 +19,9 @@ pub async fn find_by_id(c: &mut Conn, series_id: &str) -> Result<BookMetadataAgg
 }
 
 pub async fn find_by_id_or_null(c: &mut Conn, series_id: &str) -> Result<Option<BookMetadataAggregation>> {
-    let query = sql::select_all(TABLE).and_where(Expr::col("series_id").eq(series_id)).take();
+    let query = sql::select_all(TABLE)
+        .and_where(Expr::col("series_id").eq(series_id))
+        .take();
     let Some(r) = c.fetch_optional(&query).await? else {
         return Ok(None);
     };
@@ -68,7 +70,10 @@ pub async fn update(c: &mut Conn, metadata: &BookMetadataAggregation) -> Result<
 async fn insert_children(c: &mut Conn, m: &BookMetadataAggregation) -> Result<()> {
     let id = m.series_id.as_str();
     let [authors, entities, tags] = CHILDREN;
-    let rows = m.authors.iter().map(|a| [id.into(), a.name.as_str().into(), a.role.as_str().into()]);
+    let rows = m
+        .authors
+        .iter()
+        .map(|a| [id.into(), a.name.as_str().into(), a.role.as_str().into()]);
     c.insert_all(authors, ["series_id", "name", "role"], rows).await?;
     let rows = m
         .notable_entities

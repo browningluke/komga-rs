@@ -23,12 +23,7 @@ const CHILDREN: [&str; 5] = [
 ];
 
 /// `condition` selects the books, it can use `book`, `media`, `book_metadata`, `series_metadata`, and `read_progress`.
-pub async fn create(
-    c: &mut Conn,
-    api_key_id: Option<&str>,
-    user_id: &str,
-    condition: Condition,
-) -> Result<SyncPoint> {
+pub async fn create(c: &mut Conn, api_key_id: Option<&str>, user_id: &str, condition: Condition) -> Result<SyncPoint> {
     let sync_point = SyncPoint {
         id: tsid::new_id(),
         user_id: user_id.to_string(),

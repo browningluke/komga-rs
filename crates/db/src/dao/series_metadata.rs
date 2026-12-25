@@ -21,16 +21,24 @@ pub async fn find_by_id(c: &mut Conn, series_id: &str) -> Result<SeriesMetadata>
 }
 
 pub async fn find_by_id_or_null(c: &mut Conn, series_id: &str) -> Result<Option<SeriesMetadata>> {
-    let query = sql::select_all(TABLE).and_where(Expr::col("series_id").eq(series_id)).take();
+    let query = sql::select_all(TABLE)
+        .and_where(Expr::col("series_id").eq(series_id))
+        .take();
     let Some(row) = c.fetch_optional(&query).await? else {
         return Ok(None);
     };
     let ids = [series_id.to_string()];
     let [genres, tags, sharing, links, titles] = CHILDREN;
     let mut m = to_domain(&row)?;
-    m.genres = take_children(&mut children(c, genres, "series_id", &ids).await?, series_id, |r| r.get("genre"))?;
-    m.tags = take_children(&mut children(c, tags, "series_id", &ids).await?, series_id, |r| r.get("tag"))?;
-    m.sharing_labels = take_children(&mut children(c, sharing, "series_id", &ids).await?, series_id, |r| r.get("label"))?;
+    m.genres = take_children(&mut children(c, genres, "series_id", &ids).await?, series_id, |r| {
+        r.get("genre")
+    })?;
+    m.tags = take_children(&mut children(c, tags, "series_id", &ids).await?, series_id, |r| {
+        r.get("tag")
+    })?;
+    m.sharing_labels = take_children(&mut children(c, sharing, "series_id", &ids).await?, series_id, |r| {
+        r.get("label")
+    })?;
     m.links = take_children(&mut children(c, links, "series_id", &ids).await?, series_id, web_link)?;
     m.alternate_titles = take_children(&mut children(c, titles, "series_id", &ids).await?, series_id, |r| {
         Ok(AlternateTitle {
@@ -96,7 +104,10 @@ async fn insert_children(c: &mut Conn, m: &SeriesMetadata) -> Result<()> {
         let rows = values.iter().map(|v| [id.into(), v.as_str().into()]);
         c.insert_all(table, ["series_id", column], rows).await?;
     }
-    let rows = m.links.iter().map(|l| [id.into(), l.label.as_str().into(), l.url.as_str().into()]);
+    let rows = m
+        .links
+        .iter()
+        .map(|l| [id.into(), l.label.as_str().into(), l.url.as_str().into()]);
     c.insert_all(links, ["series_id", "label", "url"], rows).await?;
     let rows = m
         .alternate_titles

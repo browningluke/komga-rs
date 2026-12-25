@@ -30,7 +30,11 @@ pub async fn find_by_id_or_null(c: &mut Conn, book_id: &str) -> Result<Option<Me
         "epub_is_kepub",
     ];
     let of_book = || Expr::col("book_id").eq(book_id);
-    let query = Query::select().columns(columns).from("media").and_where(of_book()).take();
+    let query = Query::select()
+        .columns(columns)
+        .from("media")
+        .and_where(of_book())
+        .take();
     let Some(row) = c.fetch_optional(&query).await? else {
         return Ok(None);
     };

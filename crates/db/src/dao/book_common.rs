@@ -73,9 +73,11 @@ pub fn get_books_on_deck_query(
 
     // finding the first unread book by number_sort is similar to finding the greatest-n-per-group:
     // the first book is the one for which no book exists in the same series with a smaller number
-    let is_smaller = col("b1", "number_sort").gt(col("b2", "number_sort")).or(col("b1", "number_sort")
-        .eq(col("b2", "number_sort"))
-        .and(col("b1", "book_id").gt(col("b2", "book_id"))));
+    let is_smaller = col("b1", "number_sort")
+        .gt(col("b2", "number_sort"))
+        .or(col("b1", "number_sort")
+            .eq(col("b2", "number_sort"))
+            .and(col("b1", "book_id").gt(col("b2", "book_id"))));
     let query = Query::select()
         .with_cte(with_books)
         .from("cte_series")

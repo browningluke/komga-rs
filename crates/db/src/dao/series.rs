@@ -16,12 +16,16 @@ pub async fn find_all(c: &mut Conn) -> Result<Vec<Series>> {
 }
 
 pub async fn find_by_id_or_null(c: &mut Conn, series_id: &str) -> Result<Option<Series>> {
-    let query = sql::select_all("series").and_where(Expr::col("id").eq(series_id)).take();
+    let query = sql::select_all("series")
+        .and_where(Expr::col("id").eq(series_id))
+        .take();
     c.fetch_optional(&query).await?.as_ref().map(to_domain).transpose()
 }
 
 pub async fn find_all_by_library_id(c: &mut Conn, library_id: &str) -> Result<Vec<Series>> {
-    let query = sql::select_all("series").and_where(Expr::col("library_id").eq(library_id)).take();
+    let query = sql::select_all("series")
+        .and_where(Expr::col("library_id").eq(library_id))
+        .take();
     fetch(c, &query).await
 }
 

@@ -116,12 +116,24 @@ async fn insert_children(c: &mut Conn, metadatas: &[BookMetadata]) -> Result<()>
     let [authors, entities, tags, links] = CHILDREN;
     let rows = metadatas.iter().flat_map(|m| {
         let authors = m.authors.iter();
-        authors.map(|a| [m.book_id.as_str().into(), a.name.as_str().into(), a.role.as_str().into()])
+        authors.map(|a| {
+            [
+                m.book_id.as_str().into(),
+                a.name.as_str().into(),
+                a.role.as_str().into(),
+            ]
+        })
     });
     c.insert_all(authors, ["book_id", "name", "role"], rows).await?;
     let rows = metadatas.iter().flat_map(|m| {
         let entities = m.notable_entities.iter();
-        entities.map(|e| [m.book_id.as_str().into(), e.name.as_str().into(), e.kind.as_str().into()])
+        entities.map(|e| {
+            [
+                m.book_id.as_str().into(),
+                e.name.as_str().into(),
+                e.kind.as_str().into(),
+            ]
+        })
     });
     c.insert_all(entities, ["book_id", "name", "kind"], rows).await?;
     let rows = metadatas
@@ -130,7 +142,13 @@ async fn insert_children(c: &mut Conn, metadatas: &[BookMetadata]) -> Result<()>
     c.insert_all(tags, ["book_id", "tag"], rows).await?;
     let rows = metadatas.iter().flat_map(|m| {
         let links = m.links.iter();
-        links.map(|l| [m.book_id.as_str().into(), l.label.as_str().into(), l.url.as_str().into()])
+        links.map(|l| {
+            [
+                m.book_id.as_str().into(),
+                l.label.as_str().into(),
+                l.url.as_str().into(),
+            ]
+        })
     });
     c.insert_all(links, ["book_id", "label", "url"], rows).await
 }

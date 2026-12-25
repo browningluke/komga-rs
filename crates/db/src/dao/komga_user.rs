@@ -49,14 +49,16 @@ async fn fetch(c: &mut Conn, query: &SelectStatement) -> Result<Vec<KomgaUser>> 
             .take();
         let roles: Vec<String> = c.fetch_column(&roles).await?;
         let age: Option<i32> = row.get("age_restriction")?;
-        let age_restriction = age.zip(row.get("age_restriction_allow_only")?).map(|(age, allow_only)| {
-            let restriction = if allow_only {
-                AllowExclude::AllowOnly
-            } else {
-                AllowExclude::Exclude
-            };
-            AgeRestriction { age, restriction }
-        });
+        let age_restriction = age
+            .zip(row.get("age_restriction_allow_only")?)
+            .map(|(age, allow_only)| {
+                let restriction = if allow_only {
+                    AllowExclude::AllowOnly
+                } else {
+                    AllowExclude::Exclude
+                };
+                AgeRestriction { age, restriction }
+            });
         result.push(KomgaUser {
             id,
             email: row.get("email")?,
@@ -141,10 +143,13 @@ async fn insert_children(c: &mut Conn, user: &KomgaUser) -> Result<()> {
     let rows = user.roles.iter().map(|r| [id.into(), r.as_str().into()]);
     c.insert_all("user_role", ["user_id", "role"], rows).await?;
     let rows = user.shared_libraries_ids.iter().map(|l| [id.into(), l.as_str().into()]);
-    c.insert_all("user_library_sharing", ["user_id", "library_id"], rows).await?;
+    c.insert_all("user_library_sharing", ["user_id", "library_id"], rows)
+        .await?;
     let allow = user.restrictions.labels_allow.iter().map(|l| (true, l));
     let exclude = user.restrictions.labels_exclude.iter().map(|l| (false, l));
-    let rows = allow.chain(exclude).map(|(a, l)| [id.into(), a.into(), l.as_str().into()]);
+    let rows = allow
+        .chain(exclude)
+        .map(|(a, l)| [id.into(), a.into(), l.as_str().into()]);
     c.insert_all("user_sharing", ["user_id", "allow", "label"], rows).await
 }
 
