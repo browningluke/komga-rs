@@ -167,7 +167,7 @@ When a file was moved, the new book is added in the same transaction which moves
 - Reason: Komga adds the book first. If the server stops before the rest, the next scan doesn't try again, and the read progress stays with the deleted book.
 - To reverse: no reason to. The result is the same.
 
-## Clients of the event stream which are too slow are disconnected
+## 25. Clients of the event stream which are too slow are disconnected
 
 Each client of `/sse/v1/events` can be 4 MB of events late, which is about 40,000 of them. After that its connection is closed, what it didn't read is forgotten, and it can connect again.
 
