@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Checks that `komga copy-to-postgresql` gives the same result as the script of the fork, and that the original server
+# starts on it. The sources are the databases of COPY_SOURCE, a volume with the configuration directory of the original
+# server, and the same with difficult values in all tables.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ref=${UPSTREAM_REF:-$(git rev-parse --path-format=absolute --git-common-dir)/../.work/reference}
+image=${KOMGA_IMAGE:-ghcr.io/browningluke/komga:sha-a871fc7}
+source=${COPY_SOURCE:-komga-rs-seed-config}
+login=${COPY_LOGIN:-admin@example.org:password}
+name=komga-rs-copy-$$
+hosts="komga-rs-pg15 komga-rs-pg18"
+./dev pg-up >/dev/null
+run() { docker run --rm --label komga-rs --network komga-rs "$@"; }
+psql() { docker exec -i "$1" psql -qAtU komga -v ON_ERROR_STOP=1 -d "$2"; }
+cleanup() {
+  docker rm -f $name >/dev/null 2>&1 || true
+  docker volume rm $name-seed $name-difficult >/dev/null 2>&1 || true
+  for host in $hosts; do
+    for db in empty python rust; do echo "drop database if exists copy_$db with (force)" | psql $host komga 2>/dev/null || true; done
+  done
+}
+trap cleanup EXIT
+start() { # database, command to run while the original server is running
+  docker run -d --name $name --label komga-rs --network komga-rs --memory 1500m \
+    -e KOMGA_POSTGRESQL_URL=jdbc:postgresql://$1 -e KOMGA_POSTGRESQL_USERNAME=komga -e KOMGA_POSTGRESQL_PASSWORD=komga "$image" >/dev/null
+  for _ in $(seq 90); do
+    if docker logs $name 2>&1 | grep -q 'Started ApplicationKt'; then
+      ${2:-true}
+      docker stop $name >/dev/null; docker rm $name >/dev/null; return
+    fi
+    sleep 1
+  done
+  docker logs $name 2>&1 | tail -40; exit 1
+}
+requests() {
+  run komga-rs-dev bash -ec "
+    get() { curl -fsS -u '$login' http://$name:25600/api/v1/\$1; }
+    echo \"the original server has \$(get books?size=1 | jq .totalElements) books and \$(get series?size=1 | jq .totalElements) series\"
+    get books/\$(get 'books?size=1&media_status=READY' | jq -r .content[0].id)/thumbnail | wc -c"
+}
+
+mkdir -p target-interop
+./dev sh 'cargo build -q -p komga-server && cp /target/debug/komga target-interop/' 2>/dev/null
+for v in seed difficult; do
+  docker volume create --label komga-rs $name-$v >/dev/null
+  run -v "$source:/from:ro" -v $name-$v:/to komga-rs-dev sh -c 'cp /from/*.sqlite* /to/'
+done
+run -i -v $name-difficult:/config komga-rs-dev python3 - <<'PYTHON'
+import sqlite3
+TEXT = ["tab\t line\n return\r backslash\\ \\N \\. 'quote' \"double\" NUL\0 é 漫画 🐛 ", "", "\\x00"]
+DATES = ["2024-01-02 03:04:05.123999999", "2024-01-02T03:04", "0000-02-29 23:59:59.9999999", "20201-01-01 00:00:00.120"]
+for file in ["database", "tasks", "sessions"]:
+    db = sqlite3.connect(f"/config/{file}.sqlite", isolation_level=None)
+    db.execute("pragma foreign_keys = off")
+    tables = [t for (t,) in db.execute("select name from sqlite_master where type = 'table' and name not like 'sqlite%' and name not like 'flyway%'")]
+    for table in tables:
+        keys = {row[3].upper() for row in db.execute(f'pragma foreign_key_list("{table}")')}
+        columns = db.execute(f'pragma table_info("{table}")').fetchall()
+        for i in range(12):
+            row = []
+            for _, name, kind, not_null, _, primary in columns:
+                kind = kind.upper()
+                # every parent has rows with these ids
+                if name.upper() in keys or name.upper() == "ID":
+                    value = f"id{i}"
+                elif not not_null and not primary and i % 4 == 3:
+                    value = None
+                elif "BOOL" in kind:
+                    value = i % 2
+                elif "INT" in kind:
+                    value = [0, -1, 2**31 - 1, i][i % 4] if kind != "INT8" and kind != "BIGINT" else [2**62 + 1, -(2**63), 5.0, i][i % 4]
+                elif "REAL" in kind:
+                    value = [0.1, 1e-30, 123456789.125, -0.0][i % 4]
+                elif "BLOB" in kind:
+                    value = [bytes(range(256)) * 5000, b"", b"\0"][i % 3]
+                elif kind == "DATE":
+                    value = ["2024-02-29", "0000-01-01", "20201-12-31"][i % 3]
+                elif "DATE" in kind or "TIME" in kind:
+                    value = DATES[i % 4]
+                else:
+                    value = f"{i}{TEXT[i % 3]}"
+                row.append(value)
+            db.execute(f'insert or ignore into "{table}" values ({", ".join("?" * len(row))})', row)
+        if keys and table.upper() == "MEDIA_PAGE":
+            db.execute(f'update "{table}" set book_id = \'orphan\' where rowid = (select max(rowid) from "{table}")')
+    db.execute("delete from book where id = 'id7'") if file == "database" else None
+    print(file, sum(db.execute(f'select count(*) from "{t}"').fetchone()[0] for t in tables), "rows,",
+          sum(db.execute(f'select count(*) from "{t}"').fetchone()[0] == 0 for t in tables), "empty tables")
+    db.close()
+PYTHON
+
+for host in $hosts; do
+  echo "create database copy_empty" | psql $host komga
+  start $host/copy_empty
+  for v in seed difficult; do
+    for db in python rust; do echo "create database copy_$db template copy_empty" | psql $host komga; done
+    arguments=(--sqlite-dir /config --skip-orphans)
+    run -v $name-$v:/config:ro -v "$ref/scripts/sqlite-to-postgresql:/script:ro" -e PGPASSWORD=komga python:3.13-slim-trixie sh -c '
+      pip install -q --root-user-action=ignore "psycopg[binary]==3.3.11" && python -B /script/migrate.py "$@"' - \
+      "${arguments[@]}" --postgres-url postgresql://komga@$host/copy_python 2>&1 | tee target-interop/python.txt | tail -1
+    run -v $name-$v:/config:ro -v "$PWD/target-interop:/bin-interop:ro" -e KOMGA_POSTGRESQL_URL=jdbc:postgresql://$host/copy_rust \
+      -e KOMGA_POSTGRESQL_USERNAME=komga -e KOMGA_POSTGRESQL_PASSWORD=komga komga-rs-dev \
+      /bin-interop/komga copy-to-postgresql "${arguments[@]}" 2>&1 | tee target-interop/rust.txt | tail -1
+    # same tables, counts, orphans, and warnings
+    diff <(sed -E 's/ +[0-9.]+s//; s/,//g; s/^Migration/Copy/; s/ +/ /g; /^  .*rows/!d' target-interop/python.txt | sort) \
+         <(sed -E 's/ +[0-9.]+s//; s/ +/ /g; /^  .*rows/!d' target-interop/rust.txt | sort)
+    diff <(grep -E 'warning|^  [a-z_]+\.' target-interop/python.txt | sort) <(grep -E 'warning|^  [a-z_]+\.' target-interop/rust.txt | sort)
+    dump() { docker exec $host pg_dump -U komga "copy_$1" | grep -v '^\\\(un\)\?restrict' > target-interop/$1.sql; }
+    dump python; dump rust
+    cmp target-interop/python.sql target-interop/rust.sql
+    echo "$host, $v: identical dumps of $(wc -c < target-interop/rust.sql) bytes, $(grep -c orphans target-interop/rust.txt || true) tables with orphans"
+    [ $v != seed ] || start $host/copy_rust requests
+    for db in python rust; do echo "drop database copy_$db with (force)" | psql $host komga; done
+  done
+  echo "drop database copy_empty" | psql $host komga
+done
+rm -f target-interop/{python,rust}.{sql,txt}
+echo OK
