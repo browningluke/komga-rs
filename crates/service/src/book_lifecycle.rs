@@ -392,7 +392,13 @@ pub async fn get_book_page(
     convert_to: Option<ImageType>,
     resize_to: Option<u32>,
 ) -> Result<TypedBytes> {
-    let cost = page_cost(&book.media, number, convert_to.is_some() || resize_to.is_some());
+    let bytes_per_pixel = match (resize_to, convert_to) {
+        (Some(_), _) => 4,
+        // the decoded image and the new file, which can be as big
+        (None, Some(_)) => 8,
+        (None, None) => 0,
+    };
+    let cost = page_cost(&book.media, number, bytes_per_pixel);
     let code = move |cancelled: &Cancelled| {
         let content = book_analyzer::get_page_content(&book, number)?;
         cancelled.check()?;
@@ -438,25 +444,25 @@ pub async fn get_book_page(
     s.memory_budget.run(cost, code).await
 }
 
-/// Estimates the bytes needed to read a page, and to decode it. Numbers start at 1.
-fn page_cost(media: &Media, number: i32, is_decoded: bool) -> u64 {
+/// Estimates the bytes needed to read a page, and to change it unless `bytes_per_pixel` is 0. Numbers start at 1.
+fn page_cost(media: &Media, number: i32, bytes_per_pixel: u64) -> u64 {
     const UNKNOWN: u64 = 64 << 20;
     let index = number.checked_sub(1).and_then(|i| usize::try_from(i).ok());
     let page = index.and_then(|i| media.pages.get(i));
     // this fails before anything is read
     let Some(page) = page else { return 0 };
-    let is_pdf = media.profile() == Some(MediaProfile::Pdf);
-    let dimension = match is_pdf {
-        true => page.dimension.map(scale_dimension),
-        false => page.dimension,
+    let (dimension, bytes_per_pixel) = match media.profile() {
+        // always rendered first
+        Some(MediaProfile::Pdf) => (page.dimension.map(scale_dimension), bytes_per_pixel.max(4)),
+        _ => (page.dimension, bytes_per_pixel),
     };
     let file_size = page.file_size.and_then(|size| u64::try_from(size).ok());
     let pixels = dimension.map(|d| u64::from(d.width.unsigned_abs()) * u64::from(d.height.unsigned_abs()));
-    match is_pdf || is_decoded {
-        true => pixels
-            .map_or(UNKNOWN, |p| p.saturating_mul(4))
+    match bytes_per_pixel {
+        0 => file_size.unwrap_or(UNKNOWN),
+        n => pixels
+            .map_or(UNKNOWN, |p| p.saturating_mul(n))
             .saturating_add(file_size.unwrap_or(0)),
-        false => file_size.unwrap_or(UNKNOWN),
     }
 }
 
