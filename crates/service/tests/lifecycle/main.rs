@@ -19,6 +19,7 @@ mod read_list_matcher;
 mod search_index_lifecycle;
 mod series_lifecycle;
 mod sets_lifecycle;
+mod sync_point_lifecycle;
 mod tasks;
 mod transient_book_lifecycle;
 

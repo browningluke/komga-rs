@@ -1,5 +1,6 @@
 //! Everything the server needs besides the web: databases, settings, tasks, and the search index.
 use crate::events::EventPublisher;
+use crate::kepub_cache::KepubCache;
 use crate::kepub_converter::KepubConverter;
 use crate::library_scan_scheduler::LibraryScanScheduler;
 use crate::memory_budget::MemoryBudget;
@@ -40,6 +41,7 @@ pub struct Inner {
     pub task_metrics: TaskMetrics,
     pub entity_metrics: EntityMetrics,
     pub kepub_converter: KepubConverter,
+    pub kepub_cache: KepubCache,
     pub library_scan_scheduler: LibraryScanScheduler,
     /// For requests which load pages. Tasks have their own limit.
     pub memory_budget: MemoryBudget,
@@ -129,6 +131,7 @@ impl Services {
             task_metrics: TaskMetrics::default(),
             entity_metrics: EntityMetrics::default(),
             kepub_converter,
+            kepub_cache: Default::default(),
             transient_books: Default::default(),
             failed_conversions: Default::default(),
             skipped_repairs: Default::default(),
