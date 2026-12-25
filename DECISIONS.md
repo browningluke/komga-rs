@@ -152,7 +152,7 @@ The image of Komga has the latest version of kepubify at the time it was built. 
 
 - To reverse: download `releases/latest` without a checksum.
 
-## The trash is not emptied when a scan finds nothing
+## 23. The trash is not emptied when a scan finds nothing
 
 With "empty trash after scan", a library without a single book left keeps its trash until the next scan which finds something, or until it's emptied by hand.
 
@@ -160,7 +160,7 @@ With "empty trash after scan", a library without a single book left keeps its tr
 - Alternative: empty it, like the original.
 - To reverse: remove the condition on `is_empty` in `scan_root_folder` of `crates/service/src/library_content_lifecycle.rs`.
 
-## Books are added and restored in one step
+## 24. Books are added and restored in one step
 
 When a file was moved, the new book is added in the same transaction which moves the read progress, metadata, and lists of the old one. Files are read before that.
 
