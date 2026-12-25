@@ -204,7 +204,7 @@ When a one-shot is converted or gets another extension, the address of its serie
 - Alternative: the commit of this repository. The link would not work.
 - To reverse: change `info` in `crates/server/src/actuator/mod.rs`. `UPSTREAM_COMMIT` is there too, and a test compares it with `UPSTREAM.md`.
 
-## Kobo devices get all changes when a response is exactly full
+## 30. Kobo devices get all changes when a response is exactly full
 
 A response to a sync has at most `komga.kobo.sync-item-limit` items (100), in a fixed order: new books, changed ones, removed ones, reading states, then read lists. When a response is full, the server now checks if later kinds have items left, and tells the device to continue.
 
@@ -212,7 +212,7 @@ A response to a sync has at most `komga.kobo.sync-item-limit` items (100), in a 
 - Consequence: only in this case, the device makes one more request than with Komga.
 - To reverse: in `Quota::next` of `crates/service/src/sync_point_lifecycle.rs`, return `None` when nothing remains.
 
-## Items of a Kobo sync are marked as sent at the end
+## 31. Items of a Kobo sync are marked as sent at the end
 
 Items are marked once the response is ready, after the answer of the Kobo store. Komga marks them when it reads them.
 
