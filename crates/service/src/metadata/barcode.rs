@@ -3,10 +3,10 @@ use crate::book_analyzer::get_page_content;
 use komga_core::model::{
     BookMetadataPatch, BookMetadataPatchCapability, BookWithMedia, Library, MediaProfile, MetadataPatchTarget,
 };
-use komga_core::{Result, isbn};
-use komga_media::image::decode_to_rgb;
+use komga_core::{Error, Result, isbn};
+use komga_media::image::decode_to_luminance;
 use rxing::common::HybridBinarizer;
-use rxing::{BarcodeFormat, BinaryBitmap, DecodeHints, MultiFormatReader, RGBLuminanceSource, Reader};
+use rxing::{BarcodeFormat, BinaryBitmap, DecodeHints, Luma8LuminanceSource, MultiFormatReader, Reader};
 
 const PAGES_LAST: i32 = 3;
 const PAGES_FIRST: i32 = 3;
@@ -42,13 +42,10 @@ fn pages_to_try(count: i32) -> Vec<i32> {
     pages
 }
 
-/// Rows are read in both directions, but the image is not rotated.
+/// Rows are read in both directions, then the image is rotated by 90 degrees.
 fn find_isbn(image: &[u8]) -> Result<Option<String>> {
-    let (width, height, pixels) = decode_to_rgb(image)?;
-    let Ok(source) = RGBLuminanceSource::new_with_width_height_pixels(width, height, &pixels) else {
-        return Ok(None);
-    };
-    drop(pixels);
+    let (width, height, pixels) = decode_to_luminance(image)?;
+    let source = Luma8LuminanceSource::new(pixels, width, height).map_err(Error::internal)?;
     let hints = DecodeHints {
         PossibleFormats: Some([BarcodeFormat::EAN_13].into()),
         TryHarder: Some(true),

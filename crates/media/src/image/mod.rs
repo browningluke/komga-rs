@@ -32,11 +32,26 @@ pub(crate) fn encode_rgb_as_jpeg(width: u32, height: u32, pixels: Vec<u8>) -> ko
     jpeg::encode(&image.into()).map_err(converter::to_error)
 }
 
-/// Width, height, and pixels as `0xRRGGBB`, without transparency.
-pub fn decode_to_rgb(data: &[u8]) -> komga_core::Result<(usize, usize, Vec<u32>)> {
-    let image = decoder::decode(data, None).map_err(converter::to_error)?.into_rgb8();
-    let pixels = image.pixels().map(|p| u32::from_be_bytes([0, p[0], p[1], p[2]]));
-    Ok((image.width() as usize, image.height() as usize, pixels.collect()))
+/// Width, height, and brightness of the pixels, computed like `RGBLuminanceSource` in ZXing. Transparency is ignored.
+pub fn decode_to_luminance(data: &[u8]) -> komga_core::Result<(u32, u32, Vec<u8>)> {
+    let image = decoder::decode(data, None).map_err(converter::to_error)?;
+    let (width, height) = (image.width(), image.height());
+    let pixels = if image.color().has_color() {
+        let pixels = image.into_rgb8().into_raw();
+        let luminance = |[r, g, b]: &[u8; 3]| ((u16::from(*r) + 2 * u16::from(*g) + u16::from(*b)) / 4) as u8;
+        pixels.as_chunks().0.iter().map(luminance).collect()
+    } else {
+        // Java takes gray images for linear ones, and makes them brighter when they are converted
+        let mut pixels = image.into_luma8().into_raw();
+        let srgb: [u8; 256] = std::array::from_fn(|gray| {
+            let gray = gray as f32 / 255.0;
+            let value = if gray <= 0.0031308 { gray * 12.92 } else { 1.055 * gray.powf(1.0 / 2.4) - 0.055 };
+            (value * 255.0).round() as u8
+        });
+        pixels.iter_mut().for_each(|p| *p = srgb[usize::from(*p)]);
+        pixels
+    };
+    Ok((width, height, pixels))
 }
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
