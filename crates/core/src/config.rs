@@ -665,6 +665,12 @@ fn management(binder: &Binder) -> Result<Management> {
         "read-only" | "read_only" | "readonly" | "unrestricted" => Ok(true),
         _ => Err("must be one of none, read-only, unrestricted".to_string()),
     };
+    let read_only = |v: &str| {
+        Ok::<_, String>(matches!(
+            v.to_lowercase().as_str(),
+            "read-only" | "read_only" | "readonly"
+        ))
+    };
     let is_enabled = |enabled: &str, access_name: &str| -> Result<Option<bool>> {
         Ok(match binder.optional(access_name, access)? {
             Some(enabled) => Some(enabled),
@@ -674,7 +680,11 @@ fn management(binder: &Binder) -> Result<Management> {
     let mut enabled = IndexMap::new();
     for id in binder.0.children("management.endpoint") {
         let prefix = format!("management.endpoint.{id}");
-        if let Some(value) = is_enabled(&format!("{prefix}.enabled"), &format!("{prefix}.access"))? {
+        if let Some(mut value) = is_enabled(&format!("{prefix}.enabled"), &format!("{prefix}.access"))? {
+            // the only operation of this one is a write
+            if id == "shutdown" && binder.optional(&format!("{prefix}.access"), read_only)? == Some(true) {
+                value = false;
+            }
             enabled.insert(id, value);
         }
     }
@@ -682,6 +692,11 @@ fn management(binder: &Binder) -> Result<Management> {
     let base_path = binder
         .text("management.endpoints.web.base-path")?
         .unwrap_or_else(|| "/actuator".into());
+    if !base_path.is_empty() && !base_path.starts_with('/') {
+        return Err(Error::Configuration(format!(
+            "management.endpoints.web.base-path must start with a '/': {base_path}"
+        )));
+    }
     Ok(Management {
         base_path: base_path.trim_end_matches('/').to_string(),
         include: list("include")?.unwrap_or_default(),

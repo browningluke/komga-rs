@@ -607,6 +607,10 @@ fn server_settings() {
     assert_eq!(logging.file, None);
     let exposed = ["health", "metrics", "shutdown", "info"].map(|e| management.is_exposed(e));
     assert_eq!(exposed, [true, false, false, false]);
+    for (access, is_exposed) in [("read-only", false), ("unrestricted", true)] {
+        let case = load(&[], &[("MANAGEMENT_ENDPOINT_SHUTDOWN_ACCESS", access)], &[]);
+        assert_eq!(case.config().management.is_exposed("shutdown"), is_exposed, "{access}");
+    }
     assert_eq!(
         load(&[], &[("SERVER_SERVLET_CONTEXTPATH", "/")], &[])
             .config()
