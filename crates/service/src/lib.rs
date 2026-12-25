@@ -23,6 +23,7 @@ pub mod memory_budget;
 pub mod metadata;
 pub mod metadata_aggregator;
 pub mod metadata_applier;
+pub mod metrics_publisher_controller;
 mod new_file;
 pub mod page_hash_lifecycle;
 pub mod password_encoder;

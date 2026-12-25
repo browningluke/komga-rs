@@ -3,11 +3,15 @@ use crate::events::EventPublisher;
 use crate::kepub_converter::KepubConverter;
 use crate::library_scan_scheduler::LibraryScanScheduler;
 use crate::memory_budget::MemoryBudget;
+use crate::metrics_publisher_controller::EntityMetrics;
 use crate::settings::SettingsProvider;
 use crate::task_emitter::TaskEmitter;
 use crate::task_handler::TaskMetrics;
 use crate::transient_book_cache::TransientBookCache;
-use crate::{periodic_scanner_controller, search_index_controller, search_index_lifecycle, task_processor};
+use crate::{
+    metrics_publisher_controller, periodic_scanner_controller, search_index_controller, search_index_lifecycle,
+    task_processor,
+};
 use komga_core::config::Config;
 use komga_core::task::DEFAULT_PRIORITY;
 use komga_core::{Error, Result};
@@ -34,6 +38,7 @@ pub struct Inner {
     pub search_index: SearchIndex,
     pub task_emitter: TaskEmitter,
     pub task_metrics: TaskMetrics,
+    pub entity_metrics: EntityMetrics,
     pub kepub_converter: KepubConverter,
     pub library_scan_scheduler: LibraryScanScheduler,
     /// For requests which load pages. Tasks have their own limit.
@@ -122,6 +127,7 @@ impl Services {
             search_index,
             task_emitter,
             task_metrics: TaskMetrics::default(),
+            entity_metrics: EntityMetrics::default(),
             kepub_converter,
             transient_books: Default::default(),
             failed_conversions: Default::default(),
@@ -144,6 +150,11 @@ impl Services {
         self.spawn(
             Stage::Indexing,
             search_index_lifecycle::run(self.clone(), events, self.stop_indexing.clone()),
+        );
+        let events = self.events.subscribe();
+        self.spawn(
+            Stage::Tasks,
+            metrics_publisher_controller::run(self.clone(), events, self.stop_tasks.clone()),
         );
         let disowned = dao::tasks::disown(&mut self.databases.tasks.write().await?).await?;
         if disowned > 0 {
