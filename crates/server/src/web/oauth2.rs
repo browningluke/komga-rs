@@ -192,7 +192,11 @@ impl ClientRegistration {
             Some("client_secret_basic") => AuthenticationMethod::ClientSecretBasic,
             Some("client_secret_post") => AuthenticationMethod::ClientSecretPost,
             Some("none") => AuthenticationMethod::None,
-            Some(method) => return Err(invalid(format!("client-authentication-method '{method}' is not supported"))),
+            Some(method) => {
+                return Err(invalid(format!(
+                    "client-authentication-method '{method}' is not supported"
+                )));
+            }
         };
         if let Some(grant) = &registration.authorization_grant_type
             && grant != "authorization_code"
@@ -207,7 +211,9 @@ impl ClientRegistration {
             }
         };
         if configured.issuer_uri.is_none() && (provider.authorization_uri.is_none() || provider.token_uri.is_none()) {
-            return Err(invalid("the provider needs authorization-uri and token-uri, or issuer-uri".into()));
+            return Err(invalid(
+                "the provider needs authorization-uri and token-uri, or issuer-uri".into(),
+            ));
         }
         let default_scopes = || scopes.iter().map(|s| s.to_string()).collect();
         Ok(ClientRegistration {
@@ -420,7 +426,10 @@ pub async fn login(
             None => claims.clone(),
         };
         if user_info.get("sub") != claims.get("sub") {
-            return Err(OAuth2Error::new("invalid_user_info_response", "it's for another subject"));
+            return Err(OAuth2Error::new(
+                "invalid_user_info_response",
+                "it's for another subject",
+            ));
         }
         // the ID token is signed, so it wins
         let mut all = user_info;
@@ -440,7 +449,10 @@ pub async fn login(
     }
     tracing::info!("Creating new user from OAuth2 login: {email}");
     let password = Alphanumeric.sample_string(&mut rng(), 12);
-    Ok(state.user_lifecycle.create_user(KomgaUser::new(email, password)).await?)
+    Ok(state
+        .user_lifecycle
+        .create_user(KomgaUser::new(email, password))
+        .await?)
 }
 
 async fn find_user(state: &AppState, email: &str) -> Result<Option<KomgaUser>> {
@@ -496,7 +508,10 @@ async fn fetch_token(
         AuthenticationMethod::ClientSecretBasic => {
             // encoded twice, see section 2.3.1 of RFC 6749
             let credentials = format!("{}:{}", form_encode(id), form_encode(secret));
-            post = post.header("authorization", format!("Basic {}", BASE64_STANDARD.encode(credentials)));
+            post = post.header(
+                "authorization",
+                format!("Basic {}", BASE64_STANDARD.encode(credentials)),
+            );
         }
         AuthenticationMethod::ClientSecretPost => form.extend([("client_id", id), ("client_secret", secret)]),
         AuthenticationMethod::None => form.push(("client_id", id)),
@@ -516,7 +531,10 @@ async fn fetch_token(
     let token: Claims = response.json().await.unwrap_or_default();
     if !status.is_success() {
         let code = text(&token, "error").unwrap_or_else(|| "invalid_token_response".into());
-        return Err(OAuth2Error::new(code, format!("the token was refused with status {status}")));
+        return Err(OAuth2Error::new(
+            code,
+            format!("the token was refused with status {status}"),
+        ));
     }
     let is_bearer = text(&token, "token_type").is_some_and(|t| t.eq_ignore_ascii_case("bearer"));
     match is_bearer {
@@ -571,7 +589,10 @@ async fn fetch_oauth2_user(
     let name = name.ok_or_else(|| missing_setting("missing_user_name_attribute"))?;
     let mut user = fetch_user_info(http, provider, uri, access_token).await?;
     if user.get(name).is_none_or(Value::is_null) {
-        return Err(OAuth2Error::new("invalid_user_info_response", format!("{name} is missing")));
+        return Err(OAuth2Error::new(
+            "invalid_user_info_response",
+            format!("{name} is missing"),
+        ));
     }
     let can_read_emails = registration.scopes.iter().any(|s| s == "user:email" || s == "user");
     let is_github = registration.registration_id.eq_ignore_ascii_case("github");
@@ -759,7 +780,10 @@ mod tests {
             Err(e) => e.encoded_code(),
         };
         assert_eq!(check(json!({"email": "a@b.c", "email_verified": true}), true), "a@b.c");
-        assert_eq!(check(json!({"email": "a@b.c", "email_verified": "true"}), true), "a@b.c");
+        assert_eq!(
+            check(json!({"email": "a@b.c", "email_verified": "true"}), true),
+            "a@b.c"
+        );
         for value in [json!(false), json!("false"), json!(1), json!("yes")] {
             let claims = json!({"email": "a@b.c", "email_verified": value});
             assert_eq!(check(claims.clone(), true), "ERR_1026");
@@ -768,7 +792,10 @@ mod tests {
         assert_eq!(check(json!({"email": "a@b.c"}), true), "ERR_1027");
         assert_eq!(check(json!({"email": "a@b.c"}), false), "a@b.c");
         for email in [json!(null), json!(""), json!(5)] {
-            assert_eq!(check(json!({"email": email, "email_verified": true}), false), "ERR_1028");
+            assert_eq!(
+                check(json!({"email": email, "email_verified": true}), false),
+                "ERR_1028"
+            );
         }
     }
 

@@ -7,7 +7,10 @@ use axum::{Json, Router};
 use serde::Serialize;
 
 pub fn router() -> Router<AppState> {
-    produces(JSON, Router::new().route("/api/v1/oauth2/providers", get(get_oauth2_providers)))
+    produces(
+        JSON,
+        Router::new().route("/api/v1/oauth2/providers", get(get_oauth2_providers)),
+    )
 }
 
 #[derive(Serialize)]

@@ -106,7 +106,9 @@ async fn update_password_for_current_user(
     }
     // the one of the request can be outdated
     let user = find_user(&state, &principal.user.id).await?;
-    let update = state.user_lifecycle.update_password(&user, &new_password.password, false);
+    let update = state
+        .user_lifecycle
+        .update_password(&user, &new_password.password, false);
     update.await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -382,7 +384,9 @@ async fn get_authentication_activity(
     let pageable = activity_pageable(&params)?;
     principal.require(UserRole::Admin)?;
     let mut c = state.db.read().await?;
-    Ok(activity_page(authentication_activity::find_all(&mut c, &pageable).await?))
+    Ok(activity_page(
+        authentication_activity::find_all(&mut c, &pageable).await?,
+    ))
 }
 
 async fn get_latest_authentication_activity_by_user_id(

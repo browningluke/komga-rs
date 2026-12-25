@@ -102,7 +102,10 @@ mod tests {
         assert!(text.starts_with("%C3%BCn%C3%AF%2Ba%40example.org:1829735419930:SHA256:"));
 
         let token = Token::decode(&cookie).unwrap();
-        assert_eq!((token.username.as_str(), token.expiry), (user.email.as_str(), 1_829_735_419_930));
+        assert_eq!(
+            (token.username.as_str(), token.expiry),
+            (user.email.as_str(), 1_829_735_419_930)
+        );
         assert!(token.is_signed_for(&user, KEY));
         assert!(!token.is_signed_for(&user, "other"));
         for (email, password) in [("ünï+a@example.org", "changed"), ("b@example.org", "hash")] {
@@ -118,7 +121,15 @@ mod tests {
     #[test]
     fn invalid_tokens() {
         let encoded = |text: &str| BASE64_STANDARD_NO_PAD.encode(text);
-        for cookie in ["", "zz", "é", &encoded("a:b"), &encoded("a:b:c"), &encoded("a:1:MD5:c"), &encoded("%ff:1:c")] {
+        for cookie in [
+            "",
+            "zz",
+            "é",
+            &encoded("a:b"),
+            &encoded("a:b:c"),
+            &encoded("a:1:MD5:c"),
+            &encoded("%ff:1:c"),
+        ] {
             assert!(Token::decode(cookie).is_none(), "{cookie}");
         }
         assert!(Token::decode(&encoded("a:1:c")).is_some());

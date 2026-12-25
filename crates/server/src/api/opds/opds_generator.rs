@@ -31,7 +31,10 @@ fn auth_url(info: &Values) -> String {
 /// The answer to requests without a user.
 pub fn authentication_entry_point(info: &Values) -> Response {
     let headers = [
-        (header::CONTENT_TYPE, "application/opds-authentication+json;charset=UTF-8"),
+        (
+            header::CONTENT_TYPE,
+            "application/opds-authentication+json;charset=UTF-8",
+        ),
         (header::WWW_AUTHENTICATE, "Basic realm=\"Realm\""),
     ];
     let body = generate_opds_auth_document(info).to_string();

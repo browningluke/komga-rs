@@ -33,7 +33,9 @@ async fn get_claim_status(State(state): State<AppState>) -> Result<Json<ClaimSta
 
 async fn claim_server(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<UserDto>, ApiError> {
     let header = |name: &str| {
-        let value = headers.get(name).map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned());
+        let value = headers
+            .get(name)
+            .map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned());
         value.ok_or_else(|| ApiError::bad_request(format!("Required header '{name}' is not present.")))
     };
     let (email, password) = (header("X-Komga-Email")?, header("X-Komga-Password")?);

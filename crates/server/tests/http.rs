@@ -9,7 +9,7 @@ use axum::{Json, Router};
 use http_body_util::BodyExt;
 use komga_core::config::Config;
 use komga_core::model::{KomgaUser, UserRole};
-use komga_server::state::{AppState, WebSettings};
+use komga_server::state::AppState;
 use komga_server::web::error::ApiError;
 use komga_server::web::json::{JsonBody, ValidJson};
 use komga_server::web::multipart::Upload;
@@ -24,7 +24,6 @@ use komga_server::web::validation::{Validate, Violations};
 use komga_server::web::{filters, security};
 use serde::Deserialize;
 use std::path::Path;
-use std::sync::Arc;
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -44,7 +43,7 @@ struct Answer {
 
 impl Server {
     /// `routes` replace the ones of the server.
-    fn new(settings: &[(&str, &str)], routes: Option<Router<AppState>>) -> Self {
+    async fn new(settings: &[(&str, &str)], routes: Option<Router<AppState>>) -> Self {
         let directory = tempfile::tempdir().unwrap();
         for (path, content) in [
             ("index.html", INDEX),
@@ -59,9 +58,16 @@ impl Server {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, content).unwrap();
         }
-        let variables = settings.iter().map(|(k, v)| (k.to_string(), v.to_string()));
+        let databases = ["komga.database.file", "komga.tasks-db.file", "komga.sessions-db.file"];
+        let databases = databases.map(|name| (name, ":memory:"));
+        let variables = databases
+            .iter()
+            .chain(settings)
+            .map(|(k, v)| (k.to_string(), v.to_string()));
         let config = Config::load_from(&[], variables, directory.path()).unwrap();
-        let state = AppState::with_web_interfaces(config, directory.path().to_path_buf()).unwrap();
+        let state = AppState::with_web_interfaces(config, directory.path().to_path_buf())
+            .await
+            .unwrap();
         let router = match routes {
             None => komga_server::app(state.clone()),
             Some(routes) => {
@@ -110,7 +116,7 @@ fn request(method: Method, path: &str, headers: &[(&str, &str)], body: impl Into
 fn with_roles(mut request: Request<Body>, roles: &[UserRole]) -> Request<Body> {
     let mut user = KomgaUser::new("user@example.org", "");
     user.roles = roles.iter().copied().collect();
-    request.extensions_mut().insert(KomgaPrincipal { user: Arc::new(user) });
+    request.extensions_mut().insert(KomgaPrincipal::new(user));
     request
 }
 
@@ -135,7 +141,7 @@ const CACHE_PRIVATE: &str = "max-age=0, must-revalidate, private";
 
 #[tokio::test]
 async fn unknown_paths() {
-    let server = Server::new(&[], None);
+    let server = Server::new(&[], None).await;
     for path in [
         "/",
         "/nope",
@@ -187,19 +193,16 @@ async fn unknown_paths() {
 
 #[tokio::test]
 async fn next_ui_can_be_the_default() {
-    let server = Server::new(&[], None);
-    let settings = WebSettings {
-        next_ui_as_default: true,
-        ..WebSettings::default()
-    };
-    server.state.set_web_settings(settings);
+    let server = Server::new(&[], None).await;
+    let update = server.state.settings.update(|s| s.next_ui_as_default = true);
+    update.await.unwrap();
     assert_eq!(server.get("/", &[]).await.body, "next");
     assert_ne!(server.get("/classic", &[]).await.body, "next");
 }
 
 #[tokio::test]
 async fn users_are_needed_except_on_public_paths() {
-    let server = Server::new(&[], None);
+    let server = Server::new(&[], None).await;
     for path in [
         "/api/nope",
         "/api/v1/releases",
@@ -254,7 +257,7 @@ async fn users_are_needed_except_on_public_paths() {
 
 #[tokio::test]
 async fn ambiguous_paths_are_refused() {
-    let server = Server::new(&[], None);
+    let server = Server::new(&[], None).await;
     for path in [
         "/x;a=b",
         "//x",
@@ -277,7 +280,7 @@ async fn ambiguous_paths_are_refused() {
 
 #[tokio::test]
 async fn static_files() {
-    let server = Server::new(&[], None);
+    let server = Server::new(&[], None).await;
     let answer = server.get("/js/app.js", &[("accept", "application/json")]).await;
     assert_eq!((answer.status.as_u16(), answer.body.as_str()), (200, "0123456789"));
     assert_eq!(answer.header("cache-control"), "max-age=31536000, public");
@@ -345,7 +348,7 @@ async fn static_files() {
 
 #[tokio::test]
 async fn openapi_and_swagger() {
-    let server = Server::new(&[], None);
+    let server = Server::new(&[], None).await;
     let answer = server.get("/v3/api-docs", &[]).await;
     assert_eq!(answer.header("content-type"), "application/json");
     assert!(
@@ -384,7 +387,7 @@ async fn openapi_and_swagger() {
 
 #[tokio::test]
 async fn context_path() {
-    let server = Server::new(&[("SERVER_SERVLET_CONTEXT_PATH", "/komga")], None);
+    let server = Server::new(&[("SERVER_SERVLET_CONTEXT_PATH", "/komga")], None).await;
     for path in ["/", "/komgafoo", "/nope", "/api/v1/claim"] {
         assert_eq!(server.get(path, &[]).await.status, 404, "{path}");
     }
@@ -518,7 +521,7 @@ fn admin(method: Method, path: &str, headers: &[(&str, &str)], body: impl Into<B
 
 #[tokio::test]
 async fn headers_and_etags() {
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     let answer = server.get("/api/v1/claim", &[]).await;
     assert_eq!(answer.body, r#"{"isClaimed":true}"#);
     let etag = "\"0c1925f40ed80f7eef8eda0eb7bb03e58\"";
@@ -576,7 +579,7 @@ async fn headers_and_etags() {
 
 #[tokio::test]
 async fn conditional_pages() {
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     let date = "Fri, 25 Dec 2026 10:24:52 GMT";
     let answer = server.send(admin(Method::GET, "/api/v1/page", &[], "")).await;
     assert_eq!((answer.status.as_u16(), answer.header("last-modified")), (200, date));
@@ -598,7 +601,7 @@ async fn conditional_pages() {
 
 #[tokio::test]
 async fn downloads_are_streamed() {
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     for path in ["/api/v1/books/1/file", "/opds/v2/books/1/file"] {
         let answer = server
             .send(admin(Method::GET, path, &[("range", "bytes=0-1")], ""))
@@ -625,7 +628,7 @@ async fn downloads_are_streamed() {
 
 #[tokio::test]
 async fn error_formats() {
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     let get = async |path: &str, accept: &str| server.send(admin(Method::GET, path, &[("accept", accept)], "")).await;
     let json = r#"{"status":404,"error":"Not Found","message":"404 NOT_FOUND","path":"/api/v1/missing"}"#;
     for (accept, content_type) in [
@@ -683,7 +686,7 @@ async fn error_formats() {
 
 #[tokio::test]
 async fn problem_details() {
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     let answer = server
         .send(admin(Method::GET, "/api/v3/notable-entities?unpaged=xx", &[], ""))
         .await;
@@ -709,7 +712,7 @@ async fn problem_details() {
 
 #[tokio::test]
 async fn bodies() {
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     let send = async |content_type: &str, body: &'static str| {
         server
             .send(admin(
@@ -767,7 +770,7 @@ async fn uploads() {
         ("SPRING_SERVLET_MULTIPART_MAXFILESIZE", "10B"),
         ("SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE", "2KB"),
     ];
-    let server = Server::new(&settings, Some(controllers()));
+    let server = Server::new(&settings, Some(controllers())).await;
     let send = async |parts: &[(&str, &str)]| {
         let mut body = String::new();
         for (disposition, content) in parts {
@@ -821,7 +824,7 @@ async fn uploads() {
 #[tokio::test]
 async fn cors() {
     let origin = ("origin", "http://localhost:8081");
-    let server = Server::new(&[("KOMGA_CORS_ALLOWEDORIGINS", origin.1)], Some(controllers()));
+    let server = Server::new(&[("KOMGA_CORS_ALLOWEDORIGINS", origin.1)], Some(controllers())).await;
     let answer = server.get("/api/v1/claim", &[origin]).await;
     assert_eq!(answer.status, 200);
     assert_eq!(answer.header("access-control-allow-origin"), origin.1);
@@ -889,7 +892,7 @@ async fn cors() {
     );
 
     // without settings, only preflight requests are refused
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     let answer = server.get("/api/v1/claim", &[origin]).await;
     assert_eq!(
         (answer.status.as_u16(), answer.header("access-control-allow-origin")),
@@ -900,7 +903,7 @@ async fn cors() {
 
 #[tokio::test]
 async fn urls_behind_a_proxy() {
-    let server = Server::new(&[], Some(controllers()));
+    let server = Server::new(&[], Some(controllers())).await;
     let proxy = [
         ("x-forwarded-proto", "https"),
         ("x-forwarded-host", "foo.com"),
@@ -922,19 +925,17 @@ async fn urls_behind_a_proxy() {
         kobo(&server, &[("host", "komga"), ("x-forwarded-for", "1.2.3.4")]).await,
         "http://komga"
     );
-    server.state.set_web_settings(WebSettings {
-        kobo_port: Some(80),
-        ..WebSettings::default()
-    });
+    let update = server.state.settings.update(|s| s.kobo_port = Some(80));
+    update.await.unwrap();
     assert_eq!(kobo(&server, &[("host", "komga:1")]).await, "http://komga");
 
-    let server = Server::new(&[("SERVER_FORWARDHEADERSSTRATEGY", "none")], Some(controllers()));
+    let server = Server::new(&[("SERVER_FORWARDHEADERSSTRATEGY", "none")], Some(controllers())).await;
     assert_eq!(server.get("/url", &proxy).await.body, "http://komga:25600");
 }
 
 #[tokio::test]
 async fn headers_of_static_files_and_refused_requests() {
-    let server = Server::new(&[], None);
+    let server = Server::new(&[], None).await;
     for path in ["/js/app.js", "/js/nope.js", "/manifest.json"] {
         assert_eq!(server.get(path, &[]).await.all("vary").len(), 3, "{path}");
     }

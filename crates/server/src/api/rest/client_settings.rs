@@ -126,7 +126,11 @@ fn check_key(violations: &mut Violations, field: &str, key: &str) {
 fn validate<T>(method: &str, settings: &JsonMap<Option<T>>, value: impl Fn(&T) -> &String) -> Result<(), ApiError> {
     let mut violations = Violations::default();
     for (key, setting) in settings {
-        check_key(&mut violations, &format!("{method}.newSettings<K>[{key}].<map key>"), key);
+        check_key(
+            &mut violations,
+            &format!("{method}.newSettings<K>[{key}].<map key>"),
+            key,
+        );
         let field = format!("{method}.newSettings[{key}]");
         match setting {
             Some(setting) => violations.not_blank(&format!("{field}.value"), value(setting)),
@@ -141,7 +145,11 @@ fn validate_keys(method: &str, keys: Vec<Option<String>>) -> Result<Vec<String>,
     let keys: Vec<String> = keys.into_iter().flatten().collect();
     let mut violations = Violations::default();
     for key in &keys {
-        check_key(&mut violations, &format!("{method}.keysToDelete[].<iterable element>"), key);
+        check_key(
+            &mut violations,
+            &format!("{method}.keysToDelete[].<iterable element>"),
+            key,
+        );
     }
     violations.into_result()?;
     Ok(keys)

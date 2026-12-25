@@ -267,7 +267,8 @@ impl<'a> Login<'a> {
     }
 
     fn cancel_remember_me(&mut self) {
-        self.cookies.push(cookies::cleared(remember_me::COOKIE_NAME, &self.info));
+        self.cookies
+            .push(cookies::cleared(remember_me::COOKIE_NAME, &self.info));
     }
 
     fn is_remember_me_requested(&self) -> bool {
@@ -296,7 +297,10 @@ impl<'a> Login<'a> {
         let is_valid = self.state.password_encoder.matches(&password, hash).await?;
         let user = user.filter(|_| is_valid);
         match &user {
-            Some(user) => self.record_success(&KomgaPrincipal::new(user.clone()), "Password").await,
+            Some(user) => {
+                self.record_success(&KomgaPrincipal::new(user.clone()), "Password")
+                    .await
+            }
             None => {
                 let mut activity = self.activity("Password");
                 activity.email = Some(name);
@@ -328,7 +332,10 @@ impl<'a> Login<'a> {
 
     /// Uses the remember-me cookie, and removes it if it's not valid.
     async fn auto_login(&mut self) -> Result<bool> {
-        let Some(cookie) = cookies::values(&self.headers, remember_me::COOKIE_NAME).first().copied() else {
+        let Some(cookie) = cookies::values(&self.headers, remember_me::COOKIE_NAME)
+            .first()
+            .copied()
+        else {
             return Ok(false);
         };
         let Some(user) = remember_me::auto_login(self.state, cookie).await? else {

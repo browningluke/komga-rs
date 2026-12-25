@@ -207,7 +207,13 @@ mod tests {
         assert_eq!(row(&repository, &session.id).await, first);
 
         let now = now();
-        set_dates(&repository, &session.id, now - TimeDelta::hours(2), now + TimeDelta::hours(1)).await;
+        set_dates(
+            &repository,
+            &session.id,
+            now - TimeDelta::hours(2),
+            now + TimeDelta::hours(1),
+        )
+        .await;
         assert!(repository.find_by_id_or_null(&session.id).await.unwrap().is_some());
         assert!(row(&repository, &session.id).await.expiry_date >= now + week);
 
@@ -235,7 +241,11 @@ mod tests {
     async fn sessions_of_a_user_can_be_expired() {
         let repository = repository(None).await;
         let new = |user: &'static str| repository.create(Some(user), SessionAttributes::default());
-        let (a, b, other) = (new("a").await.unwrap(), new("a").await.unwrap(), new("b").await.unwrap());
+        let (a, b, other) = (
+            new("a").await.unwrap(),
+            new("a").await.unwrap(),
+            new("b").await.unwrap(),
+        );
         assert_eq!(repository.expire_by_user_id("a").await.unwrap(), 2);
         for (session, expired) in [(a, true), (b, true), (other, false)] {
             let found = repository.find_by_id_or_null(&session.id).await.unwrap().unwrap();

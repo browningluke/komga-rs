@@ -78,9 +78,7 @@ async fn reset_passwords(state: &AppState, arguments: &[String]) -> Result<()> {
         (true, None) => return Ok(()),
         (false, Some(password)) => password,
         _ => {
-            tracing::warn!(
-                "You need to specify both '--reset=user@domain.com' and '--newpassword=YourNewPassword'"
-            );
+            tracing::warn!("You need to specify both '--reset=user@domain.com' and '--newpassword=YourNewPassword'");
             return Ok(());
         }
     };
