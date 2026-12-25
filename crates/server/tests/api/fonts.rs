@@ -27,6 +27,10 @@ async fn when_getting_font_file_then_the_headers_are_correct() {
 
     let answer = server.get(&path, &[("range", "bytes=0-3")]).await;
     assert_eq!((answer.status.as_u16(), answer.body.as_str()), (206, "wOFF"));
+    let answer = server.get(&path, &[("range", "bytes=9999999-")]).await;
+    assert_eq!(answer.status, 416);
+    assert_eq!(answer.header("content-range"), Some("bytes */135076"));
+    assert_eq!(answer.header("content-type"), Some("font/woff"));
 
     for missing in ["OpenDyslexic/nope.woff", "nope/OpenDyslexic-Bold.woff", "nope/css"] {
         let answer = server.get(&format!("{RESOURCE}/{missing}"), &[]).await;
@@ -98,6 +102,7 @@ async fn fonts_can_be_added() {
         (answer.header("content-type"), answer.body.as_str()),
         (Some("font/ttf"), "font")
     );
+    assert!(answer.header("etag").is_some());
     let answer = server.get(&format!("{RESOURCE}/Mine/css"), &[]).await;
     assert!(
         answer

@@ -14,7 +14,6 @@ use komga_core::text::equals_ignore_case;
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path as FilePath, PathBuf};
-use tokio::fs::File;
 
 const CSS: &[&str] = &["text/css"];
 /// For `/css`, which is also the name of a file for clients which only accept JSON.
@@ -150,11 +149,8 @@ async fn get_font_file(
     let font = font.ok_or(StatusCode::NOT_FOUND)?;
     let content = match &font.content {
         Content::Embedded(bytes) => Resource::Bytes(Bytes::from_static(bytes)),
-        Content::File(path) => {
-            let file = File::open(path).await.map_err(ApiError::internal)?;
-            let length = file.metadata().await.map_err(ApiError::internal)?.len();
-            Resource::File(file, length)
-        }
+        // not streamed: fonts are small, and have an ETag
+        Content::File(path) => Resource::Bytes(tokio::fs::read(path).await.map_err(ApiError::internal)?.into()),
     };
     let content_type = format!("font/{}", extension(&font.name).to_lowercase());
     Ok(resource(&request, headers(&content_type, &font_file), content).await)

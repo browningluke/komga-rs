@@ -94,7 +94,16 @@ async fn respond(
     if let Some(media_type) = media_type_of_file(&info.path) {
         response_headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(media_type));
     }
-    resource(headers, response_headers, Resource::File(file, metadata.len())).await
+    let response = resource(headers, response_headers, Resource::File(file, metadata.len())).await;
+    if response.status() != StatusCode::RANGE_NOT_SATISFIABLE {
+        return response;
+    }
+    // unlike controllers, the handler of static files sends an error
+    let mut headers = response.into_parts().0.headers;
+    headers.remove(header::CONTENT_TYPE);
+    headers.remove(header::CONTENT_LENGTH);
+    let error = ApiError::new(StatusCode::RANGE_NOT_SATISFIABLE, "No message available");
+    (headers, error).into_response()
 }
 
 async fn open(state: &AppState, info: &RequestInfo) -> Result<(File, std::fs::Metadata), ApiError> {

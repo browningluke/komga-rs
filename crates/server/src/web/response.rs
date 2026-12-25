@@ -158,35 +158,30 @@ pub enum Resource {
 
 /// The body of a Spring `Resource`, with support for ranges. `headers` are those of the response.
 ///
-/// A request for several ranges gets the whole content.
+/// A request for several ranges gets the whole content. So does one for a range which doesn't exist, with status 416.
 pub async fn resource(request: &HeaderMap, mut headers: HeaderMap, resource: Resource) -> Response {
     let length = match &resource {
         Resource::Bytes(bytes) => bytes.len() as u64,
         Resource::File(_, length) => *length,
     };
     headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
-    let range = match request
-        .get(header::RANGE)
-        .map(|r| parse_range(r.to_str().unwrap_or_default(), length))
-    {
-        Some(Err(())) => {
-            let message = "No message available";
-            let error = ApiError::new(StatusCode::RANGE_NOT_SATISFIABLE, message)
-                .with_header(header::CONTENT_RANGE, format!("bytes */{length}"));
-            headers.remove(header::CONTENT_TYPE);
-            return (headers, error).into_response();
+    let range = request.get(header::RANGE).map(|r| r.to_str().unwrap_or_default());
+    let whole = (0, length);
+    let (status, (start, size), content_range) = match range.map(|r| parse_range(r, length)) {
+        None | Some(Ok(None)) => (StatusCode::OK, whole, None),
+        Some(Ok(Some((start, size)))) => {
+            let content_range = format!("bytes {start}-{}/{length}", start + size - 1);
+            (StatusCode::PARTIAL_CONTENT, (start, size), Some(content_range))
         }
-        Some(Ok(range)) => range,
-        None => None,
+        Some(Err(())) => (
+            StatusCode::RANGE_NOT_SATISFIABLE,
+            whole,
+            Some(format!("bytes */{length}")),
+        ),
     };
-    let (start, size) = range.unwrap_or((0, length));
     headers.insert(header::CONTENT_LENGTH, size.into());
-    let mut status = StatusCode::OK;
-    if range.is_some() {
-        status = StatusCode::PARTIAL_CONTENT;
-        let value = format!("bytes {start}-{}/{length}", start + size - 1);
-        headers.extend(HeaderValue::try_from(value).map(|v| (header::CONTENT_RANGE, v)));
-    }
+    let content_range = content_range.and_then(|value| HeaderValue::try_from(value).ok());
+    headers.extend(content_range.map(|value| (header::CONTENT_RANGE, value)));
     let body = match resource {
         Resource::Bytes(bytes) => Body::from(bytes.slice(start as usize..(start + size) as usize)),
         Resource::File(mut file, _) => {

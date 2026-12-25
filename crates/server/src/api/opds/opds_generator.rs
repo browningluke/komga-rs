@@ -1,6 +1,7 @@
 //! Ports `generateOpdsAuthDocument` of `OpdsGenerator.kt`, and `OpdsAuthenticationEntryPoint.kt`. The publications are
 //! made by [`crate::api::web_pub_generator::WebPubGenerator::opds`].
 use crate::api::dto::MEDIATYPE_OPDS_AUTHENTICATION_JSON_VALUE;
+use crate::web::error::body_without_length;
 use crate::web::filters::BeforeHandler;
 use crate::web::request::Values;
 use axum::http::{HeaderValue, StatusCode, header};
@@ -37,7 +38,7 @@ pub fn authentication_entry_point(info: &Values) -> Response {
         ),
         (header::WWW_AUTHENTICATE, "Basic realm=\"Realm\""),
     ];
-    let body = generate_opds_auth_document(info).to_string();
+    let body = body_without_length(generate_opds_auth_document(info).to_string());
     let mut response = (StatusCode::UNAUTHORIZED, headers, body).into_response();
     let link = format!(
         "<{}>; rel=\"http://opds-spec.org/auth/document\"; type=\"{MEDIATYPE_OPDS_AUTHENTICATION_JSON_VALUE}\"",

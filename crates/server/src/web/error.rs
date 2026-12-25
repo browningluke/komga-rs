@@ -6,8 +6,10 @@ use axum::body::Body;
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
+use futures::stream;
 use serde::Serialize;
 use serde_json::json;
+use std::convert::Infallible;
 
 /// A handler fails with `Err(StatusCode::NOT_FOUND)?` or `Err(ApiError::new(StatusCode::NOT_FOUND, "Book not found"))`.
 ///
@@ -137,6 +139,7 @@ impl ApiError {
         } = *self.0;
         // only errors known by Spring are problem details in API v3
         let is_v3 = info.path.starts_with("/api/v3/") && !before_handler && status != StatusCode::INTERNAL_SERVER_ERROR;
+        let is_default = matches!(body, ErrorBody::Default) && !is_v3;
         let (content_type, body) = match body {
             ErrorBody::Violations(violations) => json_body("application/json", &json!({ "violations": violations })),
             ErrorBody::Empty => (None, String::new()),
@@ -151,8 +154,11 @@ impl ApiError {
                 json_body("application/problem+json", &problem)
             }
         };
+        let is_unsized = is_default && !body.is_empty();
         let mut response = Response::new(if method == Method::HEAD {
             Body::empty()
+        } else if is_unsized {
+            body_without_length(body)
         } else {
             Body::from(body)
         });
@@ -326,6 +332,11 @@ pub fn escape_html(text: &str) -> String {
         }
     }
     escaped
+}
+
+/// The original writes most errors directly, so clients don't get their length.
+pub fn body_without_length(body: String) -> Body {
+    Body::from_stream(stream::iter([Ok::<_, Infallible>(body)]))
 }
 
 fn has_safe_extension(path: &str) -> bool {
