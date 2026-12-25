@@ -6,8 +6,12 @@ use sea_query::{Expr, OnConflict, PostgresQueryBuilder, Query, SelectStatement, 
 use sea_query_sqlx::{SqlxBinder, SqlxValues};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions, PgRow};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteRow};
-use sqlx::{AssertSqlSafe, Column, PgPool, Postgres, Sqlite, SqlitePool, Transaction};
+use sqlx::{
+    AssertSqlSafe, Column, Connection, PgConnection, PgPool, Postgres, Sqlite, SqliteConnection, SqlitePool,
+    Transaction,
+};
 use std::fmt::Display;
+use std::path::Path;
 use std::str::FromStr;
 use std::time::Duration;
 
@@ -39,6 +43,9 @@ impl From<DbError> for komga_core::Error {
 
 /// Values in a single statement. SQLite allows 32766, PostgreSQL 65535.
 pub(crate) const MAX_BINDS: usize = 30_000;
+
+/// How long [`Db::check`] waits for a connection of the pool.
+const BUSY_TIMEOUT: Duration = Duration::from_millis(500);
 
 pub type Result<T, E = DbError> = std::result::Result<T, E>;
 
@@ -180,6 +187,45 @@ impl Db {
             Pool::Sqlite(p) => Inner::Sqlite(p.acquire().await?),
             Pool::Postgres(p) => Inner::Postgres(p.acquire().await?),
         }))
+    }
+
+    /// Whether the database can be used. A connection which is busy, because a scan writes for example, is not a failure:
+    /// then the check uses a new one. Takes a bit more than `timeout` at most.
+    pub async fn check(&self, for_writes: bool, timeout: Duration) -> Result<()> {
+        let pool = if for_writes { &self.rw } else { &self.ro };
+        // connections are checked when they are taken from the pool
+        let acquired = match pool {
+            Pool::Sqlite(p) => tokio::time::timeout(BUSY_TIMEOUT, p.acquire())
+                .await
+                .map(|c| c.map(drop)),
+            Pool::Postgres(p) => tokio::time::timeout(BUSY_TIMEOUT, p.acquire())
+                .await
+                .map(|c| c.map(drop)),
+        };
+        if let Ok(acquired) = acquired {
+            return Ok(acquired?);
+        }
+        let connect = async {
+            match pool {
+                Pool::Sqlite(p) => {
+                    let options = p.connect_options();
+                    // nobody else can open a private database in memory, which can't fail either
+                    if options.get_filename() == Path::new(":memory:") {
+                        return Ok(());
+                    }
+                    let options = (*options).clone().create_if_missing(false);
+                    let mut connection = SqliteConnection::connect_with(&options).await?;
+                    // opening a file doesn't read it
+                    sqlx::query("select count(*) from sqlite_master")
+                        .execute(&mut connection)
+                        .await?;
+                    connection.close().await
+                }
+                Pool::Postgres(p) => PgConnection::connect_with(&p.connect_options()).await?.close().await,
+            }
+        };
+        let timed_out = |_| sqlx::Error::PoolTimedOut;
+        Ok(tokio::time::timeout(timeout, connect).await.map_err(timed_out)??)
     }
 
     pub async fn close(&self) {

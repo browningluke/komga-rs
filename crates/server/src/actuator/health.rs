@@ -10,9 +10,13 @@ use komga_core::model::UserRole;
 use komga_db::{Db, Dialect};
 use rustix::fs::statvfs;
 use serde_json::{Map, Value, json};
+use std::time::Duration;
 
 /// Below this, the disk is full.
 const DISK_THRESHOLD: u64 = 10 << 20;
+
+/// Those who check the health often wait for a few seconds only.
+const DATABASE_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// What a part of the server says about itself.
 struct Health {
@@ -76,13 +80,8 @@ async fn db(state: &AppState) -> Health {
 }
 
 async fn connection(db: &Db, for_writes: bool) -> Health {
-    // connections are checked when they are taken from the pool
-    let connection = match for_writes {
-        true => db.write().await,
-        false => db.read().await,
-    };
-    match connection {
-        Ok(_) => {
+    match db.check(for_writes, DATABASE_TIMEOUT).await {
+        Ok(()) => {
             let database = match db.dialect() {
                 Dialect::Sqlite => "SQLite",
                 Dialect::Postgres => "PostgreSQL",

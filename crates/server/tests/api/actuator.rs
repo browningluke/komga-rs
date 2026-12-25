@@ -83,6 +83,19 @@ async fn health_is_down_without_the_database() {
 }
 
 #[tokio::test]
+async fn health_is_up_while_something_writes() {
+    let server = Server::new(&[]).await;
+    let databases = &server.state.services.databases;
+    let _writes = (
+        databases.main.begin().await.unwrap(),
+        databases.tasks.begin().await.unwrap(),
+    );
+    let start = std::time::Instant::now();
+    assert_eq!(server.get("/actuator/health", &[]).await.status, 200);
+    assert!(start.elapsed().as_secs() < 3, "{:?}", start.elapsed());
+}
+
+#[tokio::test]
 async fn info_has_what_the_web_interfaces_show() {
     let server = Server::new(&[]).await;
     let info = server.get_as(&admin(), "/actuator/info").await.json();

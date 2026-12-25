@@ -111,3 +111,34 @@ fn flyway_checksums() {
         );
     }
 }
+
+#[tokio::test]
+async fn a_busy_connection_is_not_a_failure() {
+    let timeout = std::time::Duration::from_secs(2);
+    for db in databases().await {
+        let _busy = db.begin().await.unwrap();
+        db.check(true, timeout).await.unwrap();
+        db.check(false, timeout).await.unwrap();
+    }
+
+    let directory = tempfile::tempdir().unwrap();
+    let file = directory.path().join("a.sqlite");
+    let options = SqliteOptions {
+        file: Some(file.to_str().unwrap().to_owned()),
+        ..Default::default()
+    };
+    let db = Db::sqlite(options).await.unwrap();
+    let busy = db.begin().await.unwrap();
+    db.check(true, timeout).await.unwrap();
+    std::fs::remove_file(&file).unwrap();
+    assert!(db.check(true, timeout).await.is_err());
+    std::fs::write(
+        &file,
+        "this is not a database, but it is long enough to be read as one".repeat(10),
+    )
+    .unwrap();
+    assert!(db.check(true, timeout).await.is_err());
+    drop(busy);
+    db.close().await;
+    assert!(db.check(true, timeout).await.is_err());
+}
