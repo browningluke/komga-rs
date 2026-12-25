@@ -197,7 +197,7 @@ When a one-shot is converted or gets another extension, the address of its serie
 - Alternative: no limit, like Komga. Large conversions finish sooner on a machine with many cores and a lot of memory.
 - To reverse: change `BUDGET` in `crates/service/src/memory_budget.rs`. Responses which wait for a slow client are not counted, and tasks have their own limit.
 
-## The commit in the server information is the one of Komga
+## 29. The commit in the server information is the one of Komga
 
 - Choice: `/actuator/info` has the commit of Komga which this version is based on, and the branch `komga-rs`. The version is also the one of Komga.
 - Reason: the new web interface links to this commit in the repository of Komga, and the version is compared with the releases of Komga. The old interface shows the branch next to the version, so users see which server is running.
