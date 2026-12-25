@@ -31,6 +31,9 @@ pub enum Error {
     InvalidArgument(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    /// The request is valid, but not at this moment.
+    #[error("{0}")]
+    IllegalState(String),
     /// Any other failure, which is not expected.
     #[error("{0}")]
     Internal(String),

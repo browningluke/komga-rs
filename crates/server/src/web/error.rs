@@ -232,7 +232,7 @@ impl From<komga_core::Error> for ApiError {
                 tracing::warn!("File not found: {e}");
                 Self::new(StatusCode::NOT_FOUND, "File not found, it may have moved")
             }
-            BookConversion(_) | Configuration(_) | Io(_) | Internal(_) => Self::internal(error),
+            BookConversion(_) | Configuration(_) | IllegalState(_) | Io(_) | Internal(_) => Self::internal(error),
         }
     }
 }

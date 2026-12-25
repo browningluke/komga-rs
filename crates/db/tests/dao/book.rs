@@ -102,12 +102,28 @@ async fn find() {
         );
         assert!(by_url(c, library_id, &deleted.url).await.unwrap().is_none());
 
-        let empty = find_all_by_library_id_and_with_empty_hash(c, library_id).await.unwrap();
-        assert_eq!(names(empty), ["book1", "book2"]);
-        let empty = find_all_by_library_id_and_with_empty_hash_koreader(c, library_id)
+        let expected = sorted(books.iter().map(|b| b.id.clone()));
+        let empty = find_all_ids_by_library_id_and_with_empty_hash(c, library_id)
             .await
             .unwrap();
-        assert_eq!(names(empty), ["book1", "book2"]);
+        assert_eq!(sorted(empty), expected);
+        let empty = find_all_ids_by_library_id_and_with_empty_hash_koreader(c, library_id)
+            .await
+            .unwrap();
+        assert_eq!(sorted(empty), expected);
+
+        assert_eq!(sorted(find_all_ids_not_deleted(c).await.unwrap()), expected);
+        assert_eq!(
+            find_all_deleted(c).await.unwrap(),
+            [DeletedBook {
+                id: deleted.id.clone(),
+                name: "deleted".into(),
+                series_id: deleted.series_id.clone(),
+                file_size: 10,
+                file_hash: deleted.file_hash.clone(),
+                is_series_deleted: false,
+            }]
+        );
         assert_eq!(
             names(find_all_by_hash_koreader(c, "koreader").await.unwrap()),
             ["deleted"]
@@ -212,6 +228,57 @@ async fn many_values() {
         unknown.extend(books[1..].iter().map(|b| b.id.clone()));
         delete_by_ids(c, &unknown).await.unwrap();
         assert_eq!(names(find_all(c).await.unwrap()), ["0"]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn soft_delete_and_unsorted() {
+    on_all_databases(async |c| {
+        let (library, series, mut books) = setup_books::<3>(c).await;
+        assert!(
+            find_all_series_ids_with_unsorted_books(c, &library.id)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        books[1].number = 0;
+        update(c, &books[1]).await.unwrap();
+        let unsorted = find_all_series_ids_with_unsorted_books(c, &library.id).await.unwrap();
+        assert_eq!(unsorted, std::slice::from_ref(&series.id));
+
+        let deleted_date = date("2024-01-02T03:04:05");
+        soft_delete(c, &[books[0].id.clone(), books[2].id.clone()], deleted_date)
+            .await
+            .unwrap();
+        for (book, expected) in books.iter().zip([Some(deleted_date), None, Some(deleted_date)]) {
+            let found = find_by_id_or_null(c, &book.id).await.unwrap().unwrap();
+            assert_eq!(found.deleted_date, expected);
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn find_to_analyze() {
+    on_all_databases(async |c| {
+        let (library, series, books) = setup_books::<4>(c).await;
+        for (book, status) in books.iter().zip([
+            MediaStatus::Outdated,
+            MediaStatus::Ready,
+            MediaStatus::Unknown,
+            MediaStatus::Error,
+        ]) {
+            let media = Media {
+                book_id: book.id.clone(),
+                status,
+                ..Media::default()
+            };
+            dao::media::insert(c, &media).await.unwrap();
+        }
+        let expected = [&books[0], &books[2]].map(|b| (b.id.clone(), series.id.clone()));
+        assert_eq!(find_all_ids_to_analyze(c, &library.id).await.unwrap(), expected);
+        assert!(find_all_ids_to_analyze(c, "x").await.unwrap().is_empty());
     })
     .await;
 }

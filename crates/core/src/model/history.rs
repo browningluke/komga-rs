@@ -1,4 +1,4 @@
-use super::{Book, BookPageNumbered, Series, now};
+use super::{Book, BookPageNumbered, Series, local_now};
 use crate::tsid;
 use chrono::NaiveDateTime;
 use indexmap::IndexMap;
@@ -11,6 +11,7 @@ pub struct HistoricalEvent {
     pub book_id: Option<String>,
     pub series_id: Option<String>,
     pub properties: IndexMap<String, String>,
+    /// In the timezone of the server.
     pub timestamp: NaiveDateTime,
 }
 
@@ -26,7 +27,7 @@ impl HistoricalEvent {
             book_id: book_id.map(str::to_string),
             series_id: Some(series_id.to_string()),
             properties: properties.iter().map(|(k, v)| (k.to_string(), v.clone())).collect(),
-            timestamp: now(),
+            timestamp: local_now(),
         }
     }
 

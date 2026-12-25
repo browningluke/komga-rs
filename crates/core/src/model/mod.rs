@@ -30,6 +30,11 @@ pub fn now() -> chrono::NaiveDateTime {
     chrono::Utc::now().naive_utc()
 }
 
+/// The current time in the timezone of the server.
+pub fn local_now() -> chrono::NaiveDateTime {
+    chrono::Local::now().naive_local()
+}
+
 /// Declares an enum stored and serialized with the names used by Komga.
 #[macro_export]
 macro_rules! named_enum {

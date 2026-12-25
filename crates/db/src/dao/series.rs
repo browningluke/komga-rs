@@ -1,6 +1,6 @@
 //! Ports `SeriesDao.kt`.
 use super::{count_by_library, delete_all as delete_all_from, delete_eq, delete_in};
-use crate::connection::{Conn, Result, Row};
+use crate::connection::{Conn, Dialect, Result, Row};
 use crate::required_join::join_series;
 use crate::series_search_helper;
 use crate::sql::{self, Fields, col};
@@ -111,11 +111,11 @@ pub async fn find_all_ids_by_library_id(c: &mut Conn, library_id: &str) -> Resul
     c.fetch_column(&query).await
 }
 
-fn fields(s: &Series) -> Fields {
+fn fields(s: &Series, dialect: Dialect) -> Fields {
     vec![
         ("name", s.name.as_str().into()),
         ("url", s.url.as_str().into()),
-        ("file_last_modified", s.file_last_modified.into()),
+        ("file_last_modified", sql::file_date(s.file_last_modified, dialect)),
         ("library_id", s.library_id.as_str().into()),
         ("deleted_date", s.deleted_date.into()),
         ("oneshot", s.oneshot.into()),
@@ -124,14 +124,14 @@ fn fields(s: &Series) -> Fields {
 
 /// The number of books is only set by [`update`].
 pub async fn insert(c: &mut Conn, series: &Series) -> Result<()> {
-    let mut values = fields(series);
+    let mut values = fields(series, c.dialect());
     values.push(("id", series.id.as_str().into()));
     c.execute(&sql::insert("series", values)).await?;
     Ok(())
 }
 
 pub async fn update(c: &mut Conn, series: &Series, update_modified_time: bool) -> Result<()> {
-    let mut values = fields(series);
+    let mut values = fields(series, c.dialect());
     values.push(("book_count", series.book_count.into()));
     if update_modified_time {
         values.push(("last_modified_date", now().into()));

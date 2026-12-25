@@ -5,7 +5,8 @@ use crate::connection::{Conn, Result, Row};
 use crate::required_join::join_books;
 use crate::sql::{self, col};
 use crate::temp_table::TempTable;
-use komga_core::model::{Book, now};
+use chrono::NaiveDateTime;
+use komga_core::model::{Book, MediaStatus, now};
 use komga_core::page::{Page, Pageable};
 use komga_core::search::{BookCondition, SearchContext};
 use sea_query::{Asterisk, Condition, Expr, ExprTrait, Func, JoinType, Order, Query, SelectStatement};
@@ -197,16 +198,89 @@ pub async fn find_all_by_library_id_and_mismatched_extension(
     fetch(c, &query).await
 }
 
-pub async fn find_all_by_library_id_and_with_empty_hash(c: &mut Conn, library_id: &str) -> Result<Vec<Book>> {
-    let condition = Expr::col("library_id")
-        .eq(library_id)
-        .and(Expr::col("file_hash").eq(""));
-    find_where(c, condition).await
+/// The original returns the books, but only their ids are used.
+pub async fn find_all_ids_by_library_id_and_with_empty_hash(c: &mut Conn, library_id: &str) -> Result<Vec<String>> {
+    let empty = Expr::col("file_hash").eq("");
+    c.fetch_column(&select("id", Expr::col("library_id").eq(library_id).and(empty)))
+        .await
 }
 
-pub async fn find_all_by_library_id_and_with_empty_hash_koreader(c: &mut Conn, library_id: &str) -> Result<Vec<Book>> {
+pub async fn find_all_ids_by_library_id_and_with_empty_hash_koreader(
+    c: &mut Conn,
+    library_id: &str,
+) -> Result<Vec<String>> {
     let empty = Expr::col("file_hash_koreader").eq("");
-    find_where(c, Expr::col("library_id").eq(library_id).and(empty)).await
+    c.fetch_column(&select("id", Expr::col("library_id").eq(library_id).and(empty)))
+        .await
+}
+
+/// Ids of the books which are not deleted.
+pub async fn find_all_ids_not_deleted(c: &mut Conn) -> Result<Vec<String>> {
+    c.fetch_column(&select("id", Expr::col("deleted_date").is_null())).await
+}
+
+/// Ids of the books which were never analyzed or have changed, with the ids of their series.
+pub async fn find_all_ids_to_analyze(c: &mut Conn, library_id: &str) -> Result<Vec<(String, String)>> {
+    let statuses = [MediaStatus::Unknown, MediaStatus::Outdated].map(MediaStatus::as_str);
+    let query = Query::select()
+        .columns([("book", "id"), ("book", "series_id")])
+        .from("book")
+        .inner_join("media", col("book", "id").eq(col("media", "book_id")))
+        .and_where(col("book", "library_id").eq(library_id))
+        .and_where(col("media", "status").is_in(statuses))
+        .order_by(("book", "series_id"), Order::Asc)
+        .order_by(("book", "number"), Order::Asc)
+        .take();
+    let rows = c.fetch_all(&query).await?;
+    rows.iter().map(|r| Ok((r.at(0)?, r.at(1)?))).collect()
+}
+
+/// A book in the trash, which can be restored if the same file is found again.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DeletedBook {
+    pub id: String,
+    pub name: String,
+    pub series_id: String,
+    pub file_size: i64,
+    /// Empty if it was never computed.
+    pub file_hash: String,
+    pub is_series_deleted: bool,
+}
+
+/// The oldest ones first.
+pub async fn find_all_deleted(c: &mut Conn) -> Result<Vec<DeletedBook>> {
+    let query = Query::select()
+        .columns([
+            ("book", "id"),
+            ("book", "name"),
+            ("book", "series_id"),
+            ("book", "file_size"),
+            ("book", "file_hash"),
+        ])
+        .expr(col("series", "deleted_date").is_not_null())
+        .from("book")
+        .inner_join("series", col("book", "series_id").eq(col("series", "id")))
+        .and_where(col("book", "deleted_date").is_not_null())
+        .order_by(("book", "id"), Order::Asc)
+        .take();
+    let rows = c.fetch_all(&query).await?;
+    let to_deleted = |r: &Row| {
+        Ok(DeletedBook {
+            id: r.at(0)?,
+            name: r.at(1)?,
+            series_id: r.at(2)?,
+            file_size: r.at(3)?,
+            file_hash: r.at(4)?,
+            is_series_deleted: r.at(5)?,
+        })
+    };
+    rows.iter().map(to_deleted).collect()
+}
+
+/// Series with books which don't have a number yet. Numbers start at 1 once the books are sorted.
+pub async fn find_all_series_ids_with_unsorted_books(c: &mut Conn, library_id: &str) -> Result<Vec<String>> {
+    let condition = Expr::col("library_id").eq(library_id).and(Expr::col("number").eq(0));
+    c.fetch_column(&select("series_id", condition).distinct().take()).await
 }
 
 pub async fn find_all_by_hash_koreader(c: &mut Conn, hash_koreader: &str) -> Result<Vec<Book>> {
@@ -218,6 +292,7 @@ pub async fn insert(c: &mut Conn, book: &Book) -> Result<()> {
 }
 
 pub async fn insert_all(c: &mut Conn, books: &[Book]) -> Result<()> {
+    let dialect = c.dialect();
     let columns = [
         "id",
         "name",
@@ -238,7 +313,7 @@ pub async fn insert_all(c: &mut Conn, books: &[Book]) -> Result<()> {
             b.name.as_str().into(),
             b.url.as_str().into(),
             b.number.into(),
-            b.file_last_modified.into(),
+            sql::file_date(b.file_last_modified, dialect),
             b.file_size.into(),
             b.file_hash.as_str().into(),
             b.file_hash_koreader.as_str().into(),
@@ -256,7 +331,10 @@ pub async fn update(c: &mut Conn, book: &Book) -> Result<()> {
         ("name", book.name.as_str().into()),
         ("url", book.url.as_str().into()),
         ("number", book.number.into()),
-        ("file_last_modified", book.file_last_modified.into()),
+        (
+            "file_last_modified",
+            sql::file_date(book.file_last_modified, c.dialect()),
+        ),
         ("file_size", book.file_size.into()),
         ("file_hash", book.file_hash.as_str().into()),
         ("file_hash_koreader", book.file_hash_koreader.as_str().into()),
@@ -267,6 +345,18 @@ pub async fn update(c: &mut Conn, book: &Book) -> Result<()> {
         ("oneshot", book.oneshot.into()),
     ];
     c.execute(sql::update("book", values).and_where(Expr::col("id").eq(book.id.as_str())))
+        .await?;
+    Ok(())
+}
+
+/// Sets the deletion date, which is in the timezone of the server.
+pub async fn soft_delete(c: &mut Conn, book_ids: &[String], deleted_date: NaiveDateTime) -> Result<()> {
+    let temp = TempTable::new(c.dialect(), book_ids);
+    let values = vec![
+        ("deleted_date", deleted_date.into()),
+        ("last_modified_date", now().into()),
+    ];
+    c.execute(sql::update("book", values).and_where(Expr::col("id").in_subquery(temp.select())))
         .await?;
     Ok(())
 }

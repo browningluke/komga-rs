@@ -1,5 +1,6 @@
 //! Helpers to build statements. Ports `infrastructure/jooq/Utils.kt`.
 use crate::{Dialect, TempTable};
+use chrono::{NaiveDateTime, Timelike};
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
@@ -187,6 +188,15 @@ pub fn tie_breaker(q: &mut SelectStatement, dialect: Dialect, e: impl Into<Simpl
 
 pub fn count_all() -> SimpleExpr {
     Expr::cust("*").count()
+}
+
+/// The date of a file, which the original stores in milliseconds with SQLite, and in microseconds with PostgreSQL.
+pub fn file_date(date: NaiveDateTime, dialect: Dialect) -> Expr {
+    let truncated = date.with_nanosecond(date.nanosecond() / 1_000_000 * 1_000_000);
+    match dialect {
+        Dialect::Sqlite => truncated.unwrap_or(date).into(),
+        Dialect::Postgres => date.into(),
+    }
 }
 
 /// Requires a join with `series_metadata`.

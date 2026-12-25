@@ -5,7 +5,7 @@ mod path;
 
 pub use extractor::*;
 pub use nav::{Epub2Nav, Epub3Nav, ResourceContent, process_nav, process_ncx, process_opf_guide};
-pub use path::normalize_href;
+pub use path::{normalize_href, url_decode};
 
 use crate::markup::{Document, Syntax};
 use crate::zip_file::ZipFile;
