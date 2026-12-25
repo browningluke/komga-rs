@@ -3,3 +3,5 @@ target/
 target-interop/
 node_modules/
 .DS_Store
+parity/out/
+__pycache__/
