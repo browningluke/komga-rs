@@ -259,7 +259,7 @@ These were found in a review, and are the same as in Komga: failed logins are no
 - Reason: changing them would break existing clients, dashboards, or installations. "On the internet" in `README.md` says what to do about each of them.
 - Alternative: new settings, which Komga doesn't have.
 
-## Limits for what is read from books
+## 37. Limits for what is read from books
 
 - Choice: contents which are loaded in memory have a limit for their purpose. Above it, reading fails like for a damaged file, and the rest of the book still works.
 
@@ -279,14 +279,14 @@ These were found in a review, and are the same as in Komga: failed logins are no
 - Alternative: the limit of Java, which is 2 GB for each file.
 - To reverse: change the constants in `crates/media/src/zip_file.rs`, `crates/media/src/markup.rs`, and `crates/service/src/xml.rs`.
 
-## The queue of tasks doesn't wait for the disk
+## 38. The queue of tasks doesn't wait for the disk
 
 - Choice: the SQLite database of tasks uses `synchronous=NORMAL` with the journal mode WAL. The main database still waits for the disk after each change.
 - Reason: a book needs about ten changes of the queue, and each one waited for the disk. In one measure a first scan was 7 % faster.
 - Consequence: after a power cut, the last tasks can be missing or run again. The next scan finds the books which were not analyzed.
 - To reverse: set `komga.tasks-db.pragmas.synchronous` to `FULL`.
 
-## Health checks don't wait for writes
+## 39. Health checks don't wait for writes
 
 - Choice: when all connections to a database are busy for half a second, `/actuator/health` opens another one. The database is down if this fails, or takes more than 2 seconds.
 - Reason: a long write would make a healthy server look down after 30 seconds, and it could be restarted in the middle of a scan.
