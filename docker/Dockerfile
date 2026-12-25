@@ -29,19 +29,22 @@ RUN set -e; \
       echo "export PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_LIBDIR=/usr/lib/$triple/pkgconfig:/usr/share/pkgconfig"; \
     } > /target-env
 
-FROM toolchain AS build
-ARG TARGETARCH
+FROM toolchain AS sources
 ARG CARGO_BUILD_JOBS=3
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+
+FROM sources AS build
+ARG TARGETARCH
 RUN --mount=type=cache,id=komga-rs-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=komga-rs-release-$TARGETARCH,target=/target \
     . /target-env && CARGO_TARGET_DIR=/target cargo build --locked --release -p komga-server \
     && cp "/target/$CARGO_BUILD_TARGET/release/komga" /komga
 
 # reads files with all native libraries, only for scripts/smoke-test
-FROM build AS build-native-check
+FROM sources AS build-native-check
+ARG TARGETARCH
 RUN --mount=type=cache,id=komga-rs-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=komga-rs-release-$TARGETARCH,target=/target \
     . /target-env && CARGO_TARGET_DIR=/target cargo build --locked --release -p komga-media --example native-check \
@@ -68,7 +71,7 @@ RUN set -e; \
     chmod 755 /kepubify; \
     mkdir -p /pdfium; tar -xzf /pdfium.tgz -C /pdfium lib/libpdfium.so LICENSE licenses
 
-FROM debian:trixie-slim AS runtime
+FROM debian:trixie-slim AS libraries
 RUN apt-get update -qq \
     && apt-get install -y -qq --no-install-recommends \
       ca-certificates tzdata libheif1 libheif-plugin-dav1d libheif-plugin-libde265 libjxl0.11 \
@@ -76,6 +79,16 @@ RUN apt-get update -qq \
 COPY --from=downloads /pdfium/lib/libpdfium.so /usr/local/lib/
 COPY --from=downloads /pdfium/LICENSE /pdfium/licenses /usr/share/doc/pdfium/
 COPY --from=downloads /kepubify /usr/bin/kepubify
+
+FROM libraries AS native-check
+COPY --from=build-native-check /native-check /native-check
+COPY crates/media/tests/fixtures /fixtures/media
+COPY tests/fixtures /fixtures/upstream
+ENTRYPOINT ["/native-check", "/fixtures"]
+
+# the default
+FROM libraries
+ARG VERSION
 VOLUME /config
 WORKDIR /app
 COPY --from=webui /public ./public
@@ -86,16 +99,6 @@ ENV KOMGA_CONFIGDIR=/config KOMGA_WEBUI_DIR=/app/public LANG=C.UTF-8 LC_ALL=C.UT
 # same as the original, where the profile is a system property
 ENTRYPOINT ["/app/komga", "--spring.profiles.include=docker", "--spring.config.additional-location=file:/config/"]
 EXPOSE 25600
-
-FROM runtime AS native-check
-COPY --from=build-native-check /native-check /native-check
-COPY crates/media/tests/fixtures /fixtures/media
-COPY tests/fixtures /fixtures/upstream
-ENTRYPOINT ["/native-check", "/fixtures"]
-
-# the default
-FROM runtime
-ARG VERSION
 LABEL org.opencontainers.image.title="komga-rs" \
       org.opencontainers.image.description="Media server for comics/mangas/BDs/magazines/eBooks with API, OPDS, Kobo Sync and KOReader Sync support" \
       org.opencontainers.image.licenses="MIT" \
