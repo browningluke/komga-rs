@@ -5,5 +5,38 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[lib]
+name = "komga_server"
+
+[[bin]]
+name = "komga"
+path = "src/main.rs"
+
 [dependencies]
-komga-service.workspace = true
+komga-core.workspace = true
+anyhow.workspace = true
+axum.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+flate2.workspace = true
+hex.workspace = true
+indexmap.workspace = true
+md-5.workspace = true
+percent-encoding.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+tikv-jemallocator.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true

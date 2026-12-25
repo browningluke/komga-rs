@@ -1,1 +1,24 @@
-fn main() {}
+use komga_core::config::Config;
+use komga_server::state::AppState;
+use komga_server::{logging, server};
+
+#[global_allocator]
+static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
+/// Gives memory back to the system soon after it was used, instead of keeping it for the next time.
+/// Few arenas, because each one keeps its own free memory.
+#[unsafe(export_name = "_rjem_malloc_conf")]
+pub static MALLOC_CONF: &[u8] = b"narenas:2,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0\0";
+
+fn main() -> anyhow::Result<()> {
+    let config = Config::load()?;
+    logging::init(&config.logging)?;
+    // requests spend their time waiting for the database or the disk
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(workers)
+        .max_blocking_threads(64)
+        .enable_all()
+        .build()?
+        .block_on(async { server::run(AppState::new(config)?).await })
+}

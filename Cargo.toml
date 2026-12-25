@@ -32,6 +32,7 @@ flate2 = "1"
 futures = "0.3"
 gif = "0.14"
 hex = "0.4"
+http-body-util = "0.1"
 html-escape = "0.3"
 icu_collator = "2"
 icu_locale = "2"
@@ -65,13 +66,12 @@ tempfile = "3"
 thiserror = "2"
 tikv-jemallocator = "0.8"
 tokio = { version = "1", features = ["full"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "logging", "tls12"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 tokio-util = { version = "0.7", features = ["io"] }
 tower = { version = "0.5", features = ["util"] }
-tower-http = { version = "0.7", features = ["compression-gzip", "cors", "trace"] }
 tracing = "0.1"
-tracing-appender = "0.2"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3", features = ["chrono"] }
 turbojpeg = { version = "1", default-features = false, features = ["cmake", "require-simd"] }
 unicode-normalization = "0.1"
 unrar = "0.5"
