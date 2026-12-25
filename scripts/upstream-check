@@ -21,6 +21,8 @@ out=$(compare komga-webui webui/komga-webui; compare next-ui webui/next-ui
       compare komga/src/main/resources/embeddedFonts crates/server/assets/embeddedFonts
       git -C "$ref" show "$base:komga/docs/openapi.json" | cmp -s - crates/server/assets/openapi.json || echo "differs from upstream: openapi.json")
 [ -z "$out" ] || { echo "$out"; fail=1; }
+twice=$(grep -oE '^\| `(main|flyway)/[^`]+`' UPSTREAM.md | sort | uniq -d)
+[ -z "$twice" ] || { echo "twice in the source map:"; echo "$twice"; fail=1; }
 todo=$(grep -cE '^\| `(main|flyway)/.*\| TODO \|' UPSTREAM.md || true)
 echo "source map: $todo TODO"
 [ "${1:-}" != --strict ] || [ "$todo" = 0 ] || fail=1

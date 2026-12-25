@@ -466,11 +466,9 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/LibraryController.kt` | `crates/server/src/api/rest/library.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/LoginController.kt` | `crates/server/src/api/rest/login.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/OAuth2Controller.kt` | `crates/server/src/api/rest/oauth2.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/PageHashController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReadListController.kt` | `crates/server/src/api/rest/read_list.rs` |
 
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/PageHashController.kt` | `crates/server/src/api/rest/page_hash.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/ReadListController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReferentialV1Controller.kt` | `crates/server/src/api/rest/referential_v1.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReferentialV2Controller.kt` | `crates/server/src/api/rest/referential_v2.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReleaseController.kt` | `crates/server/src/api/rest/release.rs` |
@@ -479,9 +477,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SettingsController.kt` | `crates/server/src/api/rest/settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SyncPointController.kt` | `crates/server/src/api/rest/sync_point.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/TaskController.kt` | `crates/server/src/api/rest/task.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/TransientBooksController.kt` | TODO |
 
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/TaskController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/TransientBooksController.kt` | `crates/server/src/api/rest/transient_books.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/UserController.kt` | `crates/server/src/api/rest/user.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/v3/ApiV3ErrorHandlingControllerAdvice.kt` | `crates/server/src/web/error.rs` |
