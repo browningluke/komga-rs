@@ -30,6 +30,7 @@ futures = "0.3"
 hex = "0.4"
 icu_collator = "2"
 icu_locale = "2"
+icu_properties = "2"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
 indexmap = { version = "2", features = ["serde"] }
 jpegxl-rs = "0.17"
@@ -52,7 +53,8 @@ serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml_ng = "0.10"
 sha2 = "0.10"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls", "sqlite", "postgres", "chrono"] }
-tantivy = "0.27"
+tantivy = { version = "0.27", default-features = false, features = ["mmap"] }
+levenshtein_automata = "0.2"
 tempfile = "3"
 thiserror = "2"
 tikv-jemallocator = "0.8"

@@ -1,0 +1,408 @@
+{"type": "readlist", "fields": [["name", "River"]]}
+{"type": "book", "fields": [["title", "marble"], ["isbn", ""], ["release_date", "1987"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Justice America"]]}
+{"type": "series", "fields": [["title", "sandstone"], ["title", "Piece Super 2020"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "26"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["author", "Frank Muller"], ["my role", "Frank Muller"], ["release_date", "1970"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "ghost 探偵はもう ball Justice"]]}
+{"type": "series", "fields": [["title", "punch long 銀河の森 Year"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "13"], ["tag", "noir"], ["release_date", "2001"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "harbor Night 搬运 Of"], ["isbn", ""], ["tag", "noir"], ["tag", "noir"], ["author", "Albert Unger"], ["dir.ector", "Albert Unger"], ["release_date", "2011"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Comet And sandstone the cœur incredible 환불해 piece iron"], ["isbn", ""], ["tag", "Dark"], ["release_date", "2018"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "island 2 探偵はもう"]]}
+{"type": "series", "fields": [["title", "on 2020"], ["title", "river Incredible 3 long Naïve"], ["publisher", "Image"], ["age_rating", "6"], ["book_count", "25"], ["tag", "Sci-Fi"], ["tag", "Sci-Fi"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["author", "Neil Garner"], ["cover", "Neil Garner"], ["release_date", "2014"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "harbor Captain America"]]}
+{"type": "book", "fields": [["title", "River 不道德公會 In titan"], ["isbn", ""], ["tag", "Sci-Fi"], ["tag", "comedy"], ["author", "Jean-Pierre Durand"], ["penciller", "Jean-Pierre Durand"], ["author", "Li Wei"], ["penciller", "Li Wei"], ["release_date", "2020"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Garden Garden"], ["publisher", "North Press"], ["age_rating", "6"], ["book_count", "13"], ["tag", "comedy"], ["tag", "Super Hero"], ["release_date", "1984"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Dragon night stranger Winter"], ["isbn", ""], ["tag", "Dark"], ["release_date", "2011"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "autumn"], ["title", "compass voyage 2020"], ["title", "zero super"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "2"], ["tag", "Dark"], ["tag", "noir"], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["author", "Li Wei"], ["writer", "Li Wei"], ["release_date", "1983"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "harbor incredible"]]}
+{"type": "book", "fields": [["title", "lantern"], ["isbn", "9781119980130"], ["tag", "comedy"], ["tag", "Sci-Fi"], ["author", "Albert Unger"], ["penciller", "Albert Unger"], ["release_date", "1998"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "stranger"], ["isbn", "9780429416213"], ["author", "山田太郎"], ["penciller", "山田太郎"], ["author", "René Dupont"], ["writer", "René Dupont"], ["release_date", "1991"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "éric on justice dark copper"], ["isbn", ""], ["release_date", "1979"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "justice Returns 探偵はもう"]]}
+{"type": "book", "fields": [["title", "Iron"], ["isbn", ""], ["tag", "comedy"], ["tag", "Sci-Fi"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["author", "Albert Unger"], ["dir.ector", "Albert Unger"], ["release_date", "1961"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "on Mountain"]]}
+{"type": "book", "fields": [["title", "dark"], ["isbn", "9781536778950"], ["author", "Frank Muller"], ["cover", "Frank Muller"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "1979"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "river dragon keeper 3"], ["isbn", "9781145921803"], ["author", "Anna Moore"], ["my role", "Anna Moore"], ["release_date", "1988"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "北海の巨人 Invincible walking cœur"], ["title", "america Island Harbor"], ["publisher", "Shūkan"], ["age_rating", "12"], ["book_count", "19"], ["tag", "Super Hero"], ["release_date", "2015"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "incredible autumn 1 ghost ball Stay Mountain justice"], ["title", "Captain Été Incredible"], ["publisher", "Image"], ["age_rating", "16"], ["book_count", "18"], ["release_date", "2013"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "copper Ghost"]]}
+{"type": "series", "fields": [["title", "compass Walking"], ["title", "island monster"], ["title", "zero"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "27"], ["author", "山田太郎"], ["penciller", "山田太郎"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["release_date", "1963"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "stranger"], ["publisher", "Image"], ["age_rating", "18"], ["book_count", "13"], ["release_date", "1960"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Dead 2020"], ["isbn", ""], ["tag", "noir"], ["author", "René Dupont"], ["my role", "René Dupont"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "2017"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "sandstone winter éric"], ["title", "of Justice Zero Winter Night"], ["publisher", "Lantern"], ["age_rating", "6"], ["book_count", "14"], ["tag", "comedy"], ["author", "Jean-Pierre Durand"], ["my role", "Jean-Pierre Durand"], ["author", "Anna Moore"], ["penciller", "Anna Moore"], ["release_date", "2013"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Monster silver 10 year"]]}
+{"type": "readlist", "fields": [["name", "Dead shell 1 north comet north night compass"]]}
+{"type": "series", "fields": [["title", "And"], ["title", "The Stay"], ["title", "night Sandstone 10 Éric"], ["publisher", "Shūkan"], ["age_rating", "12"], ["book_count", "21"], ["author", "Anna Moore"], ["writer", "Anna Moore"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["release_date", "1962"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "ドラゴン monster Captain"], ["isbn", ""], ["author", "Anna Moore"], ["cover", "Anna Moore"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["release_date", "1985"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "été marble Shell"], ["isbn", "9786583090712"], ["tag", "Super Hero"], ["author", "René Dupont"], ["writer", "René Dupont"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["release_date", "1973"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "justice piece compass dragon League"]]}
+{"type": "readlist", "fields": [["name", "Knight été Winter"]]}
+{"type": "series", "fields": [["title", "Returns River Comet Été"], ["title", "silver journey 10 Ball and Winter League lantern"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "16"], ["tag", "noir"], ["tag", "comedy"], ["author", "Li Wei"], ["cover", "Li Wei"], ["release_date", "2005"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Stay north incredible"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "24"], ["tag", "comedy"], ["author", "Li Wei"], ["dir.ector", "Li Wei"], ["author", "山田太郎"], ["writer", "山田太郎"], ["release_date", "1984"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Dark Silver"], ["publisher", "Shūkan"], ["age_rating", "12"], ["book_count", "21"], ["tag", "Super Hero"], ["release_date", "1996"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "dragon 2020 The"], ["title", "Ghost"], ["title", "Dead Ghost"], ["publisher", "Image"], ["age_rating", "12"], ["book_count", "25"], ["tag", "Dark"], ["tag", "Dark"], ["author", "山田太郎"], ["dir.ector", "山田太郎"], ["release_date", "2014"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "10"]]}
+{"type": "series", "fields": [["title", "東立 Punch"], ["title", "mountain North zero"], ["title", "walking Walking Iron"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "9"], ["release_date", "1967"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "saga incredible stranger"]]}
+{"type": "series", "fields": [["title", "and Shell Mountain naïve compass"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "25"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "1995"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "vol and Monster year Lantern"]]}
+{"type": "series", "fields": [["title", "mountain stranger And knight Stay Knight incredible vol"], ["title", "sandstone The ドラゴン super night titan"], ["title", "Titan silver Titan"], ["publisher", "North Press"], ["age_rating", "12"], ["book_count", "16"], ["tag", "comedy"], ["tag", "noir"], ["author", "山田太郎"], ["my role", "山田太郎"], ["author", "Jean-Pierre Durand"], ["my role", "Jean-Pierre Durand"], ["release_date", "1991"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "2 shell"], ["title", "Returns 3 walking island"], ["publisher", "Image"], ["age_rating", "12"], ["book_count", "15"], ["tag", "Dark"], ["tag", "comedy"], ["author", "Li Wei"], ["dir.ector", "Li Wei"], ["release_date", "2008"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Ghost 不道德公會 autumn"], ["isbn", "9785932342612"], ["tag", "Sci-Fi"], ["tag", "Dark"], ["release_date", "1976"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Garden journey 2 Stranger silver"], ["isbn", "9787270110908"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "2000"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "copper 搬运"]]}
+{"type": "book", "fields": [["title", "Saga 不道德公會"], ["isbn", ""], ["tag", "Sci-Fi"], ["release_date", "2012"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "and Copper"], ["isbn", ""], ["tag", "comedy"], ["tag", "Dark"], ["author", "Anna Moore"], ["my role", "Anna Moore"], ["release_date", "1996"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "10 Year In dark iron"], ["isbn", ""], ["tag", "comedy"], ["tag", "noir"], ["author", "山田太郎"], ["writer", "山田太郎"], ["release_date", "2010"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "2"]]}
+{"type": "series", "fields": [["title", "shell dead"], ["publisher", "North Press"], ["age_rating", "6"], ["book_count", "10"], ["tag", "Super Hero"], ["author", "René Dupont"], ["penciller", "René Dupont"], ["author", "Frank Muller"], ["cover", "Frank Muller"], ["release_date", "2001"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "one walking"], ["isbn", ""], ["tag", "Dark"], ["author", "René Dupont"], ["writer", "René Dupont"], ["release_date", "2019"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "2020 Été dead Titan"], ["isbn", "9787182649048"], ["tag", "comedy"], ["release_date", "1989"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "knight 2 Copper North America of Iron Invincible"]]}
+{"type": "collection", "fields": [["name", "autumn stranger"]]}
+{"type": "collection", "fields": [["name", "in keeper league piece"]]}
+{"type": "series", "fields": [["title", "Voyage"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "22"], ["tag", "noir"], ["author", "René Dupont"], ["writer", "René Dupont"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["release_date", "1984"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "America iron"], ["isbn", ""], ["tag", "Sci-Fi"], ["tag", "noir"], ["release_date", "1989"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Night"]]}
+{"type": "book", "fields": [["title", "Stay Dead Dragon 환불해 incredible captain Cœur river one"], ["isbn", "9784763350700"], ["author", "Anna Moore"], ["dir.ector", "Anna Moore"], ["author", "山田太郎"], ["my role", "山田太郎"], ["release_date", "1963"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Marble Garden comet Justice"], ["title", "Justice knight autumn shell journey zero Stranger Island"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "11"], ["tag", "Dark"], ["author", "Frank Muller"], ["cover", "Frank Muller"], ["release_date", "2014"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Marble 3"], ["title", "keeper"], ["title", "the in 2020 titan Titan Returns Captain Incredible"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "22"], ["tag", "Sci-Fi"], ["release_date", "2004"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "ghost north dead"], ["isbn", "9782391179068"], ["tag", "comedy"], ["tag", "Super Hero"], ["release_date", "1994"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Silver dragon Cœur 河添太一"], ["publisher", "Image"], ["age_rating", "18"], ["book_count", "15"], ["tag", "Sci-Fi"], ["author", "山田太郎"], ["cover", "山田太郎"], ["release_date", "1970"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Marble 北海の巨人"], ["isbn", ""], ["tag", "Super Hero"], ["tag", "comedy"], ["author", "Frank Muller"], ["cover", "Frank Muller"], ["release_date", "2022"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "探偵はもう harbor shell"], ["isbn", ""], ["author", "Albert Unger"], ["penciller", "Albert Unger"], ["release_date", "1976"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "ドラゴン éric captain dead year Of Harbor Cœur Keeper"]]}
+{"type": "collection", "fields": [["name", "Éric Voyage 2 Long and"]]}
+{"type": "readlist", "fields": [["name", "고교생을 north Returns boy"]]}
+{"type": "readlist", "fields": [["name", "東立 winter garden"]]}
+{"type": "book", "fields": [["title", "stranger sandstone ghost sandstone in"], ["isbn", ""], ["tag", "Super Hero"], ["author", "Jean-Pierre Durand"], ["cover", "Jean-Pierre Durand"], ["release_date", "1995"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "of dark Stranger saga Mountain the long éric"], ["publisher", "Image"], ["age_rating", "12"], ["book_count", "11"], ["tag", "Dark"], ["tag", "noir"], ["release_date", "1967"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Island"], ["title", "Journey Journey Copper punch long"], ["title", "Of Returns garden"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "3"], ["tag", "Sci-Fi"], ["tag", "comedy"], ["author", "Albert Unger"], ["penciller", "Albert Unger"], ["release_date", "1970"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "invincible one captain"]]}
+{"type": "book", "fields": [["title", "island Long river Long"], ["isbn", ""], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["release_date", "1964"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "銀河の森 shell Autumn"]]}
+{"type": "series", "fields": [["title", "lantern"], ["title", "sandstone Keeper walking"], ["title", "1 Éric Ball Long marble"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "26"], ["tag", "Sci-Fi"], ["tag", "comedy"], ["release_date", "2021"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Été Incredible zero And Sandstone Punch Night Saga"]]}
+{"type": "collection", "fields": [["name", "Winter autumn and"]]}
+{"type": "readlist", "fields": [["name", "walking piece One 銀河の森"]]}
+{"type": "book", "fields": [["title", "고교생을 stay"], ["isbn", ""], ["author", "Frank Muller"], ["writer", "Frank Muller"], ["release_date", "1990"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "éric"], ["isbn", "9788660523876"], ["tag", "Sci-Fi"], ["tag", "Sci-Fi"], ["author", "Albert Unger"], ["writer", "Albert Unger"], ["release_date", "2005"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Journey"], ["isbn", ""], ["tag", "Super Hero"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["author", "山田太郎"], ["writer", "山田太郎"], ["release_date", "2005"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "boy"], ["isbn", ""], ["tag", "comedy"], ["tag", "Sci-Fi"], ["author", "Jean-Pierre Durand"], ["my role", "Jean-Pierre Durand"], ["author", "Neil Garner"], ["penciller", "Neil Garner"], ["release_date", "1968"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "死んでいる ball mountain walking"], ["isbn", "9781087974350"], ["author", "René Dupont"], ["writer", "René Dupont"], ["release_date", "2002"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Naïve harbor Keeper Saga"], ["title", "League"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "11"], ["release_date", "2001"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Shell justice compass punch Voyage"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "12"], ["tag", "Sci-Fi"], ["tag", "Super Hero"], ["release_date", "2016"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Boy america"], ["isbn", "9782598862507"], ["tag", "comedy"], ["author", "Jean-Pierre Durand"], ["writer", "Jean-Pierre Durand"], ["release_date", "1977"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "America Night winter"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "23"], ["tag", "Sci-Fi"], ["author", "山田太郎"], ["my role", "山田太郎"], ["author", "Grant Morris"], ["writer", "Grant Morris"], ["release_date", "1977"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "and dead marble 2020 Été"], ["isbn", "9789266414469"], ["tag", "Sci-Fi"], ["tag", "comedy"], ["author", "Grant Morris"], ["writer", "Grant Morris"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["release_date", "1990"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Ghost Long stranger Dead Vol Titan one Copper"], ["title", "saga"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "25"], ["author", "Li Wei"], ["writer", "Li Wei"], ["release_date", "1975"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Punch knight"], ["title", "stay 東立"], ["publisher", "North Press"], ["age_rating", "12"], ["book_count", "19"], ["tag", "Sci-Fi"], ["tag", "Sci-Fi"], ["author", "René Dupont"], ["dir.ector", "René Dupont"], ["author", "Anna Moore"], ["writer", "Anna Moore"], ["release_date", "1970"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "boy Ghost"]]}
+{"type": "readlist", "fields": [["name", "Zero America 2020 Dark Monster Winter dead Dead"]]}
+{"type": "readlist", "fields": [["name", "League Cœur year"]]}
+{"type": "series", "fields": [["title", "Stranger Incredible"], ["title", "cœur copper lantern winter"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "16"], ["tag", "Dark"], ["tag", "Dark"], ["author", "Jean-Pierre Durand"], ["writer", "Jean-Pierre Durand"], ["release_date", "1971"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "in ドラゴン year"], ["isbn", ""], ["author", "Neil Garner"], ["cover", "Neil Garner"], ["release_date", "2006"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "The Ghost Titan ball"], ["isbn", ""], ["author", "René Dupont"], ["cover", "René Dupont"], ["release_date", "2006"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "harbor Island mountain Mountain mountain One Justice returns"]]}
+{"type": "series", "fields": [["title", "island Éric island"], ["title", "Marble incredible vol"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "9"], ["tag", "noir"], ["tag", "noir"], ["release_date", "1966"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Iron league Copper Boy Éric Autumn piece Invincible"], ["isbn", "9788248574674"], ["tag", "Super Hero"], ["tag", "Sci-Fi"], ["author", "Grant Morris"], ["dir.ector", "Grant Morris"], ["author", "René Dupont"], ["my role", "René Dupont"], ["release_date", "2008"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "returns on Year Marble boy Cœur league Marble"], ["title", "Voyage justice"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "4"], ["tag", "noir"], ["tag", "Dark"], ["author", "René Dupont"], ["penciller", "René Dupont"], ["release_date", "1997"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "year"]]}
+{"type": "readlist", "fields": [["name", "super Ball invincible on Night"]]}
+{"type": "readlist", "fields": [["name", "north Iron north the Garden lantern returns Justice"]]}
+{"type": "readlist", "fields": [["name", "Sandstone 2020"]]}
+{"type": "book", "fields": [["title", "on keeper"], ["isbn", ""], ["author", "Jean-Pierre Durand"], ["penciller", "Jean-Pierre Durand"], ["release_date", "1997"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "3"], ["title", "Été Island"], ["title", "league Stranger"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "19"], ["tag", "Sci-Fi"], ["tag", "Sci-Fi"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["author", "Li Wei"], ["cover", "Li Wei"], ["release_date", "1971"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Monster Knight"], ["isbn", "9785710697191"], ["tag", "noir"], ["tag", "Super Hero"], ["author", "René Dupont"], ["penciller", "René Dupont"], ["release_date", "1967"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "punch harbor Marble"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "20"], ["release_date", "1977"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "lantern voyage titan"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "17"], ["tag", "comedy"], ["tag", "Super Hero"], ["author", "Frank Muller"], ["writer", "Frank Muller"], ["author", "Li Wei"], ["dir.ector", "Li Wei"], ["release_date", "1985"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "été 銀河の森 journey saga"], ["isbn", "9781947476917"], ["tag", "Dark"], ["author", "Anna Moore"], ["dir.ector", "Anna Moore"], ["author", "Jean-Pierre Durand"], ["cover", "Jean-Pierre Durand"], ["release_date", "1962"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "In 銀河の森 of"], ["isbn", ""], ["tag", "Dark"], ["release_date", "1977"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Saga cœur 2 2"], ["title", "Dragon"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "27"], ["release_date", "1998"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "Invincible north winter Stranger"]]}
+{"type": "readlist", "fields": [["name", "Copper Boy 3 Naïve"]]}
+{"type": "readlist", "fields": [["name", "Winter"]]}
+{"type": "book", "fields": [["title", "super sandstone Cœur Boy The 환불해 One Island Zero"], ["isbn", "9783915196257"], ["tag", "Dark"], ["tag", "noir"], ["author", "Anna Moore"], ["cover", "Anna Moore"], ["release_date", "2008"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Lantern Piece dark Autumn ドラゴン"]]}
+{"type": "book", "fields": [["title", "Lantern 2020 Lantern Titan journey one Autumn Winter"], ["isbn", "9780312606333"], ["tag", "noir"], ["tag", "Sci-Fi"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["release_date", "1998"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Keeper"], ["isbn", "9789631864382"], ["tag", "Sci-Fi"], ["tag", "Dark"], ["release_date", "2001"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "america year dark Stay Long Island Naïve comet"], ["publisher", "North Press"], ["age_rating", "16"], ["book_count", "18"], ["tag", "noir"], ["tag", "Dark"], ["author", "Neil Garner"], ["penciller", "Neil Garner"], ["release_date", "2002"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "comet Titan"]]}
+{"type": "series", "fields": [["title", "Stranger punch league walking Year 고교생을"], ["publisher", "North Press"], ["age_rating", "6"], ["book_count", "14"], ["author", "Grant Morris"], ["writer", "Grant Morris"], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["release_date", "1987"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "copper"], ["title", "River silver On titan 銀河の森 lantern"], ["title", "搬运 garden 2"], ["publisher", "Shūkan"], ["age_rating", "18"], ["book_count", "3"], ["tag", "Dark"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["release_date", "1998"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "And"]]}
+{"type": "series", "fields": [["title", "河添太一 Iron"], ["title", "1"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "9"], ["release_date", "1995"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "river 2020 Super"], ["isbn", ""], ["tag", "Sci-Fi"], ["tag", "noir"], ["author", "Li Wei"], ["cover", "Li Wei"], ["release_date", "2009"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Island"]]}
+{"type": "book", "fields": [["title", "north éric of Returns"], ["isbn", ""], ["tag", "Sci-Fi"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "2015"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Dead winter 東立 Justice"], ["isbn", ""], ["author", "Jean-Pierre Durand"], ["cover", "Jean-Pierre Durand"], ["release_date", "1994"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "compass Saga"], ["isbn", "9784679877282"], ["author", "René Dupont"], ["my role", "René Dupont"], ["author", "Anna Moore"], ["cover", "Anna Moore"], ["release_date", "2012"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "1 Vol Winter Ghost 探偵はもう journey Punch marble autumn"]]}
+{"type": "series", "fields": [["title", "ワンパンマン stranger garden"], ["title", "returns Compass invincible invincible Cœur"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "11"], ["tag", "Dark"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["release_date", "2010"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "in On 不道德公會"]]}
+{"type": "series", "fields": [["title", "éric Voyage Of"], ["title", "Stay ワンパンマン Captain"], ["publisher", "Image"], ["age_rating", "18"], ["book_count", "18"], ["author", "Li Wei"], ["dir.ector", "Li Wei"], ["release_date", "1970"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "punch America Copper 死んでいる"]]}
+{"type": "collection", "fields": [["name", "titan in Voyage ghost North Saga long Harbor"]]}
+{"type": "readlist", "fields": [["name", "year dark"]]}
+{"type": "series", "fields": [["title", "Garden saga League voyage saga"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "18"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "2019"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Dragon iron"]]}
+{"type": "book", "fields": [["title", "in Compass 銀河の森 autumn Silver Justice"], ["isbn", ""], ["tag", "Dark"], ["tag", "noir"], ["author", "René Dupont"], ["dir.ector", "René Dupont"], ["author", "Albert Unger"], ["dir.ector", "Albert Unger"], ["release_date", "2010"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "été stranger 환불해 Copper"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "23"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["author", "Neil Garner"], ["dir.ector", "Neil Garner"], ["release_date", "2009"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Voyage 2 america 3 dragon Titan Punch Comet"], ["title", "Marble Comet Lantern justice"], ["title", "Mountain Night north"], ["publisher", "Image"], ["age_rating", "6"], ["book_count", "19"], ["author", "Li Wei"], ["cover", "Li Wei"], ["release_date", "1965"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "compass Garden"]]}
+{"type": "book", "fields": [["title", "stay year Cœur invincible and"], ["isbn", ""], ["tag", "Sci-Fi"], ["tag", "Sci-Fi"], ["release_date", "1967"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "shell On Punch"]]}
+{"type": "collection", "fields": [["name", "one"]]}
+{"type": "book", "fields": [["title", "Cœur America One"], ["isbn", ""], ["tag", "comedy"], ["tag", "Dark"], ["author", "Jean-Pierre Durand"], ["writer", "Jean-Pierre Durand"], ["release_date", "1971"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Stranger 10 comet"]]}
+{"type": "readlist", "fields": [["name", "Iron Captain Voyage Year ワンパンマン Été"]]}
+{"type": "collection", "fields": [["name", "Ghost été"]]}
+{"type": "book", "fields": [["title", "garden"], ["isbn", ""], ["tag", "Dark"], ["release_date", "2014"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Punch Cœur 3"]]}
+{"type": "readlist", "fields": [["name", "the harbor"]]}
+{"type": "series", "fields": [["title", "ドラゴン justice"], ["title", "silver"], ["title", "銀河の森 Voyage One Monster Of"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "3"], ["tag", "noir"], ["tag", "Super Hero"], ["author", "Neil Garner"], ["my role", "Neil Garner"], ["author", "René Dupont"], ["penciller", "René Dupont"], ["release_date", "1979"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "환불해 1"], ["isbn", ""], ["author", "Frank Muller"], ["penciller", "Frank Muller"], ["release_date", "1996"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "super Journey Shell"]]}
+{"type": "book", "fields": [["title", "autumn incredible winter comet Iron"], ["isbn", ""], ["tag", "Sci-Fi"], ["tag", "Dark"], ["release_date", "1962"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Super mountain 3 고교생을"], ["isbn", "9781727768349"], ["tag", "noir"], ["tag", "noir"], ["release_date", "1995"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "2 super vol Dead Piece on Knight Harbor"], ["isbn", ""], ["tag", "noir"], ["author", "Anna Moore"], ["cover", "Anna Moore"], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["release_date", "1961"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Punch"]]}
+{"type": "collection", "fields": [["name", "punch long One"]]}
+{"type": "book", "fields": [["title", "Dead compass night"], ["isbn", "9786425904890"], ["tag", "Super Hero"], ["author", "Neil Garner"], ["cover", "Neil Garner"], ["release_date", "1980"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "North"]]}
+{"type": "book", "fields": [["title", "mountain Monster"], ["isbn", "9788741819989"], ["tag", "Dark"], ["tag", "Sci-Fi"], ["author", "Grant Morris"], ["my role", "Grant Morris"], ["release_date", "2000"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Incredible island marble"]]}
+{"type": "series", "fields": [["title", "Naïve"], ["title", "and 探偵はもう titan Stranger"], ["publisher", "Image"], ["age_rating", "12"], ["book_count", "24"], ["tag", "Sci-Fi"], ["tag", "Sci-Fi"], ["release_date", "2012"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "iron Éric voyage"]]}
+{"type": "readlist", "fields": [["name", "Garden super journey"]]}
+{"type": "book", "fields": [["title", "and Mountain 2 銀河の森"], ["isbn", "9782170795726"], ["tag", "Super Hero"], ["author", "Anna Moore"], ["my role", "Anna Moore"], ["author", "Neil Garner"], ["penciller", "Neil Garner"], ["release_date", "1997"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "knight 東立 Saga Night"], ["title", "lantern Incredible On"], ["title", "and 銀河の森"], ["publisher", "Shūkan"], ["age_rating", "12"], ["book_count", "3"], ["tag", "Sci-Fi"], ["tag", "comedy"], ["author", "Li Wei"], ["writer", "Li Wei"], ["release_date", "1998"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Été Saga titan Keeper"], ["isbn", ""], ["tag", "comedy"], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["author", "山田太郎"], ["writer", "山田太郎"], ["release_date", "1962"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Dead One And 1 été"]]}
+{"type": "readlist", "fields": [["name", "Comet river Autumn Marble"]]}
+{"type": "book", "fields": [["title", "Copper"], ["isbn", ""], ["tag", "Dark"], ["tag", "Super Hero"], ["release_date", "1995"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "America naïve"], ["publisher", "Image"], ["age_rating", "16"], ["book_count", "16"], ["tag", "Dark"], ["tag", "comedy"], ["author", "Li Wei"], ["cover", "Li Wei"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["release_date", "1983"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "River 1"]]}
+{"type": "series", "fields": [["title", "Year boy in North vol Punch garden winter"], ["title", "dragon winter"], ["publisher", "North Press"], ["age_rating", "16"], ["book_count", "19"], ["tag", "Sci-Fi"], ["tag", "noir"], ["release_date", "2023"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Mountain and The North ドラゴン shell"], ["isbn", ""], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["author", "Li Wei"], ["cover", "Li Wei"], ["release_date", "1969"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "Returns"]]}
+{"type": "book", "fields": [["title", "Walking iron 2020 comet"], ["isbn", ""], ["tag", "noir"], ["tag", "Sci-Fi"], ["author", "山田太郎"], ["cover", "山田太郎"], ["release_date", "1976"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "été boy 2020 ghost 死んでいる"]]}
+{"type": "book", "fields": [["title", "Keeper of winter"], ["isbn", ""], ["tag", "Sci-Fi"], ["release_date", "1968"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "the"], ["isbn", ""], ["tag", "Dark"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "1972"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Of Dead 河添太一 été mountain zero"], ["isbn", "9784694848867"], ["tag", "Dark"], ["tag", "Super Hero"], ["author", "Neil Garner"], ["dir.ector", "Neil Garner"], ["release_date", "2015"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "super vol ball"], ["isbn", ""], ["release_date", "1966"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "探偵はもう long"], ["isbn", ""], ["release_date", "1981"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "été Incredible dark Walking Harbor"], ["isbn", ""], ["tag", "Super Hero"], ["author", "Jean-Pierre Durand"], ["my role", "Jean-Pierre Durand"], ["release_date", "1993"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "piece"]]}
+{"type": "book", "fields": [["title", "dead on lantern"], ["isbn", ""], ["tag", "Super Hero"], ["author", "Anna Moore"], ["dir.ector", "Anna Moore"], ["release_date", "1978"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Vol Super"], ["isbn", "9781869999754"], ["author", "山田太郎"], ["cover", "山田太郎"], ["author", "Frank Muller"], ["writer", "Frank Muller"], ["release_date", "2009"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "été night journey"]]}
+{"type": "collection", "fields": [["name", "incredible lantern Piece Piece"]]}
+{"type": "book", "fields": [["title", "Cœur On Naïve"], ["isbn", ""], ["author", "Albert Unger"], ["penciller", "Albert Unger"], ["release_date", "2011"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "The Keeper"], ["title", "dark Night éric"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "24"], ["tag", "comedy"], ["author", "Albert Unger"], ["dir.ector", "Albert Unger"], ["release_date", "1971"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "keeper comet Sandstone Journey"], ["isbn", ""], ["tag", "noir"], ["tag", "Super Hero"], ["release_date", "1984"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Stranger 銀河の森"], ["isbn", "9783964570811"], ["release_date", "2007"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "In titan Year Year Punch"], ["isbn", ""], ["tag", "Sci-Fi"], ["tag", "comedy"], ["author", "Albert Unger"], ["dir.ector", "Albert Unger"], ["author", "Anna Moore"], ["writer", "Anna Moore"], ["release_date", "2020"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "north"]]}
+{"type": "series", "fields": [["title", "Compass 1 Autumn"], ["title", "silver"], ["title", "Titan America Shell"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "28"], ["tag", "comedy"], ["author", "山田太郎"], ["penciller", "山田太郎"], ["author", "Neil Garner"], ["dir.ector", "Neil Garner"], ["release_date", "1990"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Marble One League 探偵はもう"]]}
+{"type": "readlist", "fields": [["name", "returns league"]]}
+{"type": "series", "fields": [["title", "Island 探偵はもう Dark été"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "8"], ["tag", "Sci-Fi"], ["author", "山田太郎"], ["my role", "山田太郎"], ["author", "René Dupont"], ["cover", "René Dupont"], ["release_date", "1993"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "ドラゴン monster"], ["title", "dark lantern the Cœur été Piece One Ball"], ["title", "Knight 探偵はもう iron"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "26"], ["release_date", "2015"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "2020 銀河の森 Monster autumn Silver"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "23"], ["tag", "comedy"], ["release_date", "1973"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "invincible ドラゴン"], ["isbn", "9785745958212"], ["author", "Jean-Pierre Durand"], ["cover", "Jean-Pierre Durand"], ["release_date", "1984"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "North League"], ["isbn", ""], ["tag", "Super Hero"], ["author", "山田太郎"], ["dir.ector", "山田太郎"], ["release_date", "1966"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "America"]]}
+{"type": "book", "fields": [["title", "saga Autumn incredible Titan"], ["isbn", "9789023639733"], ["tag", "noir"], ["author", "Neil Garner"], ["my role", "Neil Garner"], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["release_date", "1975"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "ball Shell Ball Boy stay"], ["isbn", "9783909951947"], ["tag", "comedy"], ["release_date", "1960"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "piece 10 And boy Island 河添太一"], ["isbn", ""], ["tag", "comedy"], ["author", "René Dupont"], ["my role", "René Dupont"], ["author", "Frank Muller"], ["writer", "Frank Muller"], ["release_date", "1965"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "returns Year"]]}
+{"type": "readlist", "fields": [["name", "Long"]]}
+{"type": "series", "fields": [["title", "2020 stranger night éric"], ["publisher", "Lantern"], ["age_rating", "6"], ["book_count", "28"], ["release_date", "2013"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "dragon copper autumn boy Year"]]}
+{"type": "series", "fields": [["title", "Naïve"], ["title", "silver justice cœur"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "14"], ["tag", "Sci-Fi"], ["tag", "Dark"], ["author", "Albert Unger"], ["penciller", "Albert Unger"], ["release_date", "1966"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Été Comet Cœur punch of"]]}
+{"type": "series", "fields": [["title", "invincible Winter And Stranger"], ["title", "Garden"], ["title", "silver Invincible and walking Shell 2020 Copper Iron"], ["publisher", "Image"], ["age_rating", "16"], ["book_count", "23"], ["tag", "Super Hero"], ["release_date", "1988"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Titan Journey Long"], ["title", "Stay"], ["title", "super Stranger 河添太一 invincible Walking"], ["publisher", "Image"], ["age_rating", "18"], ["book_count", "22"], ["tag", "noir"], ["tag", "Sci-Fi"], ["author", "Anna Moore"], ["dir.ector", "Anna Moore"], ["release_date", "1966"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "3 Island Boy 2 東立 2"]]}
+{"type": "series", "fields": [["title", "Vol shell 2 Voyage"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "20"], ["tag", "noir"], ["tag", "comedy"], ["author", "Li Wei"], ["cover", "Li Wei"], ["author", "Li Wei"], ["penciller", "Li Wei"], ["release_date", "1985"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "2 marble one"]]}
+{"type": "readlist", "fields": [["name", "Justice incredible sandstone"]]}
+{"type": "series", "fields": [["title", "zero Naïve 不道德公會 Été Compass Dead silver journey Garden"], ["publisher", "Shūkan"], ["age_rating", "18"], ["book_count", "4"], ["tag", "noir"], ["tag", "Sci-Fi"], ["author", "Li Wei"], ["my role", "Li Wei"], ["author", "Grant Morris"], ["dir.ector", "Grant Morris"], ["release_date", "1996"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "lantern 2020 walking Vol"], ["title", "2 iron"], ["title", "keeper Shell ball boy League 2020 Ball Zero"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "1"], ["tag", "Dark"], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["author", "Neil Garner"], ["cover", "Neil Garner"], ["release_date", "1966"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Year 고교생을 Of Walking justice knight Journey North 2020"], ["title", "invincible sandstone vol america silver Incredible captain year"], ["title", "stay on League Zero 死んでいる"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "4"], ["author", "Li Wei"], ["writer", "Li Wei"], ["author", "Frank Muller"], ["penciller", "Frank Muller"], ["release_date", "1987"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "on éric"], ["isbn", "9784036200310"], ["tag", "Sci-Fi"], ["tag", "Super Hero"], ["author", "René Dupont"], ["writer", "René Dupont"], ["release_date", "1971"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "titan Of Ghost"], ["isbn", ""], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["release_date", "1960"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Voyage"]]}
+{"type": "collection", "fields": [["name", "Zero"]]}
+{"type": "book", "fields": [["title", "sandstone 3 Saga"], ["isbn", "9780944316108"], ["tag", "noir"], ["author", "Neil Garner"], ["cover", "Neil Garner"], ["release_date", "2007"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Silver"], ["isbn", ""], ["tag", "comedy"], ["tag", "Sci-Fi"], ["author", "Li Wei"], ["penciller", "Li Wei"], ["release_date", "1980"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "ball Incredible dragon"]]}
+{"type": "collection", "fields": [["name", "搬运 America Titan Of zero Captain"]]}
+{"type": "collection", "fields": [["name", "1 ドラゴン"]]}
+{"type": "readlist", "fields": [["name", "Ghost Ghost"]]}
+{"type": "book", "fields": [["title", "winter Walking North"], ["isbn", ""], ["tag", "comedy"], ["author", "Li Wei"], ["writer", "Li Wei"], ["release_date", "1982"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "1 On 北海の巨人"], ["publisher", "Image"], ["age_rating", "12"], ["book_count", "2"], ["tag", "comedy"], ["tag", "noir"], ["author", "Jean-Pierre Durand"], ["penciller", "Jean-Pierre Durand"], ["author", "René Dupont"], ["my role", "René Dupont"], ["release_date", "1988"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "island island and harbor Long"], ["isbn", ""], ["release_date", "1978"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "North"], ["title", "North Mountain ワンパンマン captain"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "23"], ["tag", "comedy"], ["tag", "comedy"], ["author", "Li Wei"], ["dir.ector", "Li Wei"], ["author", "Neil Garner"], ["my role", "Neil Garner"], ["release_date", "2008"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "autumn Vol 2 死んでいる"]]}
+{"type": "book", "fields": [["title", "Naïve One saga punch north Of Island America"], ["isbn", ""], ["author", "Neil Garner"], ["my role", "Neil Garner"], ["author", "Anna Moore"], ["penciller", "Anna Moore"], ["release_date", "1965"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "mountain 1 ghost piece the punch 환불해 stay 3"], ["isbn", ""], ["tag", "noir"], ["release_date", "1983"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "3 Stranger Shell"], ["isbn", "9789459014998"], ["tag", "Dark"], ["tag", "Sci-Fi"], ["author", "Frank Muller"], ["penciller", "Frank Muller"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["release_date", "1964"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "captain one 1 shell On"], ["isbn", "9788776500600"], ["tag", "Sci-Fi"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["release_date", "1972"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "boy North 2 été and"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "21"], ["author", "René Dupont"], ["my role", "René Dupont"], ["author", "René Dupont"], ["writer", "René Dupont"], ["release_date", "1979"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Compass Ghost long Copper Night Marble harbor sandstone 고교생을"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "26"], ["tag", "Sci-Fi"], ["tag", "Super Hero"], ["release_date", "2011"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "2020 ドラゴン Iron Silver Dead"], ["isbn", ""], ["tag", "noir"], ["author", "Li Wei"], ["cover", "Li Wei"], ["author", "Anna Moore"], ["penciller", "Anna Moore"], ["release_date", "2023"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Zero Ball 北海の巨人 Mountain walking shell Island Journey voyage"], ["isbn", "9782223687972"], ["tag", "Super Hero"], ["tag", "Super Hero"], ["author", "山田太郎"], ["dir.ector", "山田太郎"], ["author", "René Dupont"], ["cover", "René Dupont"], ["release_date", "1995"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Ghost Silver Stay dragon"], ["title", "invincible walking ghost Stay Voyage saga 2020 Autumn"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "21"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["release_date", "1961"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "And harbor Marble"], ["isbn", ""], ["tag", "comedy"], ["tag", "Sci-Fi"], ["author", "Grant Morris"], ["my role", "Grant Morris"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["release_date", "1990"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Éric winter"], ["isbn", "9788927036153"], ["tag", "noir"], ["release_date", "1965"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "comet 1 naïve"]]}
+{"type": "collection", "fields": [["name", "Harbor north Sandstone"]]}
+{"type": "collection", "fields": [["name", "island"]]}
+{"type": "book", "fields": [["title", "Vol incredible Voyage Journey Stranger"], ["isbn", ""], ["tag", "comedy"], ["tag", "Sci-Fi"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["release_date", "2003"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "super Lantern Voyage Sandstone"], ["publisher", "North Press"], ["age_rating", "16"], ["book_count", "26"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["release_date", "1979"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "comet One 1 Été"], ["isbn", ""], ["tag", "Sci-Fi"], ["tag", "Super Hero"], ["release_date", "1992"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "stay Long Long"], ["publisher", "Shūkan"], ["age_rating", "12"], ["book_count", "19"], ["tag", "noir"], ["tag", "Sci-Fi"], ["author", "René Dupont"], ["cover", "René Dupont"], ["release_date", "2022"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "copper zero stranger Iron"], ["isbn", ""], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["release_date", "2000"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Shell america Harbor"]]}
+{"type": "collection", "fields": [["name", "2020 saga lantern Punch Dragon Été River one"]]}
+{"type": "collection", "fields": [["name", "river"]]}
+{"type": "book", "fields": [["title", "Stay"], ["isbn", ""], ["author", "山田太郎"], ["my role", "山田太郎"], ["author", "Neil Garner"], ["penciller", "Neil Garner"], ["release_date", "1981"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Cœur 2 knight"]]}
+{"type": "collection", "fields": [["name", "one vol 10 voyage ドラゴン On"]]}
+{"type": "series", "fields": [["title", "On North Dead and saga"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "16"], ["tag", "Super Hero"], ["tag", "Dark"], ["author", "山田太郎"], ["writer", "山田太郎"], ["release_date", "2015"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Long Ball lantern naïve titan compass ワンパンマン Harbor winter"], ["isbn", ""], ["release_date", "1977"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Copper Saga night Voyage copper"]]}
+{"type": "series", "fields": [["title", "One Justice Saga"], ["title", "Dark walking Dead comet"], ["publisher", "Lantern"], ["age_rating", "6"], ["book_count", "9"], ["tag", "Super Hero"], ["author", "Jean-Pierre Durand"], ["penciller", "Jean-Pierre Durand"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["release_date", "2008"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Autumn boy"]]}
+{"type": "book", "fields": [["title", "Keeper boy Garden Journey captain"], ["isbn", "9788771121724"], ["tag", "Super Hero"], ["tag", "comedy"], ["author", "山田太郎"], ["penciller", "山田太郎"], ["release_date", "2006"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Iron Compass"], ["isbn", ""], ["release_date", "2020"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "北海の巨人 winter"], ["publisher", "North Press"], ["age_rating", "16"], ["book_count", "21"], ["author", "Li Wei"], ["writer", "Li Wei"], ["author", "Neil Garner"], ["my role", "Neil Garner"], ["release_date", "1989"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "river Voyage"], ["publisher", "Image"], ["age_rating", "18"], ["book_count", "18"], ["tag", "noir"], ["author", "Jean-Pierre Durand"], ["penciller", "Jean-Pierre Durand"], ["author", "Neil Garner"], ["dir.ector", "Neil Garner"], ["release_date", "2004"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Punch of journey piece saga zero Invincible stay"], ["title", "captain"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "25"], ["tag", "Sci-Fi"], ["tag", "noir"], ["author", "René Dupont"], ["my role", "René Dupont"], ["release_date", "2001"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Mountain"]]}
+{"type": "book", "fields": [["title", "환불해 Garden Comet"], ["isbn", ""], ["tag", "Sci-Fi"], ["author", "Frank Muller"], ["writer", "Frank Muller"], ["author", "Grant Morris"], ["my role", "Grant Morris"], ["release_date", "1970"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Keeper 10 Naïve lantern 고교생을 Invincible long walking Justice"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "24"], ["author", "René Dupont"], ["my role", "René Dupont"], ["author", "Albert Unger"], ["writer", "Albert Unger"], ["release_date", "1981"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "Captain Punch On"]]}
+{"type": "series", "fields": [["title", "lantern sandstone iron"], ["publisher", "Image"], ["age_rating", "16"], ["book_count", "12"], ["tag", "Dark"], ["author", "Anna Moore"], ["writer", "Anna Moore"], ["release_date", "1996"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "搬运 Naïve dark"]]}
+{"type": "readlist", "fields": [["name", "2 Titan Island"]]}
+{"type": "series", "fields": [["title", "one Stay"], ["title", "ghost"], ["publisher", "North Press"], ["age_rating", "16"], ["book_count", "26"], ["tag", "Sci-Fi"], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["release_date", "1998"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "2"], ["isbn", ""], ["release_date", "1961"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Journey mountain Knight"], ["isbn", "9788806915522"], ["tag", "Dark"], ["author", "Li Wei"], ["writer", "Li Wei"], ["author", "Grant Morris"], ["my role", "Grant Morris"], ["release_date", "1997"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "and Monster Ghost"], ["isbn", ""], ["tag", "noir"], ["release_date", "2022"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Winter winter Of Night Boy compass Knight Marble"]]}
+{"type": "series", "fields": [["title", "Copper Piece saga mountain 3"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "28"], ["tag", "Super Hero"], ["author", "Frank Muller"], ["cover", "Frank Muller"], ["release_date", "2017"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "keeper on 고교생을"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "19"], ["tag", "noir"], ["tag", "Super Hero"], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["release_date", "1996"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "america 10 Silver Of Autumn"], ["isbn", ""], ["tag", "Super Hero"], ["tag", "comedy"], ["author", "Li Wei"], ["writer", "Li Wei"], ["release_date", "1983"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "Mountain 死んでいる"]]}
+{"type": "book", "fields": [["title", "Marble year year"], ["isbn", "9783487053308"], ["tag", "Dark"], ["release_date", "1995"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "captain one and League"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "10"], ["tag", "comedy"], ["tag", "Dark"], ["author", "Neil Garner"], ["penciller", "Neil Garner"], ["author", "Neil Garner"], ["dir.ector", "Neil Garner"], ["release_date", "1985"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "2 One compass 2 Vol Boy piece america"]]}
+{"type": "series", "fields": [["title", "2020 lantern dark Saga"], ["publisher", "North Press"], ["age_rating", "12"], ["book_count", "6"], ["author", "山田太郎"], ["dir.ector", "山田太郎"], ["author", "Grant Morris"], ["dir.ector", "Grant Morris"], ["release_date", "1989"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Voyage"], ["title", "Dragon Été Autumn"], ["title", "3"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "3"], ["author", "Jean-Pierre Durand"], ["cover", "Jean-Pierre Durand"], ["release_date", "2018"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Shell"], ["title", "copper 10 keeper ghost"], ["publisher", "Image"], ["age_rating", "18"], ["book_count", "27"], ["release_date", "2010"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Journey Sandstone ドラゴン Iron 2020"]]}
+{"type": "collection", "fields": [["name", "Voyage"]]}
+{"type": "readlist", "fields": [["name", "and league Island Incredible Dragon"]]}
+{"type": "book", "fields": [["title", "In 1 justice 1 Ball"], ["isbn", ""], ["author", "Jean-Pierre Durand"], ["cover", "Jean-Pierre Durand"], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["release_date", "2009"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Autumn mountain Boy punch 2 Returns ghost Cœur"], ["publisher", "North Press"], ["age_rating", "12"], ["book_count", "7"], ["author", "山田太郎"], ["writer", "山田太郎"], ["author", "Jean-Pierre Durand"], ["my role", "Jean-Pierre Durand"], ["release_date", "2023"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Winter super In captain Monster"]]}
+{"type": "readlist", "fields": [["name", "Invincible Invincible super the Dragon Piece The america"]]}
+{"type": "book", "fields": [["title", "copper captain voyage"], ["isbn", ""], ["tag", "comedy"], ["author", "Frank Muller"], ["my role", "Frank Muller"], ["release_date", "1968"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Voyage"], ["isbn", ""], ["tag", "Super Hero"], ["tag", "Super Hero"], ["author", "Li Wei"], ["writer", "Li Wei"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["release_date", "1996"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "ghost Copper Year 3 one copper Ghost Comet"], ["publisher", "Lantern"], ["age_rating", "18"], ["book_count", "14"], ["author", "René Dupont"], ["dir.ector", "René Dupont"], ["release_date", "1987"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "stay Walking Of"]]}
+{"type": "readlist", "fields": [["name", "returns harbor League"]]}
+{"type": "series", "fields": [["title", "2 北海の巨人 monster Dead mountain america"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "18"], ["tag", "Super Hero"], ["tag", "Sci-Fi"], ["author", "René Dupont"], ["cover", "René Dupont"], ["author", "Frank Muller"], ["penciller", "Frank Muller"], ["release_date", "1995"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "éric punch Ghost Shell Autumn Dragon Shell Incredible"], ["title", "journey 不道德公會 Dark"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "29"], ["tag", "Sci-Fi"], ["tag", "Sci-Fi"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["release_date", "1999"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Marble One Super league mountain Stranger autumn Justice"], ["isbn", ""], ["tag", "comedy"], ["tag", "Sci-Fi"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["release_date", "1996"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Night 河添太一"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "18"], ["tag", "comedy"], ["release_date", "1996"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Dark"], ["isbn", ""], ["author", "Anna Moore"], ["writer", "Anna Moore"], ["release_date", "2009"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "dragon justice shell 1"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "19"], ["release_date", "2019"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "monster north 10 north piece"], ["title", "Comet River of monster Incredible"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "27"], ["tag", "Super Hero"], ["tag", "comedy"], ["author", "Frank Muller"], ["cover", "Frank Muller"], ["author", "Li Wei"], ["my role", "Li Wei"], ["release_date", "2011"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Titan Punch"], ["isbn", ""], ["tag", "comedy"], ["tag", "noir"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["release_date", "2022"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "garden invincible saga Dragon dark 2020 Harbor Of"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "15"], ["tag", "comedy"], ["tag", "Dark"], ["author", "Jean-Pierre Durand"], ["penciller", "Jean-Pierre Durand"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["release_date", "1998"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "and in silver"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "1"], ["tag", "noir"], ["tag", "comedy"], ["release_date", "1996"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Iron Knight Justice Autumn"], ["title", "éric Lantern Piece"], ["title", "Piece"], ["publisher", "Image"], ["age_rating", "12"], ["book_count", "3"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["author", "Albert Unger"], ["dir.ector", "Albert Unger"], ["release_date", "1983"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "collection", "fields": [["name", "autumn year North dragon Compass"]]}
+{"type": "collection", "fields": [["name", "mountain Vol Mountain"]]}
+{"type": "readlist", "fields": [["name", "piece"]]}
+{"type": "series", "fields": [["title", "journey and Journey 北海の巨人 naïve Copper"], ["publisher", "Shūkan"], ["age_rating", "6"], ["book_count", "16"], ["tag", "noir"], ["author", "René Dupont"], ["my role", "René Dupont"], ["release_date", "2005"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "voyage"], ["isbn", ""], ["tag", "Dark"], ["tag", "noir"], ["release_date", "1966"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Zero"]]}
+{"type": "book", "fields": [["title", "stay One Copper"], ["isbn", ""], ["tag", "Sci-Fi"], ["author", "Grant Morris"], ["my role", "Grant Morris"], ["release_date", "1983"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "ドラゴン 2020"], ["title", "Captain saga"], ["title", "The America Stay"], ["publisher", "Shūkan"], ["age_rating", "18"], ["book_count", "24"], ["tag", "Sci-Fi"], ["tag", "Dark"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["author", "山田太郎"], ["penciller", "山田太郎"], ["release_date", "2015"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Marble knight 2020 journey"], ["title", "Returns night Night"], ["title", "League Marble"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "18"], ["author", "Anna Moore"], ["writer", "Anna Moore"], ["author", "Anna Moore"], ["my role", "Anna Moore"], ["release_date", "1972"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "환불해 year north league zero stay"]]}
+{"type": "readlist", "fields": [["name", "And"]]}
+{"type": "readlist", "fields": [["name", "1 Incredible"]]}
+{"type": "book", "fields": [["title", "3 Night Boy Compass voyage"], ["isbn", ""], ["author", "山田太郎"], ["penciller", "山田太郎"], ["release_date", "2016"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "dragon America Comet 搬运 Garden"], ["isbn", "9788892353238"], ["tag", "Dark"], ["release_date", "2023"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "night piece voyage Returns"], ["isbn", "9786167820709"], ["author", "Grant Morris"], ["writer", "Grant Morris"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["release_date", "1975"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "harbor The iron"], ["title", "éric"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "18"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["release_date", "2009"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "naïve"], ["publisher", "North Press"], ["age_rating", "12"], ["book_count", "1"], ["tag", "noir"], ["tag", "Sci-Fi"], ["author", "Albert Unger"], ["writer", "Albert Unger"], ["release_date", "1999"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "ワンパンマン returns"], ["isbn", "9789229685549"], ["release_date", "1964"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "monster"], ["publisher", "Lantern"], ["age_rating", "6"], ["book_count", "6"], ["tag", "Super Hero"], ["tag", "comedy"], ["release_date", "2018"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Invincible"]]}
+{"type": "collection", "fields": [["name", "of 銀河の森 dead"]]}
+{"type": "collection", "fields": [["name", "One Knight Éric 2020 walking super Sandstone mountain"]]}
+{"type": "book", "fields": [["title", "garden walking"], ["isbn", ""], ["release_date", "1971"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Voyage One Super piece iron"], ["title", "Iron"], ["title", "silver titan winter ball 河添太一"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "2"], ["release_date", "1979"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Punch Captain"], ["publisher", "Image"], ["age_rating", "16"], ["book_count", "11"], ["tag", "Dark"], ["tag", "Super Hero"], ["release_date", "1966"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Comet"], ["isbn", ""], ["tag", "noir"], ["tag", "comedy"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["release_date", "1989"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "winter"], ["isbn", ""], ["tag", "Dark"], ["tag", "Super Hero"], ["author", "Neil Garner"], ["penciller", "Neil Garner"], ["release_date", "2018"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Stranger 探偵はもう league"], ["publisher", "Shūkan"], ["age_rating", "12"], ["book_count", "4"], ["tag", "Dark"], ["author", "Neil Garner"], ["cover", "Neil Garner"], ["release_date", "1988"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "Ghost Vol"]]}
+{"type": "collection", "fields": [["name", "Cœur Super in Monster Éric"]]}
+{"type": "book", "fields": [["title", "2 Ghost"], ["isbn", "9788552454578"], ["tag", "Super Hero"], ["tag", "Dark"], ["author", "Albert Unger"], ["my role", "Albert Unger"], ["author", "Frank Muller"], ["my role", "Frank Muller"], ["release_date", "2023"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "voyage"]]}
+{"type": "book", "fields": [["title", "Zero winter America"], ["isbn", ""], ["tag", "Sci-Fi"], ["author", "Albert Unger"], ["penciller", "Albert Unger"], ["author", "René Dupont"], ["my role", "René Dupont"], ["release_date", "1960"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Journey mountain zero"], ["publisher", "North Press"], ["age_rating", "16"], ["book_count", "24"], ["author", "René Dupont"], ["writer", "René Dupont"], ["author", "Frank Muller"], ["my role", "Frank Muller"], ["release_date", "2006"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "dragon america Titan"], ["title", "on incredible"], ["publisher", "Lantern"], ["age_rating", "12"], ["book_count", "11"], ["tag", "comedy"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["author", "Anna Moore"], ["writer", "Anna Moore"], ["release_date", "2007"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Journey éric incredible monster justice on Marble invincible"], ["title", "And"], ["title", "銀河の森 Garden"], ["publisher", "Lantern"], ["age_rating", "6"], ["book_count", "10"], ["tag", "noir"], ["release_date", "2020"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "搬运 zero"], ["title", "In returns america america"], ["publisher", "Image"], ["age_rating", "16"], ["book_count", "19"], ["author", "Neil Garner"], ["cover", "Neil Garner"], ["release_date", "1989"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Piece"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "6"], ["author", "Neil Garner"], ["penciller", "Neil Garner"], ["author", "Grant Morris"], ["writer", "Grant Morris"], ["release_date", "1965"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "Long Dragon Super"], ["title", "ワンパンマン on vol punch On dark"], ["publisher", "Shūkan"], ["age_rating", "16"], ["book_count", "16"], ["tag", "noir"], ["author", "Neil Garner"], ["dir.ector", "Neil Garner"], ["author", "Jean-Pierre Durand"], ["cover", "Jean-Pierre Durand"], ["release_date", "1974"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "ワンパンマン Marble Titan"], ["isbn", "9781401733322"], ["tag", "Sci-Fi"], ["tag", "noir"], ["author", "Grant Morris"], ["cover", "Grant Morris"], ["author", "Grant Morris"], ["writer", "Grant Morris"], ["release_date", "1970"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Vol"]]}
+{"type": "series", "fields": [["title", "10 The 2 Captain long harbor Piece justice"], ["title", "dead Saga zero Punch"], ["title", "piece 고교생을"], ["publisher", "Image"], ["age_rating", "6"], ["book_count", "1"], ["tag", "comedy"], ["author", "Neil Garner"], ["dir.ector", "Neil Garner"], ["release_date", "2019"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Éric autumn"], ["isbn", ""], ["tag", "Dark"], ["tag", "Sci-Fi"], ["release_date", "1960"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Incredible america Captain 1 Zero"], ["publisher", "Shūkan"], ["age_rating", "18"], ["book_count", "19"], ["tag", "comedy"], ["author", "Jean-Pierre Durand"], ["writer", "Jean-Pierre Durand"], ["author", "René Dupont"], ["dir.ector", "René Dupont"], ["release_date", "1962"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "piece"]]}
+{"type": "book", "fields": [["title", "punch the Night"], ["isbn", "9789842622361"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["author", "Frank Muller"], ["dir.ector", "Frank Muller"], ["release_date", "1981"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "Night marble voyage"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "12"], ["tag", "Dark"], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["release_date", "1987"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "copper Voyage Éric 10 journey été On Justice"], ["isbn", ""], ["tag", "noir"], ["tag", "comedy"], ["release_date", "1998"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "探偵はもう Été Voyage"], ["isbn", ""], ["author", "Albert Unger"], ["writer", "Albert Unger"], ["release_date", "1985"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "In The Monster incredible 2 Stay mountain Of"]]}
+{"type": "book", "fields": [["title", "10 in year"], ["isbn", "9780293505358"], ["author", "Grant Morris"], ["penciller", "Grant Morris"], ["author", "山田太郎"], ["penciller", "山田太郎"], ["release_date", "1960"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Été justice monster Long voyage In dragon Saga"], ["isbn", "9782001032544"], ["author", "René Dupont"], ["cover", "René Dupont"], ["release_date", "1965"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "autumn"], ["title", "north titan lantern zero Été"], ["publisher", "North Press"], ["age_rating", "18"], ["book_count", "22"], ["author", "Jean-Pierre Durand"], ["dir.ector", "Jean-Pierre Durand"], ["release_date", "1970"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "series", "fields": [["title", "voyage In Vol Garden"], ["publisher", "Image"], ["age_rating", "6"], ["book_count", "8"], ["tag", "Dark"], ["author", "山田太郎"], ["my role", "山田太郎"], ["release_date", "2005"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "night Piece Boy Stranger Garden incredible stay Comet"], ["title", "dark copper"], ["publisher", "Image"], ["age_rating", "18"], ["book_count", "7"], ["tag", "Dark"], ["author", "Li Wei"], ["cover", "Li Wei"], ["release_date", "2003"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "naïve 2 Incredible Autumn"], ["isbn", "9787642389509"], ["author", "Albert Unger"], ["penciller", "Albert Unger"], ["release_date", "1999"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "ghost"], ["title", "Titan été punch Island the"], ["title", "the river 死んでいる in"], ["publisher", "Image"], ["age_rating", "6"], ["book_count", "14"], ["tag", "comedy"], ["author", "René Dupont"], ["writer", "René Dupont"], ["release_date", "1991"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "in And 2"]]}
+{"type": "collection", "fields": [["name", "mountain stranger Captain"]]}
+{"type": "readlist", "fields": [["name", "in river Knight autumn Ghost"]]}
+{"type": "collection", "fields": [["name", "Punch Copper dark"]]}
+{"type": "book", "fields": [["title", "super 銀河の森 Zero Stay the Dark Ghost harbor dead"], ["isbn", ""], ["tag", "noir"], ["author", "Grant Morris"], ["my role", "Grant Morris"], ["release_date", "2011"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "readlist", "fields": [["name", "Dragon naïve river Iron justice journey cœur dragon"]]}
+{"type": "series", "fields": [["title", "Journey 東立"], ["title", "lantern knight Cœur Éric"], ["publisher", "Lantern"], ["age_rating", "16"], ["book_count", "22"], ["tag", "Sci-Fi"], ["tag", "Dark"], ["release_date", "1974"], ["status", "READY"], ["deleted", "true"]]}
+{"type": "book", "fields": [["title", "Dead invincible"], ["isbn", ""], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["release_date", "1993"], ["status", "ERROR"], ["deleted", "true"]]}
+{"type": "readlist", "fields": [["name", "2020"]]}
+{"type": "book", "fields": [["title", "knight"], ["isbn", "9784682829864"], ["release_date", "1974"], ["status", "ONGOING"], ["deleted", "true"]]}
+{"type": "collection", "fields": [["name", "Stay comet Naïve and Winter Shell Incredible Boy"]]}
+{"type": "series", "fields": [["title", "Lantern stay Cœur In the"], ["title", "long Monster"], ["publisher", "North Press"], ["age_rating", "6"], ["book_count", "23"], ["tag", "Sci-Fi"], ["tag", "comedy"], ["author", "Albert Unger"], ["cover", "Albert Unger"], ["author", "René Dupont"], ["writer", "René Dupont"], ["release_date", "1990"], ["status", "ERROR"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "3 vol 2 stay"], ["isbn", ""], ["tag", "Super Hero"], ["author", "Jean-Pierre Durand"], ["my role", "Jean-Pierre Durand"], ["release_date", "2002"], ["status", "ONGOING"], ["deleted", "false"]]}
+{"type": "book", "fields": [["title", "Voyage stay"], ["isbn", ""], ["tag", "Super Hero"], ["tag", "Super Hero"], ["author", "Neil Garner"], ["my role", "Neil Garner"], ["author", "Neil Garner"], ["writer", "Neil Garner"], ["release_date", "2011"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "환불해 incredible"], ["title", "monster Cœur Keeper One 死んでいる stay"], ["publisher", "Lantern"], ["age_rating", "6"], ["book_count", "1"], ["tag", "noir"], ["tag", "Sci-Fi"], ["release_date", "2019"], ["status", "READY"], ["deleted", "false"]]}
+{"type": "series", "fields": [["title", "one one piece one"]]}
+{"type": "series", "fields": [["title", "piece one one"]]}
+{"type": "series", "fields": [["title", "one two one two one"]]}
+{"type": "series", "fields": [["title", "two one piece two one"]]}
+{"type": "series", "fields": [["title", "the dark the dark night the"]]}
+{"type": "series", "fields": [["title", "one piece one"]]}
+{"type": "series", "fields": [["title", "two two one"]]}
+{"type": "series", "fields": [["title", "dark the the night dark"]]}

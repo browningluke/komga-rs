@@ -1,0 +1,641 @@
+dragon
+rag
+Rag
+the boy
+dragon super
+ghost of iron
+"dragon ball"
+"ball dragon"
+"ball dragon"~3
+"dragon super"~1
+"the dark"~2
+"the the"~2
+"the dark the"~4
+"dragon"
+"dragon"^3
+"DARK knight"
+"piece one"
+one piece
+one OR piece
+one AND piece
+one && piece
+one || piece
+one NOT piece
+one !piece
+one -piece
+-piece
++one piece
+one + piece
+one - piece
+one ! piece
+NOT one
+NOT
+AND
+OR
+AND one
+one AND
+one OR
+OR one
+one OR piece dragon
+one OR piece AND dragon
+one AND piece OR dragon
+-one OR piece
+(one piece) OR dragon
+(one OR piece) dragon
+((one))
+()
+(
+)
+(one
+one)
+( one )
+(one)^2 piece
+(one)~2
+one^2 piece
+one^2.5 OR piece^0.5
+one^0
+one^
+one^a
+one^-1
+one^ 2
+title:one
+title:(one piece)
+title:"one piece"
+title:one piece
+title: one
+title :one
+title:
+:one
+:
+Title:one
+isbn:978
+isbn:9781234567890
+978
+name:one
+nofield:one
+writer:moore
+writer:"anna moore"
+author:"frank muller" OR author:garner
+author:frank muller
+my\ role:moore
+dir.ector:moore
+publisher:lantern
+publisher:shukan
+publisher:"north press"
+tag:"super hero"
+tag:sci-fi
+tag:super tag:dark
+status:ready
+status:READY
+deleted:false
+deleted:true AND status:error
+release_date:1990
+release_date:[1990 TO 1999]
+release_date:{1990 TO 1999}
+release_date:[1990 TO 1999}
+release_date:[1990 TO *]
+release_date:[* TO 1970]
+release_date:[* TO *]
+release_date:["1990" TO "1995"]
+release_date:[1990 1999]
+release_date:[1990 TO 1999
+release_date:[TO TO TO]
+release_date:[1/1/90 TO 1/1/95]
+[a TO b]
+[A TO Dra]
+[Éa TO f]^2
+age_rating:18
+age_rating:[12 TO 18]
+book_count:1
+sup*
+Sup*
+su*r
+s?per
+?uper
+*per
+*
+**
+?
+*:*
+*:foo
+title:*
+title:s*
+title:"s*"
+d*n ret*
+Éri*
+été
+ete
+ÉTÉ
+coeur
+cœur
+naive
+dragon~
+rdagon~
+dragin~1
+dragin~2
+dragin~0
+dragin~0.5
+dragin~0.9
+dragin~1.5
+dragin~3
+dragin~ returns
+dragin~1^2
+dragin^2~1
+dragin ~1
+~1
+suprman~ OR sgaa~
+xyzzy~
+ab~
+on~
+a~1
+/dra.*/
+/[ds].p*er.*/
+/(one|two)/
+/dr[^n]gon/
+/s.{2}er/
+/s.{1,3}er/
+/~(d.*)/
+/d.*&.*n/
+/<1-10>/
+/"dra"@/
+/dragon
+dragon/
+dark/knight
+dark/knight/returns
+dark\/knight
+/[/
+/drag+on/ AND returns
+/DRA.*/
+/one?|t#|p.+/
+/[a-d0-9]+/
+/\d+/
+/a|/
+//
+/ dark/
+one\ piece
+one\-piece
+one-piece
+one_piece
+spider\
+\u006fne
+sp\u00zz
+sp\u00
+\*
+\"one
+"one
+one"
+""
+"" one
+" "
+"!!!"
+!!!
+...
+... one
+one ...
+a:b:c
+http://foo
+a&b
+a & b
+a | b
+&& one
+a|b
+one&&piece
+one||piece
+one&piece
+!one
+!!one
++-one
+--one
+++one
+-(one piece)
+-(one) dragon
+{one}
+[one]
+one, piece
+one; piece!
+one: piece
+ワンパンマン
+パンマン
+ワン
+ワ
+ンパ
+"ワンパンマン"
+北海
+北海の巨人
+北海 巨人
+巨人の
+森
+"銀河 の森"
+고교생
+생을
+고교 환불
+不道德公會 one
+公會河添
+山田
+author:山田太郎
+ＤＲＡＧＯＮ
+ﾜﾝﾊﾟﾝ
+ワン*
+北*
+incredible
+incredibleadventures
+incredible journey of dragon and the dark knight
+a
+1
+10
+2020
+"vol 1"
+vol 1
+vol.1
+#1
+😀
+title:boy^3 OR title:super
+title:(+boy -the)
+title:(boy OR super) -tag:dark
+(title:boy)^2 (title:super)^3
++(one two) three
++title:one^2 +status:ready
+"one piece"^2 OR dragon~1^3
+"one piece"~a
+"one piece"~1.7
+"one piece"~
+one　piece
+TO
+to
+NOTE
+ANDroid
+and
+or
+not one
+one and piece
+title:NOT
+title:-one
+title:+one
+title:!one
+-title:one
+tag:dark^2 one
+type:book
+type:series
+title:the~1 "dark knight"
+"one one"
+"one one"~2
+the the
+the title:the
+dragon dragon
+dragon NOT dragon
+*:* -dragon
+-*:* dragon
+(*:* -title:the) dark
+[a TO b
+{a TO b}~2
+"a"b"c"
+one"piece"two
+one(piece)two
+one\:piece
+one~piece
+one~2piece
+one^2piece
+one*piece
+one*piece*
+*one*
+one**
+on?*
+one\*
+one\?*
+o\*e*
+{* TO b]
+[a TO "b c"]
+[a\:b TO c]
+[ a TO b ]
+[a  TO  b]
+[atob]
+[a TOb]
+"one\"piece"
+"one\\"
+\\
+\
+one\\
+	one	piece	
+$one
+@one
+%one
+one=piece
+<one>
+'one'
+`one`
+*:* ) ^2 piece
+[a TO c] +
+( -
++of NOT
+piece boy )
+boy tag:dark boy + )
+[a TO c] -
+tag:dark ^2
+- piece - - ) piece tag:dark
++ ...
+dragn~ ) *:*
+dark - dragn~ + [a TO c] ~1
+dark - -
+title:the ( dark + " boy -
+! title:the
+~1 + ) 巨人 (
+- +of AND ( dragn~
+status:ready "dark knight" "
+boy - dragn~
+OR -the ( saga AND dragn~
+boy dark NOT ) "dark knight" 巨人
+*:* +of OR )
+~1 boy
+- status:ready -the [a TO c] ( (
+( ! OR - status:ready AND boy
+sup* OR
+~1 boy piece saga " dragn~ ^2
+~1 [a TO c] AND dragn~ " )
+( one AND ( "dark knight" ! dark
+piece title:the 巨人 dragn~ *:*
+tag:dark ) ) +of ... OR boy
+AND ) +
+-the *:* [a TO c] )
+sup* " ) ( ~1 -the
+tag:dark *:* boy "dark knight" *:*
+~1 tag:dark one
+[a TO c] - "dark knight" sup* dragn~
+*:* )
+( ! - ( *:* "
+! ^2 ~1 saga piece AND
+status:ready + ) ) ) ) dark
+^2 ) piece title:the boy
+AND "dark knight" dark
+! piece dark one
+*:* + dark ( ! one
+... title:the
+) *:* ^2 sup* ( !
+OR dark dark ...
+AND OR OR dragn~ boy
+dark saga (
+sup* OR [a TO c] " "dark knight" NOT one
+NOT ( *:*
++ +of one 巨人 NOT dragn~ ^2
+" ...
+NOT ( +of "dark knight"
+巨人 tag:dark + +
+( ^2 tag:dark ! status:ready status:ready
+status:ready tag:dark [a TO c]
+saga status:ready tag:dark title:the NOT
+( saga one one status:ready
+OR sup* title:the "
+( AND status:ready +of saga (
+boy tag:dark dark tag:dark
+title:the ( title:the OR !
+[a TO c] one OR +of ^2 (
+boy [a TO c] ~1 dark +of ) status:ready
+巨人 title:the OR -the "dark knight" ) status:ready
+( boy status:ready saga ) AND )
+boy saga "dark knight" "dark knight" *:* one *:*
+-the AND status:ready ^2 *:* !
+OR ~1 +of ( *:* +
+*:* one one status:ready saga ^2
+NOT saga
+) ... title:the
+one sup* title:the
+NOT tag:dark 巨人 -
+sup* + ) [a TO c]
+piece +of saga
+-the AND ~1 -
+) [a TO c] +of -the NOT *:*
+*:* NOT NOT one ... AND
+! one 巨人
+"dark knight" *:* OR
+saga dark + piece ( ~1
+NOT + OR status:ready 巨人 dark
+piece tag:dark title:the sup* piece 巨人
+NOT AND
+one 巨人 -the +of boy AND
+! NOT ! NOT
+" sup* AND
++ status:ready OR NOT tag:dark "
+-the -the +of sup* +of +
+[a TO c] AND *:*
+dark ) AND ( boy
+tag:dark ) boy title:the ~1 dragn~ status:ready
+-the 巨人
+" ^2 ~1
+*:* sup* -the *:*
+tag:dark saga dark ) -the
+"dark knight" ~1 [a TO c] tag:dark "dark knight"
+) NOT ) ( ) title:the (
+boy saga ( one
++ AND AND "
+) (
+! dragn~ NOT boy dark +of
+-the dark boy
+sup* piece -the 巨人
+sup* 巨人 *:*
+... +of ~1 [a TO c] sup*
+*:* + +of NOT -
+" ( boy sup* piece
+"dark knight" ) -the boy sup* one ^2
+status:ready sup*
+! ...
+boy sup* ...
+AND one
++ ) +of +of
+! *:* piece NOT
+tag:dark dark "dark knight" sup* piece "dark knight" title:the
+^2 dragn~ NOT 巨人
+dragn~ AND NOT
+"dark knight" sup* ( status:ready one sup* piece
+one saga
++ title:the NOT OR tag:dark +of
+dark ~1 [a TO c] ^2 )
+OR + [a TO c] -the ) NOT dragn~
+title:the tag:dark ( title:the [a TO c] -the "
+^2 *:* ) ( piece [a TO c] *:*
+boy ^2
+-the sup* ) "dark knight" piece boy ~1
+... NOT ~1 dragn~ !
+" dragn~ piece
+"dark knight" "dark knight" sup* AND one
+( ( + (
+piece -the dragn~
+( "dark knight" one
+) boy OR sup*
+^2 title:the tag:dark NOT 巨人 one
+sup* [a TO c]
+*:* )
+piece ) one dragn~ dragn~ ^2
+boy - NOT
+~1 -the "
+) 巨人 ( saga OR *:*
+saga ! ^2 *:*
+[a TO c] [a TO c]
+-the NOT ^2 ) saga " status:ready
+*:* +of NOT 巨人 NOT -
+[a TO c] ~1
+status:ready -the " ~1 " ^2
+boy one piece
+^2 ( dark
+[a TO c] AND + piece ^2
+^2 +
+tag:dark OR sup* one AND status:ready boy
++of NOT -the + boy ~1 NOT
+saga saga
+sup* status:ready boy ... sup*
+saga 巨人 title:the
+saga ^2 AND
+... ) boy OR +of
+dragn~ 巨人 piece ! ^2 ^2 title:the
+! *:*
+sup* ^2 saga "
+! - *:* one
+piece OR sup* ~1 dark
+title:the ~1 OR dragn~ " NOT dragn~
+AND AND 巨人 dark -the
+title:the dragn~ boy +of OR one
+AND boy [a TO c] NOT
+sup* ) title:the +of +of
+boy - boy
+saga NOT sup*
+*:* ! [a TO c] ^2
+sup* -the dark " ( tag:dark
+-the -the OR ) one
+one OR ~1
+) dragn~ saga *:* )
+) ( dark [a TO c]
+one ( 巨人 (
+dark +of title:the " one
+dragn~ sup* ( boy ) ) ...
+boy ( +of ) 巨人 sup*
+sup* dark
+[a TO c] ~1
+^2 +of *:* tag:dark
+) NOT ( title:the
+status:ready ) -the one
+) +of -the + + title:the saga
+piece +of
+) AND ! 巨人 *:* ^2 ...
+OR piece +of +of
+*:* "dark knight" OR ) ( dragn~
+sup* saga saga ^2
+) ^2 tag:dark dragn~
++ ~1 ) dark "dark knight"
+"dark knight" boy title:the NOT -the status:ready OR
+tag:dark AND +of ( 巨人 AND
+*:* + title:the tag:dark boy
+( + boy
+tag:dark ( sup* status:ready
+title:the -the one saga ... )
+) saga NOT title:the )
+( 巨人 piece OR
+- ( *:* ~1
+NOT ^2 status:ready ... ... title:the
+sup* -the
+) ) ^2
+) dragn~ ... [a TO c] ...
+*:* piece
+" 巨人 -the status:ready OR
+OR one boy ) +of +of
+... AND AND tag:dark status:ready dark
+*:* *:* NOT
+dark [a TO c] saga " ^2 ... 巨人
+boy + 巨人 piece one
+tag:dark - +of
+^2 "
+*:* ^2 sup* NOT
+) " 巨人 dark dark boy dragn~
+- title:the ) sup* tag:dark status:ready
+one one + dragn~ AND sup*
+^2 [a TO c] -the tag:dark
+NOT tag:dark + tag:dark one
+" ^2 dragn~ piece one
+OR -the ~1
+) boy sup* tag:dark ~1 ) +of
+tag:dark OR piece "
+" ) ( ~1
+title:the one status:ready dragn~ saga
+boy title:the OR title:the dragn~ 巨人
+tag:dark AND tag:dark
+巨人 -the dragn~ dark
+OR ! "dark knight" -the tag:dark OR
++of ~1 piece ! *:*
+piece title:the one ! *:*
+piece " piece "dark knight" )
+-the " -the ( saga
+boy +of
+( title:the "dark knight"
++of NOT saga AND piece dragn~ ~1
+) [a TO c] ( ( AND "dark knight" dark
+boy sup*
+( )
++ 巨人
+) ( 巨人
+[a TO c] status:ready ) boy
+" OR
+( + +of
+title:the ( ( saga -the
+one ^2 ) tag:dark status:ready
+巨人 ) piece ) piece AND boy
+sup* title:the
+boy -the ! ( ( sup* (
+piece sup* saga " " (
+dragn~ one saga 巨人
++of status:ready ^2 boy one [a TO c]
+dark OR "
+巨人 ) status:ready sup* +of
+[a TO c] OR *:* +of OR
+one status:ready +of
+dragn~ [a TO c] " 巨人 *:* ! tag:dark
+... ( AND (
+boy NOT title:the ) 巨人 "dark knight"
+) boy ^2
+OR +
+( "dark knight" ) -the dark boy
+! boy title:the dark
+OR " AND "dark knight" tag:dark
+) AND !
+tag:dark saga + ... 巨人 ~1 巨人
+巨人 [a TO c]
+dragn~ sup* - sup*
+sup* saga sup* title:the
+tag:dark "dark knight" tag:dark tag:dark *:*
+-the +of - title:the
+boy ) sup* tag:dark
+NOT tag:dark ^2 status:ready dark ^2
+piece dark one OR -the
+[a TO c] AND +of
+piece -the dragn~ tag:dark
+piece title:the
+[a TO c] - title:the +of boy (
+... "dark knight" AND ! sup* 巨人
+one dark ^2 ! " ! (
+piece ( (
+piece title:the sup*
+! saga
++of title:the [a TO c] one [a TO c] ( )
+( "dark knight" ! dragn~ boy title:the piece
++ OR boy ) dark
+~1 + *:* ^2 +
+^2 "dark knight"
+" sup* ) dragn~ ~1
+) piece dragn~ saga
+-the ( ) ) one ...
+^2 title:the ) saga
+title:the one ) -the "dark knight"
+dark [a TO c] boy ) -
+AND 巨人 "dark knight" *:*
+"one one"~1
+"one one"~5
+"one one one"~3
+"one one one"~8
+"one two one"~2
+"one two one"~6
+"two one two"~4
+"one piece one"~3
+"dark the dark"~5
+"the dark the"~9
+"the the dark night"~6
+"two one"~10
+"one two"~10
+"one~-1"
+one~-1
+one~inf
