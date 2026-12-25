@@ -170,7 +170,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/domain/service/BookMetadataLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/BookPageEditor.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/FileSystemScanner.kt` | `crates/service/src/file_system_scanner.rs` |
-| `main/kotlin/org/gotson/komga/domain/service/KomgaUserLifecycle.kt` | TODO |
+| `main/kotlin/org/gotson/komga/domain/service/KomgaUserLifecycle.kt` | `crates/service/src/komga_user_lifecycle.rs` |
 | `main/kotlin/org/gotson/komga/domain/service/LibraryContentLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/LibraryLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/domain/service/LocalArtworkLifecycle.kt` | TODO |
@@ -190,7 +190,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/KomgaSettingsProvider.kt` | `crates/service/src/settings.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/SettingChangedEvent.kt` | `crates/service/src/settings.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/configuration/StaticConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/datasource/DataSourcesConfiguration.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/datasource/DataSourcesConfiguration.kt` | `crates/db/src/databases.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywaySessionsMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/FlywayTasksMigrationInitializer.kt` | `crates/db/src/migrate.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/datasource/SqliteUdfDataSource.kt` | `crates/db/src/udf.rs` |
@@ -299,29 +299,29 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/search/MultiLingualNGramAnalyzer.kt` | `crates/search/src/analysis.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/search/SearchIndexLifecycle.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/search/Utils.kt` | n/a: searchers are released automatically |
-| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationFilter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationProvider.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationToken.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyGenerator.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/HeaderApiKeyAuthenticationConverter.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/UriRegexApiKeyAuthenticationConverter.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationFilter.kt` | `crates/server/src/web/authentication.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationProvider.kt` | `crates/server/src/web/authentication.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyAuthenticationToken.kt` | n/a: only for Spring Security |
+| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/ApiKeyGenerator.kt` | `crates/service/src/komga_user_lifecycle.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/HeaderApiKeyAuthenticationConverter.kt` | `crates/server/src/web/authentication.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/apikey/UriRegexApiKeyAuthenticationConverter.kt` | `crates/server/src/web/authentication.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/security/CorsConfiguration.kt` | `crates/server/src/web/filters.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/security/KomgaPrincipal.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/KomgaUserDetailsService.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/LoginListener.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/oauth2/GithubOAuth2UserService.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/oauth2/KomgaOAuth2UserServiceConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/OpdsAuthenticationEntryPoint.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/PasswordEncoderConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/SecurityConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/TokenEncoder.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/UserAgentWebAuthenticationDetails.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/security/UserAgentWebAuthenticationDetailsSource.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/session/CaffeineSessionConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/session/JdbcSessionConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/session/SessionConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/session/SessionListener.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/session/SmartHttpSessionIdResolver.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/security/KomgaPrincipal.kt` | `crates/server/src/web/security.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/KomgaUserDetailsService.kt` | `crates/server/src/web/authentication.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/LoginListener.kt` | `crates/server/src/web/authentication.rs`, `crates/service/src/authentication_activity.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/oauth2/GithubOAuth2UserService.kt` | `crates/server/src/web/oauth2.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/oauth2/KomgaOAuth2UserServiceConfiguration.kt` | `crates/server/src/web/oauth2.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/OpdsAuthenticationEntryPoint.kt` | `crates/server/src/api/opds/opds_generator.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/PasswordEncoderConfiguration.kt` | `crates/service/src/password_encoder.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/SecurityConfiguration.kt` | `crates/server/src/web/security.rs`, `authentication.rs`, `remember_me.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/TokenEncoder.kt` | `crates/service/src/password_encoder.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/UserAgentWebAuthenticationDetails.kt` | `crates/server/src/web/authentication.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/security/UserAgentWebAuthenticationDetailsSource.kt` | `crates/server/src/web/authentication.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/session/CaffeineSessionConfiguration.kt` | `crates/db/src/databases.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/session/JdbcSessionConfiguration.kt` | `crates/service/src/session_repository.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/session/SessionConfiguration.kt` | `crates/server/src/web/cookies.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/session/SessionListener.kt` | n/a: only logs the ids of sessions, which are secrets |
+| `main/kotlin/org/gotson/komga/infrastructure/session/SmartHttpSessionIdResolver.kt` | `crates/server/src/web/authentication.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarBookConsumer.kt` | `crates/service/src/file_system_scanner.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/sidecar/SidecarSeriesConsumer.kt` | `crates/service/src/file_system_scanner.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/transaction/TransactionConfiguration.kt` | TODO |
@@ -346,8 +346,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/infrastructure/web/RequestLoggingFilterConfig.kt` | `crates/server/src/web/filters.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/Utils.kt` | `crates/server/src/web/response.rs`, `crates/core/src/url.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/web/WebMvcConfiguration.kt` | `crates/server/src/mvc/resources.rs`, `crates/server/src/web/filters.rs` |
-| `main/kotlin/org/gotson/komga/infrastructure/web/WebServerConfiguration.kt` | TODO |
-| `main/kotlin/org/gotson/komga/infrastructure/web/WebServerEffectiveSettings.kt` | TODO |
+| `main/kotlin/org/gotson/komga/infrastructure/web/WebServerConfiguration.kt` | `crates/server/src/state.rs` |
+| `main/kotlin/org/gotson/komga/infrastructure/web/WebServerEffectiveSettings.kt` | `crates/server/src/state.rs` |
 | `main/kotlin/org/gotson/komga/infrastructure/xml/MappingJackson2XmlHttpMessageConverterConfiguration.kt` | TODO |
 | `main/kotlin/org/gotson/komga/infrastructure/xml/NamespaceXmlFactory.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/CommonBookController.kt` | TODO |
@@ -395,27 +395,27 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/dto/XmlNamespaces.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v1/OpdsController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/dto/Opds2Dto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/dto/OpdsAuthDto.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/dto/OpdsAuthDto.kt` | `crates/server/src/api/opds/opds_generator.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/opds/v2/Opds2Controller.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/OpdsGenerator.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/BookDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/HistoricalEventDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/ReadProgressDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/SeriesDtoRepository.kt` | n/a: interface with a single implementation |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/AnnouncementController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/AnnouncementController.kt` | `crates/server/src/api/rest/announcement.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/BookController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/ClaimController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/ClientSettingsController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/ClaimController.kt` | `crates/server/src/api/rest/claim.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/ClientSettingsController.kt` | `crates/server/src/api/rest/client_settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/AlternateTitleDto.kt` | `crates/core/src/dto/mod.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/AlternateTitleUpdateDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ApiKeyDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ApiKeyRequestDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/AuthenticationActivityDto.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ApiKeyDto.kt` | `crates/server/src/api/rest/user.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ApiKeyRequestDto.kt` | `crates/server/src/api/rest/user.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/AuthenticationActivityDto.kt` | `crates/server/src/api/rest/user.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/AuthorDto.kt` | `crates/core/src/dto/mod.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/BookDto.kt` | `crates/core/src/dto/book.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/BookImportBatchDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/BookMetadataUpdateDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ClientSettingDto.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ClientSettingDto.kt` | `crates/server/src/api/rest/client_settings.rs`, `crates/db/src/dao/client_settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/CollectionCreationDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/CollectionDto.kt` | `crates/core/src/dto/collection.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/CollectionUpdateDto.kt` | TODO |
@@ -432,7 +432,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/PageHashKnownDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/PageHashMatchDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/PageHashUnknownDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/PasswordUpdateDto.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/PasswordUpdateDto.kt` | `crates/server/src/api/rest/user.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/R2Positions.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ReadListCreationDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ReadListDto.kt` | `crates/core/src/dto/collection.rs` |
@@ -444,8 +444,8 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/SeriesCoverDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/SeriesDto.kt` | `crates/core/src/dto/series.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/SeriesMetadataUpdateDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/SettingsDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/SettingsUpdateDto.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/SettingsDto.kt` | `crates/server/src/api/rest/settings.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/SettingsUpdateDto.kt` | `crates/server/src/api/rest/settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/TachiyomiReadProgressDto.kt` | `crates/core/src/dto/read_progress.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/TachiyomiReadProgressUpdateDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/TachiyomiReadProgressV2Dto.kt` | `crates/core/src/dto/read_progress.rs` |
@@ -453,18 +453,18 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ThumbnailReadListDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ThumbnailSeriesCollectionDto.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ThumbnailSeriesDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ThumbnailSizeDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/UserCreationDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/UserDto.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/UserUpdateDto.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/ThumbnailSizeDto.kt` | `crates/core/src/model/thumbnail.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/UserCreationDto.kt` | `crates/server/src/api/rest/user.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/UserDto.kt` | `crates/server/src/api/rest/dto.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/UserUpdateDto.kt` | `crates/server/src/api/rest/user.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/WebLinkDto.kt` | `crates/core/src/dto/mod.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ErrorHandlingControllerAdvice.kt` | `crates/server/src/web/error.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/FileSystemController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/FontsController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/HistoricalEventController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/LibraryController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/LoginController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/OAuth2Controller.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/LoginController.kt` | `crates/server/src/api/rest/login.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/OAuth2Controller.kt` | `crates/server/src/api/rest/oauth2.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/PageHashController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReadListController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReferentialV1Controller.kt` | TODO |
@@ -472,21 +472,21 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReleaseController.kt` | `crates/server/src/api/rest/release.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesCollectionController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/SettingsController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/SettingsController.kt` | `crates/server/src/api/rest/settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SyncPointController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/TaskController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/TransientBooksController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/UserController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/UserController.kt` | `crates/server/src/api/rest/user.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/v3/ApiV3ErrorHandlingControllerAdvice.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/v3/ReferentialV3Controller.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/Utils.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/WebPubGenerator.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/apprunner/ListUsersRunner.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/apprunner/PasswordResetRunner.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/apprunner/ListUsersRunner.kt` | `crates/server/src/background.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/apprunner/PasswordResetRunner.kt` | `crates/server/src/background.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/mvc/IndexController.kt` | `crates/server/src/mvc/index.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/mvc/ResourceNotFoundController.kt` | `crates/server/src/mvc/mod.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/scheduler/AuthenticationActivityCleanupController.kt` | TODO |
-| `main/kotlin/org/gotson/komga/interfaces/scheduler/InitialUserController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/scheduler/AuthenticationActivityCleanupController.kt` | `crates/service/src/authentication_activity.rs` |
+| `main/kotlin/org/gotson/komga/interfaces/scheduler/InitialUserController.kt` | `crates/service/src/initial_users.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/MetricsPublisherController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/PeriodicScannerController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/scheduler/SearchIndexController.kt` | TODO |

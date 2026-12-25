@@ -109,3 +109,25 @@ The On Deck query returns the same books, but two of its conditions are differen
 
 - Alternative: copy the built files out of the Komga image. Smaller and exact, but it depends on an image of the version being published.
 - To reverse: run `npm run build` directly in the Dockerfile.
+
+## Refused requests don't store sessions
+
+Komga stores a session for most requests without a user, so anyone who can reach the server can fill the database. Here these clients get a cookie of the same form, but nothing is stored. Only a login with OAuth2 needs a session before the user is known: it is stored for at most an hour.
+
+- Alternative: store them like Komga, or don't send the cookie.
+- To reverse: create the session in `send_unknown_session`, in `crates/server/src/web/authentication.rs`.
+
+## Remember-me settings are used at once
+
+In Komga, a new key or duration for remember-me cookies is only used after a restart. Someone who renews the key wants to end all logins, so it is used immediately.
+
+- Alternative: read them once at startup, like Komga.
+- To reverse: keep a copy of both settings in `AppState`, and use it in `crates/server/src/web/remember_me.rs`.
+
+## OAuth2 without a library
+
+The login with OAuth2 and OpenID Connect is about 500 lines of our own code, on top of the HTTP client and the cryptography which are already used for TLS. ID tokens must be signed with RS256, like in Komga.
+
+- Reason: error codes, defaults, and checks have to be the same as with Spring Security. A library has its own, and brings another implementation of RSA.
+- Alternative: the `openidconnect` crate.
+- To reverse: replace `login` and `authorization_request` in `crates/server/src/web/oauth2.rs`. The tests in `crates/server/tests/api/oauth2.rs` don't depend on the implementation.

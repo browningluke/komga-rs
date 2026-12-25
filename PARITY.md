@@ -42,6 +42,17 @@
 - `/index.html` and `/index-next.html` don't have the attributes of Thymeleaf. The pages used by browsers are the same.
 - Secrets are masked in the log of requests, and bodies are not logged.
 - Some headers of errors differ: `Connection: close` is not sent with 400 and 500, `Last-Modified` is not repeated, and errors on paths of the web interface don't have `Content-Language`.
+- Requests without a user get a session cookie when they are refused, like with Komga, but the session is not stored. The cookie is sent again with each refusal.
+- After a password by HTTP Basic, `remember-me` is only read from the URL, not from a form in the body.
+- A new key or duration for remember-me cookies is used at once. Komga needs a restart.
+- Passwords longer than 72 bytes are refused with status 400 instead of 500.
+- Sessions of a user which were ended by a change of their rights are also refused for Kobo and KOReader. Komga accepts them until they are used on another path.
+- `/api/v1/login/set-cookie` with an API key returns the cookie once instead of twice.
+- OAuth2 providers are listed in the order of the configuration. In Komga, the order comes from a hash table.
+- The metadata of an OAuth2 provider with `issuer-uri` are read at the first login. Komga doesn't start when the provider is not available.
+- When the answer of an OAuth2 provider is not valid, users go back to the login page with an error code. Komga returns an error 500 in some cases.
+- OAuth2 clients with another grant type than `authorization_code`, or which authenticate with a JWT, are refused at startup.
+- Labels of users can be in another order. In Komga, the order comes from a hash table.
 - Emoji in JSON are written as they are, not as `\uD83D\uDC1B`. The value is the same, but the `ETag` is not.
 
 ## Verification
