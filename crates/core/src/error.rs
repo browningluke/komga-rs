@@ -24,6 +24,8 @@ pub enum Error {
     #[error("{0}")]
     EntryNotFound(String),
     #[error("{0}")]
+    IndexOutOfBounds(String),
+    #[error("{0}")]
     Configuration(String),
     #[error("{0}")]
     InvalidArgument(String),

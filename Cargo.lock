@@ -1637,6 +1637,7 @@ name = "komga-search"
 version = "1.30.3"
 dependencies = [
  "icu_properties",
+ "komga-core",
  "levenshtein_automata",
  "serde_json",
  "tantivy",

@@ -51,7 +51,7 @@ quick-xml = { version = "0.43", features = ["serialize"] }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream"] }
 rust-embed = "8"
-rxing = { version = "0.9", default-features = false }
+rxing = { version = "0.9", default-features = false, features = ["decoders", "encoding_rs", "oned"] }
 scraper = "0.29"
 sea-query = "1"
 sea-query-sqlx = { version = "0.9", features = ["sqlx-sqlite", "sqlx-postgres", "with-chrono", "postgres-array"] }
