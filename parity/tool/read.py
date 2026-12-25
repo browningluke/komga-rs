@@ -74,6 +74,8 @@ def main():
         for left, right in saved["pairs"]:
             ids.pair(left, right)
     comparator = Comparator(since, ids, key_order=not options.rollback)
+    if not requests(options.filter):
+        sys.exit("no case matches the filter")
     report = Report(f"{'rollback' if options.rollback else 'read'}-{options.db}")
     mutator = Mutator() if options.mutate else None
 

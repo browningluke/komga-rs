@@ -102,3 +102,10 @@ The original writes long lists of values to a temporary table. Here they are bou
 The On Deck query returns the same books, but two of its conditions are different. With 100,000 books, the ones of the original need several seconds with SQLite, and minutes with PostgreSQL.
 
 - To reverse: use the conditions of the original in `crates/db/src/dao/book_common.rs`.
+
+## The web interfaces are built without type checking
+
+`docker/webui.Dockerfile` removes the type checker from the build of the legacy interface. It needs more than 4 GB of memory, and does not change the result: these are unmodified copies, already checked upstream. `./dev parity webui` compares the built files with the ones of Komga.
+
+- Alternative: copy the built files out of the Komga image. Smaller and exact, but it depends on an image of the version being published.
+- To reverse: run `npm run build` directly in the Dockerfile.

@@ -162,7 +162,7 @@ def requests(filters=()):
                             url = full + (("&" if "?" in full else "?") + query if query else "")
                             request = {"file": file, "op": template(method, full, operations), "method": method, "path": url, "user": user, "headers": headers, "body": body or None,
                                        **{k: case[k] for k in ("serial", "stream", "type", "unordered", "unordered_postgres", "ignore", "etag") if k in case}}  # fmt: skip
-                            text = f"{file} {request['op']} {user} {method} {url} {body}"
+                            text = f"{file} {request['op']} {operations.all.get(request['op'], '')} {user} {method} {url} {body}"
                             if not filters or any(f in text for f in filters):
                                 out.append(request)
     return out

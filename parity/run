@@ -13,7 +13,8 @@
 #   ./dev parity clean     remove the volumes of this tool
 # Options:
 #   --db sqlite|postgres   default: sqlite
-#   --filter TEXT          only cases or sequences containing TEXT, can be repeated
+#   --filter TEXT          only cases with TEXT in the file name, operation, user, or request, and
+#                          only sequences with TEXT in the file name. Can be repeated
 #   --left IMAGE           default: the original server
 #   --right IMAGE          default: komga-rs
 #   --left-command CMD, --right-command CMD   replace the arguments of the image
@@ -226,5 +227,5 @@ case $mode in
     done; done
     exit $status ;;
   clean) docker volume ls -q --filter label=komga-rs | grep "^$prefix-" | xargs docker volume rm ;;
-  *) sed -n '2,26p' run ;;
+  *) awk 'NR > 1 { if (!/^#/) exit; print }' run ;;
 esac

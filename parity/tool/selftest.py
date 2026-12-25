@@ -46,6 +46,14 @@ class Compare(unittest.TestCase):
             self.assertEqual(self.kinds(response(a), response(b)), kinds, (a, b))
         self.assertEqual(self.kinds(response("[1,2]"), response("[2,1]"), unordered=["$"]), [])
 
+    def test_unordered_with_recent_dates(self):
+        def items(*names):
+            times = [(NOW + datetime.timedelta(milliseconds=i)).isoformat() + "Z" for i in range(len(names))]
+            return response([{"a": t, "name": n} for t, n in zip(times, names)])
+
+        self.assertEqual(self.kinds(items("x", "y", "z"), items("z", "x", "y"), unordered=["$"]), [])
+        self.assertEqual(self.kinds(items("x", "y"), items("y", "w"), unordered=["$"]), ["value"])
+
     def test_dates(self):
         def dates(a, b):
             return self.kinds(response({"d": a}), response({"d": b}))

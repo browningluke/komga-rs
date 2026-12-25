@@ -35,6 +35,8 @@ def main():
     pool = ThreadPoolExecutor(2)
 
     steps = [s for s in load("sequences", "step") if not options.filter or any(f in s[0] for f in options.filter)]
+    if not steps:
+        sys.exit("no sequence matches the filter")
     began, last = time.time(), None
     for file, step in steps:
         if last and file != last:

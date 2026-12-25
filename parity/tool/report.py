@@ -20,6 +20,9 @@ class Report:
             self.failures[group].append((title, diffs, detail or {}))
 
     def finish(self, examples=3):
+        if not self.count:
+            print("nothing was compared: no case matches the filter")
+            return 2
         high = low = 0
         for group in sorted(self.failures, key=lambda g: g.split(" ")[::-1]):
             entries = self.failures[group]

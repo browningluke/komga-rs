@@ -260,7 +260,8 @@ class Comparator:
                 x, y = parse_json(a), parse_json(b)
                 paths = ["$.violations", *options.get("unordered", []), *(options.get("unordered_postgres", []) if DB == "postgres" else [])]
                 same = x == y
-                found = self.values(unordered(x, paths), unordered(y, paths))
+                # recent dates and generated ids must not decide the order
+                found = self.values(unordered(x, paths, lambda v: self.reduce(canonical(v), self.ids.to_right)), unordered(y, paths, lambda v: self.reduce(canonical(v), None)))
                 if not found and same and self.key_order and not DATE.search(a.decode()) and self.ids.to_right(a.decode()) != b.decode():
                     found = [Diff("json text", "", *first_difference(a, b), LOW)]
                 return found
@@ -341,7 +342,7 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, default=str)
 
 
-def unordered(value, paths):
+def unordered(value, paths, key):
     """Sorts the arrays at the paths, like $.a.b"""
 
     def walk(v, where):
@@ -349,7 +350,7 @@ def unordered(value, paths):
             return {k: walk(x, f"{where}.{k}") for k, x in v.items()}
         if isinstance(v, list):
             items = [walk(x, where + "[]") for x in v]
-            return sorted(items, key=canonical) if where in paths or where.rpartition(".")[2] in CHILD_LISTS else items
+            return sorted(items, key=key) if where in paths or where.rpartition(".")[2] in CHILD_LISTS else items
         return v
 
     return walk(value, "$")
