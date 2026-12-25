@@ -189,6 +189,7 @@ When a one-shot is converted or gets another extension, the address of its serie
 
 - Reason: Komga only changes the book. The next scan moves the series to the trash and adds a new one, without the read progress, the metadata, and the lists.
 - To reverse: remove `update_oneshot_series` in `crates/service/src/book_converter.rs`, and don't copy `oneshot`.
+
 ## Requests for pages share 256 MB of memory
 
 - Choice: pages, page thumbnails, conversions, and files inside of EPUB wait until their estimated memory fits in a budget of 256 MB. An image which needs more runs alone. The work of clients which disconnect is stopped, or never started.

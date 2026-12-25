@@ -404,7 +404,7 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/ReadProgressDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/persistence/SeriesDtoRepository.kt` | n/a: interface with a single implementation |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/AnnouncementController.kt` | `crates/server/src/api/rest/announcement.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/BookController.kt` | TODO |
+| `main/kotlin/org/gotson/komga/interfaces/api/rest/BookController.kt` | `crates/server/src/api/rest/book.rs`, `crates/server/src/api/rest/book_import.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ClaimController.kt` | `crates/server/src/api/rest/claim.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ClientSettingsController.kt` | `crates/server/src/api/rest/client_settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/dto/AlternateTitleDto.kt` | `crates/core/src/dto/mod.rs` |
@@ -473,7 +473,6 @@ Paths are relative to `komga/src`. The Rust column is a path in this repository,
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReferentialV2Controller.kt` | `crates/server/src/api/rest/referential_v2.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/ReleaseController.kt` | `crates/server/src/api/rest/release.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesCollectionController.kt` | `crates/server/src/api/rest/series_collection.rs` |
-| `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesController.kt` | TODO |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SeriesController.kt` | `crates/server/src/api/rest/series.rs`, `crates/server/src/api/search.rs`, `crates/server/src/web/download.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SettingsController.kt` | `crates/server/src/api/rest/settings.rs` |
 | `main/kotlin/org/gotson/komga/interfaces/api/rest/SyncPointController.kt` | `crates/server/src/api/rest/sync_point.rs` |

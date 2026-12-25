@@ -1,4 +1,4 @@
-//! Ports `BookController.kt`, except for the import. The rest of the endpoints is in [`common_book`].
+//! Ports `BookController.kt`, except for the import, which is in `book_import.rs`. The rest of the endpoints is in [`common_book`].
 use crate::api::common_book::{
     self, ALL, PageRequest, check_content_restriction, find_book, find_book_with_media, get_book_last_modified,
     page_error,
@@ -54,6 +54,7 @@ pub fn router() -> Router<AppState> {
     let json = Router::new()
         .route("/api/v1/books", get(get_all_books_deprecated))
         .route("/api/v1/books/list", post(get_books).get(unknown_book))
+        .route("/api/v1/books/import", get(unknown_book))
         .route("/api/v1/books/latest", get(get_books_latest))
         .route("/api/v1/books/ondeck", get(get_books_on_deck))
         .route("/api/v1/books/duplicates", get(get_books_duplicates))

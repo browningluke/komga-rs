@@ -269,6 +269,23 @@ async fn users_without_access_or_role_are_refused() {
 }
 
 #[tokio::test]
+async fn names_of_other_endpoints_are_not_books() {
+    let server = Server::new(&[]).await;
+    for path in [
+        "books/list",
+        "books/metadata",
+        "books/thumbnails",
+        "books/import",
+        "series/list",
+    ] {
+        let answer = server
+            .send_as(&user(DEFAULT_ROLES), Method::GET, &format!("/api/v1/{path}"), "")
+            .await;
+        assert_eq!(answer.status, 404, "{path}");
+    }
+}
+
+#[tokio::test]
 async fn given_media_not_ready_when_getting_book_then_returns_not_found() {
     let server = Server::new(&[]).await;
     let library = add_library(&server, "1").await;
