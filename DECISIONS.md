@@ -175,7 +175,7 @@ Each client of `/sse/v1/events` can be 4 MB of events late, which is about 40,00
 - Alternative: leave out events without telling the client, which would then show old data.
 - To reverse: change `MAX_QUEUE_SIZE` and `push` in `crates/server/src/api/sse.rs`.
 
-## Files of users are only deleted at the end
+## 26. Files of users are only deleted at the end
 
 Imports, conversions, and the removal of pages first write a hidden temporary file next to the destination, read it again, and compare it. Then the file is renamed and the database is changed together. The old file, or the source of a move, is only deleted after that.
 
@@ -183,7 +183,7 @@ Imports, conversions, and the removal of pages first write a hidden temporary fi
 - Consequence: an upgrade needs space for both files until it's finished.
 - To reverse: no reason to. The result is the same when nothing fails.
 
-## One-shots are kept after a conversion
+## 27. One-shots are kept after a conversion
 
 When a one-shot is converted or gets another extension, the address of its series changes too.
 
