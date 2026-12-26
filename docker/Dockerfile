@@ -80,26 +80,44 @@ COPY --from=downloads /pdfium/lib/libpdfium.so /usr/local/lib/
 COPY --from=downloads /pdfium/LICENSE /pdfium/licenses /usr/share/doc/pdfium/
 COPY --from=downloads /kepubify /usr/bin/kepubify
 
-FROM libraries AS native-check
+# Only the files which are needed: the image has no shell and no other programs
+FROM libraries AS files
+COPY --from=build /komga /app/komga
+RUN set -e; \
+    mkdir -p /files; \
+    # with the libraries that libraries need. The plugins and PDFium are loaded by their path \
+    ldd /app/komga /usr/local/lib/libpdfium.so /usr/lib/*/libheif/plugins/*.so > /ldd; \
+    ! grep "not found" /ldd; \
+    libraries=$(grep -oE '/[^ :]+\.so[^ :]*' /ldd | sort -u); \
+    packages=$(for file in $libraries; do dpkg -S "$(realpath "$file")" 2>/dev/null || true; done | cut -d: -f1 | sort -u); \
+    cp -L --parents -t /files $libraries \
+      $(printf '/usr/share/doc/%s/copyright ' $packages ca-certificates tzdata) /usr/share/common-licenses/* \
+      /etc/ssl/certs/ca-certificates.crt /etc/passwd /etc/group /etc/nsswitch.conf /usr/bin/kepubify; \
+    cp -a --parents -t /files /usr/share/zoneinfo /usr/share/doc/pdfium; \
+    install -d -m 1777 /files/tmp
+
+FROM scratch AS native-check
+COPY --from=files /files /
 COPY --from=build-native-check /native-check /native-check
 COPY crates/media/tests/fixtures /fixtures/media
 COPY tests/fixtures /fixtures/upstream
 ENTRYPOINT ["/native-check", "/fixtures"]
 
 # the default
-FROM libraries
+FROM scratch
 ARG VERSION
 VOLUME /config
 WORKDIR /app
+COPY --from=files /files /
 COPY --from=webui /public ./public
 COPY --from=swagger-ui /public ./public
 COPY --from=build /komga ./komga
-# C.UTF-8 is part of the C library. The original has en_US.UTF-8, but nothing depends on the language.
-ENV KOMGA_CONFIGDIR=/config KOMGA_WEBUI_DIR=/app/public LANG=C.UTF-8 LC_ALL=C.UTF-8
+ENV KOMGA_CONFIGDIR=/config KOMGA_WEBUI_DIR=/app/public PATH=/usr/bin
 # same as the original, where the profile is a system property
 ENTRYPOINT ["/app/komga", "--spring.profiles.include=docker", "--spring.config.additional-location=file:/config/"]
 EXPOSE 25600
 LABEL org.opencontainers.image.title="komga-rs" \
+      org.opencontainers.image.source="https://github.com/browningluke/komga-rs" \
       org.opencontainers.image.description="Media server for comics/mangas/BDs/magazines/eBooks with API, OPDS, Kobo Sync and KOReader Sync support" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="$VERSION"

@@ -33,9 +33,11 @@ for path in / /index-next.html /swagger-ui/index.html; do
   [ "$(status "$path")" = 200 ] || fail "$path: $(status "$path")"
 done
 [ "$(status /api/v2/users/me)" = 401 ] || fail "/api/v2/users/me: $(status /api/v2/users/me)"
-docker exec $name test -s /config/logs/komga.log || fail "/config is not used"
+# the image has no other programs. The same user is needed to see the files of the server
+inside() { docker run --rm --label komga-rs --pid container:$name --user 1234:1234 debian:trixie-slim "$@"; }
+inside test -s /proc/1/root/config/logs/komga.log || fail "/config is not used"
 sleep 10
-echo "memory: $(docker exec $name awk '/VmHWM|VmRSS/ { printf "%s %d MB  ", $1, $2 / 1024 }' /proc/1/status)"
+echo "memory: $(inside awk '/VmHWM|VmRSS/ { printf "%s %d MB  ", $1, $2 / 1024 }' /proc/1/status)"
 start=$(now); docker stop $name >/dev/null
 [ "$(docker inspect -f '{{.State.ExitCode}}' $name)" = 0 ] || fail "exit code $(docker inspect -f '{{.State.ExitCode}}' $name)"
 echo "stopped after $(($(now) - start)) ms"

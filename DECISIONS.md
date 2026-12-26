@@ -141,11 +141,11 @@ The login with OAuth2 and OpenID Connect is about 700 lines of our own code, on 
 - Alternative: never copy the sessions of Komga.
 - To reverse: remove `sessions.sqlite` from `SOURCES` in `crates/db/src/copy_to_postgresql.rs`.
 
-## 21. The language of the image is C.UTF-8
+## 21. The language of the image is not set
 
-The image of Komga sets `en_US.UTF-8`, which needs another package. `C.UTF-8` is part of Debian, and nothing here depends on the language.
+The image of Komga sets `en_US.UTF-8`, which needs another package. Nothing here depends on the language.
 
-- To reverse: install `locales` and generate `en_US.UTF-8` in `docker/Dockerfile`.
+- To reverse: copy a locale to the image in `docker/Dockerfile`, and set `LANG`.
 
 ## 22. Kepubify has a fixed version
 
@@ -350,3 +350,12 @@ When users change their own password, all their sessions are deleted, except the
 - Alternative: support them. Imports have several formats, and nothing in the documentation of Komga needs them.
 - Other unknown settings are still ignored, like in Komga.
 - To reverse: remove `refuse_unsupported` in `crates/core/src/config/sources.rs`.
+
+## 46. The image is based on nothing
+
+The image starts from `scratch`: it has the server, the libraries it uses from Debian, their licenses, `kepubify`, the certificates, and the time zones.
+
+- Reason: it is the smallest base, and programs which don't exist can't be used in an attack.
+- Consequence: there is no shell in the container, and no `curl` or `wget`, which the image of Komga has. Health checks which run them have to be removed.
+- Alternative: Alpine. It has another C library, for which PDFium and the libraries for images would have to be changed.
+- To reverse: use `FROM libraries` for the last stage in `docker/Dockerfile`.
