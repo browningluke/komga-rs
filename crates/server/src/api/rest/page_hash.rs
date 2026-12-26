@@ -100,12 +100,12 @@ async fn get_unknown_page_hash_thumbnail(
 ) -> Result<Response, ApiError> {
     let resize = params.opt_int("resize")?;
     principal.require(UserRole::Admin)?;
-    let resize = resize
-        .map(|size| u32::try_from(size).ok().filter(|s| *s > 0))
-        .map(|size| size.ok_or_else(|| ApiError::internal("the size must be positive")))
-        .transpose()?;
-    let page = page_hash_lifecycle::get_page(&state.services, &page_hash, resize).await?;
+    let resize = resize.map(|size| u32::try_from(size).ok().filter(|s| *s > 0));
+    let page = page_hash_lifecycle::get_page(&state.services, &page_hash, resize.flatten()).await?;
     let page = page.ok_or(StatusCode::NOT_FOUND)?;
+    if resize == Some(None) {
+        return Err(ApiError::internal("the size must be positive"));
+    }
     let content_type = media_type_or_default(Some(&page.media_type));
     Ok(([(header::CONTENT_TYPE, content_type)], page.bytes).into_response())
 }

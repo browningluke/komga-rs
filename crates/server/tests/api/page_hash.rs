@@ -123,10 +123,11 @@ async fn duplicates_are_listed_marked_and_deleted() {
     let wrong = send(Method::GET, "?action=nope", "").await;
     assert_eq!(wrong.status, 400);
     assert!(wrong.body.contains("model.PageHashKnown$Action]"), "{}", wrong.body);
-    assert_eq!(
-        send(Method::GET, "/unknown/same/thumbnail?resize=0", "").await.status,
-        500
-    );
+    // the size is only used when there is a page
+    for hash in ["same", "nope"] {
+        let path = format!("/unknown/{hash}/thumbnail?resize=0");
+        assert_eq!(send(Method::GET, &path, "").await.status, 404);
+    }
     let thumbnail = send(Method::GET, "/same/thumbnail", "").await;
     assert_eq!(
         (thumbnail.header("content-type"), thumbnail.body.len()),
