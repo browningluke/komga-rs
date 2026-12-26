@@ -118,7 +118,6 @@
 - Books converted for Kobo devices are kept for 5 minutes after they were last used, like in Komga, but at most 10 of them. Two books are converted at the same time, the others wait.
 - Requests with more than 16 KB of headers are refused with status 431. Komga refuses them above 8 KB, with status 400.
 - The address, the user agent, and the email in the authentication activity are cut after 512 characters.
-- KOReader only finds books which the user can see. Others are like unknown ones, with status 404, and don't count when several books have the same hash. Komga doesn't check libraries and restrictions there.
 - The lists of values of API v1 (genres, tags, authors, publishers, and so on), and the publishers of `/opds/v2/libraries/browse`, only have the values of series which the user can see. Komga only checks the libraries, and also shows the values of series which are hidden by age or label.
 - The cookie `komga-remember-me` has `SameSite=Lax`. Komga doesn't set it, and browsers have different defaults.
 - The event stream ends after `SessionExpired`, when the rights of a user change, or when the user is deleted. In Komga, it goes on with the former rights for up to an hour.

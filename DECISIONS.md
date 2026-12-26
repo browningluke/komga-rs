@@ -220,13 +220,14 @@ Items are marked once the response is ready, after the answer of the Kobo store.
 - Consequence: a device can get an item twice, which changes nothing for it.
 - To reverse: call `mark_synced` right after `find_items_to_sync` in `crates/server/src/api/kobo.rs`.
 
-## 32. Hidden content is hidden everywhere
+## 32. Lists of values leave out what is hidden
 
-KOReader, the lists of values of API v1, and the publishers of OPDS v2 apply the libraries and restrictions of the user, like all the other endpoints.
+The lists of values of API v1, and the publishers of OPDS v2 apply the libraries and restrictions of the user, like all the other endpoints.
 
-- Reason: Komga forgets them there. Users can see the names of hidden publishers, authors, and tags, and can find out which files exist.
-- Consequence: only users with restrictions get other answers than with Komga. For KOReader, a hidden book has status 404 and not 403, so that it can't be told apart from an unknown one.
-- To reverse: use `find_all_by_hash_koreader` directly in `crates/server/src/api/kosync.rs`, and remove the restrictions from `select_values` in `crates/db/src/dao/referential.rs`.
+- Reason: Komga forgets them there. Users can see the names of hidden publishers, authors, and tags.
+- Consequence: only users with restrictions get other answers than with Komga.
+- KOReader doesn't check them, like Komga: a book is found by the hash of its file, so whoever asks already has it. Refusing it would stop the sync of people who read their own copy.
+- To reverse: remove the restrictions from `select_values` in `crates/db/src/dao/referential.rs`.
 
 ## 33. Event streams end when the rights of a user change
 

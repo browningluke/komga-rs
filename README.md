@@ -53,6 +53,10 @@ Apps, readers, and scripts which work with Komga should work without any change.
 
 - **Guessing passwords is limited.** After 10 different wrong passwords for one user from the same address, other passwords are refused with status 429 for 5 minutes, also the right one. Trying the same wrong password again doesn't count, so a device with an old password doesn't lock you out. Sessions and API keys keep working, and with them Kobo and KOReader. Komga has no limit.
 - **Changing your password logs out your other devices.** Only the one you used stays logged in. In Komga, all of them stay logged in, also the one of someone who knew the old password. API keys stay valid in both.
+- **Hidden content is also hidden in lists.** Users with restrictions don't see genres, tags, authors, and publishers which only belong to series hidden from them. Komga shows these names in some lists.
+- **"Remember me" doesn't work inside of other sites.** When Komga is shown in a page of another domain, users may have to log in more often. In exchange, other sites can't use this login to send requests, for example to empty the trash.
+- **Books have size limits**, far above those of real ones: 256 MB for a page, 64 MB for an HTML file of an EPUB, 10 MB for `ComicInfo.xml` and `series.json`. A small file made on purpose can otherwise fill the memory. Pages above the limit are refused like damaged ones, the rest of the book works.
+- **Unexpected errors don't show their cause.** The message of a status 500 is always "Internal Server Error", the cause is in the log. In Komga, it can have paths or SQL. Other errors, and codes like `ERR_1015`, are the same.
 
 ## Switching from Komga, and back
 
