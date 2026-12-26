@@ -90,7 +90,7 @@
 - If the server is killed in the last step of a conversion or an upgrade to another name, both the old and the new file can be there. The next scan adds the second one as another book.
 - Books and series in the trash can't delete, convert, or rename a file. In Komga, deleting one removes the file at its former address, also when it belongs to another book now.
 - Images which also belong to another book are kept when a book is upgraded or deleted: `Book-1.jpg` is an image of `Book` and of `Book-1`. Komga deletes them.
-- When a scan can't read some files or directories, what is there stays as it was, and the trash is not emptied automatically. Komga moves these books to the trash, and can delete them for good in the same scan. A mount point inside of a library which is empty gives no error, and can't be told apart from deleted books.
+- When a scan can't read some files or directories, what is there stays as it was, and the trash is not emptied automatically if there are known books. Komga moves these books to the trash, and can delete them for good in the same scan. A mount point inside of a library which is empty gives no error, and can't be told apart from deleted books.
 - Deleted books without a hash are restored when a file with the same address, size, and date is found again. In Komga they are lost.
 - The read progress of a book is not changed when its new file can't be analyzed, for example because it's not complete yet. When it can be analyzed later, the page is kept if it still exists. Komga goes back to the first page.
 - The result of an analysis is ignored when the file has changed meanwhile. Komga keeps the pages of the former file.

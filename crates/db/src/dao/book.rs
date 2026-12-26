@@ -161,6 +161,12 @@ pub async fn find_all_ids_by_library_id(c: &mut Conn, library_id: &str) -> Resul
         .await
 }
 
+/// Also of books in the trash.
+pub async fn find_all_urls_by_library_id(c: &mut Conn, library_id: &str) -> Result<Vec<String>> {
+    c.fetch_column(&select("url", Expr::col("library_id").eq(library_id)))
+        .await
+}
+
 pub async fn exists_by_id(c: &mut Conn, book_id: &str) -> Result<bool> {
     c.exists(select("id", Expr::col("id").eq(book_id))).await
 }

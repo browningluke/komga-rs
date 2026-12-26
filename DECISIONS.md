@@ -297,10 +297,11 @@ These were found in a review, and are the same as in Komga: passwords can be cha
 
 ## 40. Files which can't be read are not missing
 
-A scan remembers which files and directories it could not read. The books which are there are not moved to the trash, and with "empty trash after scan", the trash is not emptied by this scan. The log says which path it was.
+A scan remembers which files and directories it could not read. The books which are there are not moved to the trash, and with "empty trash after scan", the trash is not emptied by this scan. The log has the name of such a book. Paths without known books don't matter.
 
 - Reason: a drive which fails or refuses access in the middle of a scan looks like deleted books. Komga deletes their read progress, metadata, and lists for good in the same scan.
-- Consequence: when a directory can never be read, like `lost+found` at the root of a disk, the trash of this library is never emptied automatically. Adding the directory to the exclusions of the library solves it.
+- Consequence: when a directory with known books can never be read again, the trash of this library is not emptied automatically. Emptying it by hand solves it, or adding the directory to the exclusions of the library. Directories which never had books, like `lost+found` at the root of a disk, change nothing.
+- Consequence: a book which was moved to such a directory is lost, like in Komga.
 - Limit: a volume which is not mounted inside of a library is an empty directory, without an error. With this option, the books of such a volume are lost, like in Komga. Use one library for each volume, or empty the trash by hand.
 - To reverse: remove `unreadable` from `ScanResult` in `crates/core/src/model/series.rs`.
 

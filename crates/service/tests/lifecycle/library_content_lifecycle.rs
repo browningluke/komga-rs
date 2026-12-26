@@ -1250,6 +1250,25 @@ async fn given_a_directory_which_can_not_be_read_when_scanning_then_its_books_ar
     .await;
 }
 
+/// Like `lost+found` at the root of a disk.
+#[tokio::test]
+async fn given_a_directory_without_books_which_can_not_be_read_when_scanning_then_the_trash_is_emptied() {
+    on_library(async |s, mut library, root| {
+        empty_trash_after_scan(&s, &mut library).await;
+        write(&root.join("series/book1.cbz"), "1");
+        let deleted = write(&root.join("series/book2.cbz"), "2");
+        // the start of the name is not enough
+        write(&root.join("lost+found2/book3.cbz"), "3");
+        std::os::unix::fs::symlink("x".repeat(300), root.join("lost+found")).unwrap();
+        scan(&s, &library).await;
+        std::fs::remove_file(deleted).unwrap();
+        set_date(&root.join("series"), next_date());
+        scan(&s, &library).await;
+        assert_eq!(partition_books(&all_books(&s).await), (vec!["book1", "book3"], vec![]));
+    })
+    .await;
+}
+
 /// Without hashes, Komga adds a book again each time its drive is back.
 #[tokio::test]
 async fn given_a_book_without_hash_which_was_deleted_twice_when_restoring_then_the_last_one_is_used() {

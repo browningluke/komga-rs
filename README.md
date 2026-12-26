@@ -58,6 +58,17 @@ Apps, readers, and scripts which work with Komga should work without any change.
 - **Books have size limits**, far above those of real ones: 256 MB for a page, 64 MB for an HTML file of an EPUB, 10 MB for `ComicInfo.xml` and `series.json`. A small file made on purpose can otherwise fill the memory. Pages above the limit are refused like damaged ones, the rest of the book works.
 - **Unexpected errors don't show their cause.** The message of a status 500 is always "Internal Server Error", the cause is in the log. In Komga, it can have paths or SQL. Other errors, and codes like `ERR_1015`, are the same.
 
+### Protection of your files and data
+
+Komga can lose books, read progress, metadata, or lists in these cases:
+
+- **Missing or failing drives.** With "empty trash after scan", the trash is not emptied when a scan finds no books at all, or can't read a directory with known books. Komga deletes their data for good in the same scan. If you really deleted all books of a library, empty its trash by hand.
+- **This doesn't protect a drive which is mounted inside of a library.** When it's missing, its directory is empty, like after deleting the books, and their data is lost like in Komga. Use one library for each drive, or turn off "empty trash after scan".
+- **Imports, conversions, and removed pages.** The new file is written and checked before the old one is deleted, so a full disk or a crash doesn't lose both. This needs space for both files for a moment. Books which can't be converted without a loss are refused.
+- **One-shots** keep their read progress, metadata, and lists when they are converted.
+- **Databases of a newer version** of Komga are refused at the start. Komga opens them with a warning in the log.
+- Many smaller cases are in [PARITY.md](PARITY.md), for example `Book-1.jpg`, which is not deleted together with `Book` anymore when it belongs to `Book-1`.
+
 ## Switching from Komga, and back
 
 Both servers use the same databases, as long as they are based on the same version of Komga (see [UPSTREAM.md](UPSTREAM.md)). Try it on a copy of the config directory first, or back it up.

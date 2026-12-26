@@ -94,15 +94,14 @@ pub async fn scan_root_folder(s: &Services, library: &Library, scan_deep: bool) 
     if library.empty_trash_after_scan && is_empty {
         tracing::warn!("No books were found, the trash is not emptied in case the files are only missing for now");
         cleanup_empty_sets(s).await?;
-    } else if library.empty_trash_after_scan && !scan.unreadable.is_empty() {
-        tracing::warn!(
-            "The trash is not emptied, because {} files or directories could not be read, like {}",
-            scan.unreadable.len(),
-            scan.unreadable[0]
-        );
-        cleanup_empty_sets(s).await?;
     } else if library.empty_trash_after_scan {
-        empty_trash_locked(s, library).await?;
+        match find_unreadable_book(s, library, &scan.unreadable).await? {
+            Some(url) => {
+                tracing::warn!("The trash is not emptied, because some books could not be read, like {url}");
+                cleanup_empty_sets(s).await?;
+            }
+            None => empty_trash_locked(s, library).await?,
+        }
     } else {
         cleanup_empty_sets(s).await?;
     }
@@ -131,6 +130,16 @@ fn is_unreadable(url: &str, unreadable: &[String]) -> bool {
         rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
     };
     unreadable.iter().any(is_below)
+}
+
+/// The address of a known book which could not be read, also if it's in the trash. Directories which never had books don't
+/// matter, like `lost+found`.
+async fn find_unreadable_book(s: &Services, library: &Library, unreadable: &[String]) -> Result<Option<String>> {
+    if unreadable.is_empty() {
+        return Ok(None);
+    }
+    let urls = dao::book::find_all_urls_by_library_id(&mut s.read().await?, &library.id).await?;
+    Ok(urls.into_iter().find(|url| is_unreadable(url, unreadable)))
 }
 
 /// Moves to the trash what is not on disk anymore, except what could not be read. Returns the ids of the series which
