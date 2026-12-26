@@ -7,6 +7,7 @@ pub mod error;
 pub mod filters;
 pub mod json;
 pub mod kobo_proxy;
+pub mod login_limit;
 pub mod multipart;
 pub mod negotiation;
 pub mod oauth2;

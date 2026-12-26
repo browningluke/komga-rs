@@ -30,6 +30,7 @@ use komga_media::hash::compute_hash;
 use komga_service::password_encoder::encode_token;
 use komga_service::session_repository::{Session, SessionAttributes, SessionRepository};
 use std::sync::Arc;
+use std::time::Duration;
 
 const BAD_CREDENTIALS: &str = "Bad credentials";
 /// The message of Spring Security.
@@ -129,6 +130,12 @@ impl<'a> Login<'a> {
             let session_name = self.principal.as_ref().map(|p| p.user.email.as_str());
             let name = credentials.as_ref().map(|(name, _)| name.as_str());
             if name.is_none() || name != session_name {
+                if let Some((name, password)) = &credentials {
+                    let limit = &self.state.login_limit;
+                    if let Err(wait) = limit.attempt(name, &self.info.nearest_address, password) {
+                        return Ok(too_many_logins(wait));
+                    }
+                }
                 let Some(user) = self.check_password(credentials).await? else {
                     self.cancel_remember_me();
                     return Ok(basic_entry_point(&self.headers));
@@ -300,6 +307,8 @@ impl<'a> Login<'a> {
         let user = user.filter(|_| is_valid);
         match &user {
             Some(user) => {
+                let limit = &self.state.login_limit;
+                limit.succeeded(&name, &self.info.nearest_address, &password);
                 self.record_success(&KomgaPrincipal::new(user.clone()), "Password")
                     .await
             }
@@ -448,6 +457,13 @@ impl<'a> Login<'a> {
 
 fn shortened(text: &str) -> String {
     text.chars().take(MAX_ACTIVITY_TEXT).collect()
+}
+
+fn too_many_logins(wait: Duration) -> Response {
+    ApiError::new(StatusCode::TOO_MANY_REQUESTS, "Too many failed logins, try again later")
+        .with_header(header::RETRY_AFTER, wait.as_secs() + 1)
+        .before_handler()
+        .into_response()
 }
 
 fn before_handler(response: impl IntoResponse) -> Response {

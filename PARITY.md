@@ -49,6 +49,8 @@
 - Requests without a user get a session cookie when they are refused, like with Komga, but the session is not stored. The cookie is sent again with each refusal.
 - After a password by HTTP Basic, `remember-me` is only read from the URL, not from a form in the body.
 - A new key or duration for remember-me cookies is used at once. Komga needs a restart.
+- After 10 different wrong passwords for one user from the same address, others are refused with status 429 for 5 minutes. Komga has no limit.
+- When users change their own password, their other sessions end. In Komga they go on.
 - Passwords longer than 72 bytes are refused with status 400 instead of 500.
 - Sessions of a user which were ended by a change of their rights are also refused for Kobo and KOReader. Komga accepts them until they are used on another path.
 - `/api/v1/login/set-cookie` with an API key returns the cookie once instead of twice.

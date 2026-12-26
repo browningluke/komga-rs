@@ -1,6 +1,7 @@
 //! Ports `UserController.kt`, and its DTOs.
 use super::dto::UserDto;
 use crate::state::AppState;
+use crate::web::authentication::CurrentSession;
 use crate::web::error::ApiError;
 use crate::web::json::{PageJson, Patch, ValidJson, date_time, zoned_date_time};
 use crate::web::negotiation::{JSON, produces};
@@ -10,7 +11,7 @@ use crate::web::validation::{Validate, Violations};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{delete, get, patch};
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
 use chrono::{DateTime, NaiveDateTime, Utc};
 use indexmap::IndexSet;
 use komga_core::model::{
@@ -96,9 +97,25 @@ impl Validate for PasswordUpdateDto {
     }
 }
 
+/// Users stay logged in when they change their own password, but unlike in the original, only on this device: someone
+/// else could know the old one.
+async fn update_own_password(
+    state: &AppState,
+    user: &KomgaUser,
+    password: &str,
+    session: Option<Extension<CurrentSession>>,
+) -> Result<(), ApiError> {
+    state.user_lifecycle.update_password(user, password, false).await?;
+    let id = session.as_ref().map(|s| s.0.0.as_str());
+    let count = state.sessions.delete_others_by_user_id(&user.id, id).await?;
+    tracing::info!("Deleted {count} other sessions of user: {}", user.email);
+    Ok(())
+}
+
 async fn update_password_for_current_user(
     State(state): State<AppState>,
     principal: KomgaPrincipal,
+    session: Option<Extension<CurrentSession>>,
     ValidJson(new_password): ValidJson<PasswordUpdateDto>,
 ) -> Result<StatusCode, ApiError> {
     if is_demo(&state) {
@@ -106,10 +123,7 @@ async fn update_password_for_current_user(
     }
     // the one of the request can be outdated
     let user = find_user(&state, &principal.user.id).await?;
-    let update = state
-        .user_lifecycle
-        .update_password(&user, &new_password.password, false);
-    update.await?;
+    update_own_password(&state, &user, &new_password.password, session).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -293,6 +307,7 @@ async fn update_user_by_id(
 async fn update_password_by_user_id(
     State(state): State<AppState>,
     principal: KomgaPrincipal,
+    session: Option<Extension<CurrentSession>>,
     Path(id): Path<String>,
     ValidJson(new_password): ValidJson<PasswordUpdateDto>,
 ) -> Result<StatusCode, ApiError> {
@@ -301,12 +316,14 @@ async fn update_password_by_user_id(
         return Err(StatusCode::FORBIDDEN.into());
     }
     let user = find_user(&state, &id).await?;
-    // users stay logged in when they change their own password
-    let expire_sessions = user.id != principal.user.id;
-    let update = state
-        .user_lifecycle
-        .update_password(&user, &new_password.password, expire_sessions);
-    update.await?;
+    if user.id == principal.user.id {
+        update_own_password(&state, &user, &new_password.password, session).await?;
+    } else {
+        let update = state
+            .user_lifecycle
+            .update_password(&user, &new_password.password, true);
+        update.await?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

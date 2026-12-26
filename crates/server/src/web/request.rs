@@ -25,6 +25,8 @@ pub struct Values {
     pub request_uri: String,
     /// Usually an IP address, but this comes from the client when there is a proxy.
     pub remote_address: String,
+    /// The one seen by the last proxy. Clients can't choose it, unless they reach the server without the proxy.
+    pub nearest_address: String,
 }
 
 impl std::ops::Deref for RequestInfo {
@@ -78,6 +80,7 @@ impl Values {
             context_path: context_path.into(),
             path: path.into(),
             request_uri: format!("{context_path}{path}"),
+            nearest_address: remote_address.clone(),
             remote_address,
         };
         if !host.is_empty() {
@@ -127,6 +130,17 @@ impl Values {
         };
         if let Some(address) = address {
             self.remote_address = address.to_string();
+        }
+        // proxies add to the end, after what the client sent. Most of them don't know `Forwarded` and let it through
+        let last = |name: &str| {
+            // not `to_str`: a client could make it fail
+            let value = String::from_utf8_lossy(headers.get_all(name).iter().next_back()?.as_bytes());
+            let last = value.rsplit(',').map(str::trim).find(|v| !v.is_empty());
+            last.map(String::from)
+        };
+        let nearest = last("X-Forwarded-For").or_else(|| directive(&last("Forwarded")?, "for").map(String::from));
+        if let Some(address) = nearest {
+            self.nearest_address = address;
         }
 
         let prefixes: Vec<&str> = headers
@@ -208,7 +222,7 @@ mod tests {
             .map(|(k, v)| {
                 (
                     header::HeaderName::from_bytes(k.as_bytes()).unwrap(),
-                    v.parse().unwrap(),
+                    header::HeaderValue::from_bytes(v.as_bytes()).unwrap(),
                 )
             })
             .collect();
@@ -297,6 +311,24 @@ mod tests {
             ("forwarded", "proto=http", "10.0.0.1"),
         ] {
             assert_eq!(forwarded(&[(name, value)]).unwrap().remote_address, expected);
+        }
+    }
+
+    #[test]
+    fn clients_can_not_choose_the_nearest_address() {
+        let spoofed = ("forwarded", "for=6.6.6.6");
+        for (headers, expected) in [
+            (&[][..], "10.0.0.1"),
+            (&[("x-forwarded-for", "6.6.6.6, 1.2.3.4")], "1.2.3.4"),
+            (
+                &[("x-forwarded-for", "6.6.6.6"), ("x-forwarded-for", "1.2.3.4")],
+                "1.2.3.4",
+            ),
+            (&[spoofed, ("x-forwarded-for", "1.2.3.4")], "1.2.3.4"),
+            (&[("forwarded", "for=6.6.6.6, for=1.2.3.4;proto=http")], "1.2.3.4"),
+            (&[spoofed, ("x-forwarded-for", "é, 1.2.3.4")], "1.2.3.4"),
+        ] {
+            assert_eq!(forwarded(headers).unwrap().nearest_address, expected, "{headers:?}");
         }
     }
 }

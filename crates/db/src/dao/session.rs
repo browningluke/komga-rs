@@ -78,6 +78,16 @@ pub async fn delete(c: &mut Conn, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Deletes the sessions of a user, except one. Returns the number of deleted sessions.
+pub async fn delete_others_by_user_id(c: &mut Conn, user_id: &str, kept_id: Option<&str>) -> Result<u64> {
+    let mut delete = sql::delete("session");
+    delete.and_where(Expr::col("user_id").eq(user_id));
+    if let Some(id) = kept_id {
+        delete.and_where(Expr::col("id").ne(id));
+    }
+    c.execute(&delete).await
+}
+
 /// Returns the number of deleted sessions.
 pub async fn delete_expired(c: &mut Conn, now: NaiveDateTime) -> Result<u64> {
     c.execute(sql::delete("session").and_where(Expr::col("expiry_date").lt(now)))

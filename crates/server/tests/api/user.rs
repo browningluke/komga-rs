@@ -251,20 +251,27 @@ async fn changing_passwords() {
     };
     let body = r#"{"password":"new"}"#;
     let session = login(PASSWORD).await.unwrap();
+    let elsewhere = login(PASSWORD).await.unwrap();
     let is_valid = async |session: &str| {
         let answer = f.server.get("/api/v2/users/me", &[("cookie", session)]).await;
         answer.body.starts_with('{') && answer.status == 200
     };
-    // users stay logged in when they change it themselves
-    let answer = f
-        .server
-        .send_as(&user, Method::PATCH, &format!("{USERS}/me/password"), body)
-        .await;
-    assert_eq!(answer.status, 204);
-    assert!(is_valid(&session).await);
-    assert!(login(PASSWORD).await.is_none() && login("new").await.is_some());
-    // but not when it's someone else
+    // users stay logged in when they change it themselves, but not on other devices
     let path = format!("{USERS}/{}/password", user.id);
+    let mut password = PASSWORD;
+    for own_path in [&format!("{USERS}/me/password"), &path] {
+        let elsewhere = login(password).await.unwrap();
+        let request = Request::patch(own_path).header("content-type", "application/json");
+        let request = request.header("cookie", &session).body(Body::from(body)).unwrap();
+        assert_eq!(f.server.send(request).await.status, 204);
+        assert!(is_valid(&session).await);
+        let answer = f.server.get("/api/v2/users/me", &[("cookie", &elsewhere)]).await;
+        assert_eq!(answer.status, 401);
+        password = "new";
+    }
+    assert!(!is_valid(&elsewhere).await);
+    assert!(login(PASSWORD).await.is_none() && login("new").await.is_some());
+    // nowhere when it's someone else
     assert_eq!(f.send(Method::PATCH, &path, body).await.status, 204);
     assert!(!is_valid(&session).await);
     assert_eq!(f.send(Method::PATCH, &path, r#"{"password":""}"#).await.status, 400);

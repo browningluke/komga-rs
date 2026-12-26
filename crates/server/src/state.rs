@@ -2,6 +2,7 @@
 use crate::api::rest::fonts::Fonts;
 use crate::api::sse::SseEvents;
 use crate::web::kobo_proxy::KoboProxy;
+use crate::web::login_limit::LoginLimit;
 use crate::web::oauth2::ClientRegistrations;
 use komga_core::config::{Config, LogLevel};
 use komga_db::Db;
@@ -38,6 +39,7 @@ pub struct Inner {
     pub sse_events: SseEvents,
     pub sessions: Arc<SessionRepository>,
     pub password_encoder: PasswordEncoder,
+    pub login_limit: LoginLimit,
     pub user_lifecycle: KomgaUserLifecycle,
     pub authentication_activity: AuthenticationActivityRecorder,
     pub oauth2: ClientRegistrations,
@@ -112,6 +114,7 @@ impl AppState {
             events,
             sessions,
             password_encoder,
+            login_limit: LoginLimit::default(),
             oauth2,
             http,
             kobo_proxy,

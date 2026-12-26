@@ -453,3 +453,39 @@ async fn activities_have_a_limited_size() {
         }
     }
 }
+
+/// The original server has no limit.
+#[tokio::test]
+async fn passwords_can_not_be_guessed() {
+    let (server, user) = server().await;
+    let (cookie, _) = server.login().await;
+    let login = async |password: &str, address: &str| {
+        let authorization = basic(EMAIL, password);
+        let forwarded = format!("{password}, {address}");
+        let headers = [("authorization", &*authorization), ("x-forwarded-for", &forwarded)];
+        server.me(&headers).await
+    };
+    // a device with an old password
+    for _ in 0..15 {
+        assert_eq!(login("old", "1.1.1.1").await.status, 401);
+    }
+    // all at once
+    let passwords: Vec<String> = (0..20).map(|i| format!("wrong {i}")).collect();
+    let answers = futures::future::join_all(passwords.iter().map(|p| login(p, "1.1.1.1"))).await;
+    let count = |status| answers.iter().filter(|a| a.status == status).count();
+    assert_eq!((count(401), count(429)), (9, 11));
+
+    let answer = login(PASSWORD, "1.1.1.1").await;
+    assert_eq!(answer.status, 429);
+    assert_eq!(answer.json()["status"], 429);
+    let seconds: u64 = answer.header("retry-after").unwrap().parse().unwrap();
+    assert!((1..=301).contains(&seconds));
+    // everything else still works
+    assert_eq!(login("old", "1.1.1.1").await.status, 401);
+    assert_eq!(login(PASSWORD, "2.2.2.2").await.status, 200);
+    let nearest = ("x-forwarded-for", "1.1.1.1");
+    assert_eq!(server.me(&[("cookie", &cookie), nearest]).await.status, 200);
+    let key = server.state.user_lifecycle.create_api_key(&user, "x").await;
+    let key = key.unwrap().unwrap().key;
+    assert_eq!(server.me(&[("x-api-key", &key), nearest]).await.status, 200);
+}

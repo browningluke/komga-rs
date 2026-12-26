@@ -45,6 +45,15 @@ Never run it at the same time as Komga on the same databases.
 | Page of a PDF | 1054 | 105 | 509 | 53 |
 | OPDS feed | 20.5 | 5.1 | 8.0 | 2.4 |
 
+## Differences from Komga
+
+Apps, readers, and scripts which work with Komga should work without any change. Where this server does something else on purpose, it is because Komga's way is a security problem or loses data. These are the differences you can notice. [PARITY.md](PARITY.md) has all of them, also the small ones.
+
+### Security
+
+- **Guessing passwords is limited.** After 10 different wrong passwords for one user from the same address, other passwords are refused with status 429 for 5 minutes, also the right one. Trying the same wrong password again doesn't count, so a device with an old password doesn't lock you out. Sessions and API keys keep working, and with them Kobo and KOReader. Komga has no limit.
+- **Changing your password logs out your other devices.** Only the one you used stays logged in. In Komga, all of them stay logged in, also the one of someone who knew the old password. API keys stay valid in both.
+
 ## Switching from Komga, and back
 
 Both servers use the same databases, as long as they are based on the same version of Komga (see [UPSTREAM.md](UPSTREAM.md)). Try it on a copy of the config directory first, or back it up.
@@ -61,11 +70,11 @@ Some protections are not part of the server, like in Komga. Before others can re
 - **Use HTTPS**, with a reverse proxy. Passwords and keys are sent with many requests. Cookies are only marked `Secure` when the proxy says that the request used HTTPS.
 - **Only let the proxy reach the port of the server**, for example with `127.0.0.1:25600:25600` in `ports`. The server believes the forwarded headers of anyone: the address in the login history, and the links and redirects in its answers.
 - **Overwrite all forwarded headers in the proxy**, don't add to them. `Forwarded` replaces the `X-Forwarded-*` headers, and the first address of a list is used. Without a proxy, turn them off with `SERVER_FORWARDHEADERSSTRATEGY=none`.
-- **Limit logins in the proxy.** The server doesn't count failed ones. A password is accepted on every path, in the header `Authorization`, so a limit for a login page is not enough. Failed logins are listed in the authentication activity of the web interface.
+- **Limit logins in the proxy too.** The server only limits wrong passwords for each user and address, which doesn't stop someone with many addresses. The proxy has to send the address of the client in `X-Forwarded-For`, otherwise all users share one limit. A password is accepted on every path, in the header `Authorization`, so a limit for a login page is not enough. Failed logins are listed in the authentication activity of the web interface.
 - **Turn off the shutdown endpoint** with `MANAGEMENT_ENDPOINT_SHUTDOWN_ACCESS=none`. Otherwise administrators can stop the server with `POST /actuator/shutdown`.
 - **Don't run it as root**: set `user:` in compose, as in the [example](docker/docker-compose.yml). Mount the books with `:ro` if the server doesn't have to import, convert, or delete them.
 - **Protect `/config`**, for example with `chmod 700`. The files in it can be read by all users of the machine, and have hashes of the passwords and the key of the remember-me cookies.
-- **After a password leaked**, let an administrator change it for the user, which ends all sessions. When users change their own password, their other sessions go on. API keys always stay valid, and have to be deleted one by one.
+- **After a password leaked**, change it, which ends all other sessions. API keys stay valid, and have to be deleted one by one.
 - API keys can do everything that their user can, also change the password. Give devices a user without the administrator role.
 - Other sites can show the web interface in a frame. If you don't need that, add `Content-Security-Policy: frame-ancestors 'self'` in the proxy, only for paths outside of `/api`, `/opds`, `/kobo`, and `/koreader`, which have their own headers.
 - With PostgreSQL, the old parameter `search_regex` runs expressions of users in the database. A `statement_timeout` for its role stops slow ones, but it also applies to everything else the server does.

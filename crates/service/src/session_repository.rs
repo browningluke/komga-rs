@@ -146,6 +146,13 @@ impl SessionRepository {
         Ok(dao::update_attributes_by_user_id(&mut c, user_id, &attributes).await?)
     }
 
+    /// `kept_id` is the session which stays, if there is one. Returns the number of deleted sessions.
+    pub async fn delete_others_by_user_id(&self, user_id: &str, kept_id: Option<&str>) -> Result<u64> {
+        let kept_id = kept_id.map(hash);
+        let mut c = self.db.write().await?;
+        Ok(dao::delete_others_by_user_id(&mut c, user_id, kept_id.as_deref()).await?)
+    }
+
     /// Has to be called regularly.
     pub async fn clean_up_expired_sessions(&self) -> Result<()> {
         let count = dao::delete_expired(&mut self.db.write().await?, now()).await?;
@@ -251,6 +258,21 @@ mod tests {
             let found = repository.find_by_id_or_null(&session.id).await.unwrap().unwrap();
             assert_eq!(found.attributes.expired, expired);
         }
+    }
+
+    #[tokio::test]
+    async fn other_sessions_of_a_user_can_be_deleted() {
+        let repository = repository(None).await;
+        let new = async |user| {
+            let session = repository.create(Some(user), SessionAttributes::default()).await;
+            session.unwrap().id
+        };
+        let (a, b, other) = (new("a").await, new("a").await, new("b").await);
+        let exists = async |id| repository.find_by_id_or_null(id).await.unwrap().is_some();
+        assert_eq!(repository.delete_others_by_user_id("a", Some(&a)).await.unwrap(), 1);
+        assert!(exists(&a).await && !exists(&b).await && exists(&other).await);
+        assert_eq!(repository.delete_others_by_user_id("a", None).await.unwrap(), 1);
+        assert!(!exists(&a).await && exists(&other).await);
     }
 
     #[tokio::test]

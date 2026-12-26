@@ -254,9 +254,10 @@ A connection has 60 seconds to send the headers of a request, which is also the 
 
 ## 36. Weaknesses of Komga which were kept
 
-These were found in a review, and are the same as in Komga: failed logins are not limited, passwords can be changed without the old one, API keys can do everything their user can, forwarded headers are accepted from any client, the web interface can be shown in a frame, the image runs as root by default, and files in `/config` can be read by all users of the machine.
+These were found in a review, and are the same as in Komga: passwords can be changed without the old one, API keys can do everything their user can, forwarded headers are accepted from any client, the web interface can be shown in a frame, the image runs as root by default, and files in `/config` can be read by all users of the machine.
 
 - Reason: changing them would break existing clients, dashboards, or installations. "On the internet" in `README.md` says what to do about each of them.
+- Two others were fixed, because no client depends on them: see 43 and 44.
 - Alternative: new settings, which Komga doesn't have.
 
 ## 37. Limits for what is read from books
@@ -317,3 +318,23 @@ A scan, an analysis, or a refresh which is added while the same task is running 
 - Reason: with one, requests wait for each other. Lists and book details then answered fewer requests per second than Komga, and with four they answer about three times as many as with one.
 - Consequence: a bit more memory while there are many requests.
 - To reverse: set `komga.database.max-pool-size` and `komga.sessions-db.max-pool-size` to 1.
+
+## 43. Wrong passwords are limited
+
+After 10 different wrong passwords for one user from one address, other passwords are refused with status 429 and `Retry-After`, until 5 minutes after the last one which was counted. IPv6 addresses count by /64 network.
+
+- Reason: Komga accepts any number of guesses, and passwords have no minimum length.
+- The same wrong password counts once, so devices with an old one don't lock anybody out. Sessions and API keys are not limited.
+- The address is the last one of `X-Forwarded-For`, which is written by the nearest proxy. The first one, which is shown in the activity, can be chosen by the client.
+- Limits: someone with many addresses, or who can reach the server without the proxy and send this header, has more attempts. When a proxy doesn't send the address, all users share it, and someone can keep a user from logging in with a password.
+- Alternative: a limit for each user from all addresses. Anyone could then lock out any user.
+- To reverse: remove `attempt` in `crates/server/src/web/authentication.rs`, and `crates/server/src/web/login_limit.rs`.
+
+## 44. Changing a password ends the other sessions
+
+When users change their own password, all their sessions are deleted, except the one of the request.
+
+- Reason: someone who knew the old password stays logged in with Komga, as long as the session is used.
+- The sessions are deleted and not marked as expired: Komga answers the next request of an expired one with status 200 and a text, which clients don't expect. They get status 401, like after a timeout.
+- Consequence: an event stream which is already open goes on for at most an hour. It only has ids of books, series, and libraries.
+- To reverse: only call `update_password` in `update_own_password` of `crates/server/src/api/rest/user.rs`.
