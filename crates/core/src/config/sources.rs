@@ -79,6 +79,7 @@ struct Source {
     entries: IndexMap<String, Entry>,
     /// Environment variables, with names in uppercase.
     variables: IndexMap<String, String>,
+    java_options: Vec<(String, String)>,
 }
 
 impl Source {
@@ -87,6 +88,7 @@ impl Source {
             description: description.into(),
             entries: IndexMap::new(),
             variables: IndexMap::new(),
+            java_options: vec![],
         }
     }
 
@@ -98,7 +100,10 @@ impl Source {
     fn variables(environment: impl IntoIterator<Item = (String, String)>) -> Self {
         let mut source = Source::new("environment variables");
         for (name, value) in environment {
-            if name.contains('.') {
+            // what Komga reads from `-D` options of Java is not read here
+            if ["JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS"].contains(&name.as_str()) {
+                source.java_options.push((name, value));
+            } else if name.contains('.') {
                 source.insert(&name, value);
             } else {
                 source.variables.insert(name.to_uppercase(), value);
@@ -298,6 +303,7 @@ impl Environment {
                 .insert(1, Source::yaml("SPRING_APPLICATION_JSON", &json, &[])?);
         }
 
+        environment.refuse_unsupported()?;
         let profiles = environment.profiles()?;
         let additional = environment
             .list("spring.config.additional-location")?
@@ -350,7 +356,54 @@ impl Environment {
             // those for a profile have priority over all common files
             environment.0.splice(overrides..overrides, by_profile.into_iter().rev());
         }
+        environment.refuse_unsupported()?;
+        // they were already needed to choose the files
+        for source in &environment.0[overrides..] {
+            for name in ["spring.profiles.active", "spring.profiles.include"] {
+                let names = [name.to_string(), format!("{name}[0]")];
+                if names
+                    .iter()
+                    .any(|n| source.get(n).is_some_and(|v| !v.trim().is_empty()))
+                {
+                    return Err(Error::Configuration(format!(
+                        "{name} ({}) is not supported in a file: use the environment variable SPRING_PROFILES_ACTIVE",
+                        source.description
+                    )));
+                }
+            }
+        }
         Ok(environment)
+    }
+
+    /// Ways to configure Spring Boot which don't work here. If they were ignored, the server could start with an empty
+    /// database, as if everything was lost.
+    fn refuse_unsupported(&self) -> Result<()> {
+        for (name, instead) in [
+            ("spring.config.location", "use spring.config.additional-location"),
+            ("spring.config.import", "use spring.config.additional-location"),
+            ("spring.config.name", "name the file application.yml"),
+        ] {
+            let is_default = |v: &String| name.ends_with(".name") && v == "application";
+            let values = self.list(name)?.unwrap_or_default();
+            if values.iter().any(|v| !is_default(v)) {
+                let origin = self.origin(name);
+                let message = format!("{name} ({origin}) is not supported: {instead}");
+                return Err(Error::Configuration(message));
+            }
+        }
+        for (variable, options) in self.0.iter().flat_map(|source| &source.java_options) {
+            let prefixes = ["komga", "spring", "server", "logging", "management"];
+            let mut names = options
+                .split_whitespace()
+                .filter_map(|option| option.trim_matches(['"', '\'']).strip_prefix("-D"))
+                .map(|option| option.split('=').next().unwrap_or_default());
+            if let Some(name) = names.find(|name| prefixes.contains(&name.split('.').next().unwrap_or_default())) {
+                return Err(Error::Configuration(format!(
+                    "-D{name} in {variable} is not supported: use an environment variable or application.yml for {name}"
+                )));
+            }
+        }
+        Ok(())
     }
 
     /// The active profiles, which can only be set by arguments and variables.
@@ -414,6 +467,12 @@ impl Environment {
                 None => (content, None),
             };
             let name = self.replace_placeholders(name, parents)?;
+            if name.starts_with("random.") {
+                let setting = parents.last().map(String::as_str).unwrap_or_default();
+                return Err(Error::Configuration(format!(
+                    "${{{name}}} in {setting} is not supported: use a fixed value"
+                )));
+            }
             match (self.lookup(&name, parents)?, default) {
                 (Some(value), _) => out.push_str(&value),
                 (None, Some(default)) => out.push_str(&self.replace_placeholders(default, parents)?),

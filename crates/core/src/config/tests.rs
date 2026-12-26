@@ -552,6 +552,57 @@ fn invalid_values() {
     }
     let error = load(&[], &[], &[("config/application.yml", "komga:\n\tfoo: [")]).error();
     assert!(error.contains("application.yml is not valid"), "{error}");
+    // these would start the server with other settings than Komga
+    for (variable, value, message) in [
+        (
+            "SPRING_CONFIG_LOCATION",
+            "file:/y/",
+            "use spring.config.additional-location",
+        ),
+        (
+            "SPRING_CONFIG_IMPORT",
+            "optional:file:/y.yml",
+            "use spring.config.additional-location",
+        ),
+        ("SPRING_CONFIG_NAME", "komga", "name the file application.yml"),
+        (
+            "KOMGA_DATABASE_FILE",
+            "/${random.uuid}.sqlite",
+            "${random.uuid} in komga.database.file",
+        ),
+        (
+            "JAVA_TOOL_OPTIONS",
+            "-Xmx1g '-Dkomga.database.file=/secret'",
+            "-Dkomga.database.file in JAVA_TOOL_OPTIONS",
+        ),
+        ("JDK_JAVA_OPTIONS", "-Dserver.port=1", "for server.port"),
+    ] {
+        let error = load(&[], &[(variable, value)], &[]).error();
+        assert!(error.contains(message), "{variable}={value}: {error}");
+        assert!(!error.contains("secret"));
+    }
+    for file in ["config/application.yml", "work/application.yml"] {
+        let error = load(&[], &[], &[(file, "spring.config.import: 'configtree:/run/secrets/'")]).error();
+        assert!(
+            error.contains("spring.config.import") && error.contains("application.yml"),
+            "{error}"
+        );
+    }
+    for text in ["spring.profiles.active: foo", "spring.profiles.include: [foo]"] {
+        let error = load(&[], &[], &[("config/application.yml", text)]).error();
+        assert!(error.contains("SPRING_PROFILES_ACTIVE"), "{error}");
+    }
+    for (variable, value) in [
+        ("SPRING_PROFILES_ACTIVE", "foo"),
+        ("JAVA_TOOL_OPTIONS", "-Xmx4g -XX:+UseZGC -Duser.timezone=UTC"),
+        ("SPRING_CONFIG_NAME", "application"),
+        ("SPRING_CONFIG_IMPORT", ""),
+    ] {
+        assert!(
+            load(&[], &[(variable, value)], &[]).result.is_ok(),
+            "{variable}={value}"
+        );
+    }
     // unknown settings are ignored
     let case = load(
         &["--bar", "x"],

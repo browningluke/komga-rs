@@ -341,3 +341,12 @@ When users change their own password, all their sessions are deleted, except the
 - The sessions are deleted and not marked as expired: Komga answers the next request of an expired one with status 200 and a text, which clients don't expect. They get status 401, like after a timeout.
 - Consequence: an event stream which is already open goes on for at most an hour. It only has ids of books, series, and libraries.
 - To reverse: only call `update_password` in `update_own_password` of `crates/server/src/api/rest/user.rs`.
+
+## 45. Ways to configure the server which don't work are refused
+
+`spring.config.location`, `spring.config.import`, `spring.config.name`, profiles which are activated in a file, `${random...}` placeholders, and settings of Komga in `-D` options of Java stop the server with a message.
+
+- Reason: they work in Komga. When they are ignored, the server can start with another database, which is empty.
+- Alternative: support them. Imports have several formats, and nothing in the documentation of Komga needs them.
+- Other unknown settings are still ignored, like in Komga.
+- To reverse: remove `refuse_unsupported` in `crates/core/src/config/sources.rs`.

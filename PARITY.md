@@ -4,7 +4,7 @@
 
 - Desktop tray application (`komga-tray`)
 - These endpoints of the actuator, which answer with status 404: `beans`, `caches`, `conditions`, `configprops`, `env`, `flyway`, `httpexchanges`, `loggers`, `mappings`, `sbom`, `scheduledtasks`, `sessions`, and `threaddump`
-- JPEG 2000 and JBIG2 images, including inside of PDF files when the PDF library doesn't support them
+- JPEG 2000 and JBIG2 images (planned), including inside of PDF files when the PDF library doesn't support them
 
 ## Known differences
 
@@ -15,7 +15,7 @@
 - Searches with more than 100 nested parentheses have no results.
 - `server.ssl` only supports PEM files (`server.ssl.certificate` and `server.ssl.certificate-private-key`). The server doesn't start with a Java key store.
 - `komga.postgresql.url` only supports a single host. Parameters which are specific to the Java driver are ignored.
-- These ways to configure Spring Boot are not supported: `spring.config.location`, `spring.config.import`, `spring.config.name`, `${random.*}` placeholders, Java system properties, and profiles which are activated in a file.
+- These ways to configure Spring Boot are not supported, and the server refuses to start with them: `spring.config.location`, `spring.config.import`, `spring.config.name`, `${random.*}` placeholders, Java system properties, and profiles which are activated in a file.
 - Pool sizes and other sizes of 0 for SQLite databases are refused at startup.
 - The deprecated parameter `search_regex` uses the syntax of the `regex` crate with SQLite. Expressions with features that only Java has, like lookaheads, are errors.
 - Numbers with decimals from 10 million are written in another notation in JSON, like `20240116.0` instead of `2.0240116E7`. The value is the same.
@@ -23,7 +23,7 @@
 - Converted images and thumbnails can differ slightly in colour: JPEG XL, images with a colour profile, CMYK TIFF, and gray images with transparency. Thumbnails use another filter of similar quality.
 - 16 bit images are converted with 8 bits per channel. Komga returns an empty file when they are converted to JPEG.
 - HEIC images can be decoded. Komga's Docker image only reads their size.
-- PCX and WBMP images are not decoded.
+- PCX and WBMP images are not decoded (planned).
 - Images above 200 million pixels, and PDF pages which would be rendered above that, are errors.
 - Files inside of books have limits: 256 MB for a page, 64 MB for an HTML file of an EPUB, 10 MB for `ComicInfo.xml` and `series.json`, 512 MB for others. Archives with more than 100 000 files, and solid RAR archives which need more than 512 MB of memory, are errors.
 - Barcodes on PDF pages are searched in the rendered page, without compressing it to JPEG before.
@@ -36,7 +36,7 @@
 - Sync tokens of Kobo devices which were edited, with values of the wrong type, are treated as new ones.
 - Descriptions of EPUB lose the text of `<title>`, `<textarea>`, and `<plaintext>` tags. Komga only removes the tags.
 - Messages of errors in JSON bodies don't have the names of Java classes and methods. The status and the format are the same.
-- Validation messages and the `Content-Language` header are always in English. Komga translates them with the `Accept-Language` header. Violations are in a fixed order.
+- Validation messages and the `Content-Language` header are always in English (planned). Komga translates them with the `Accept-Language` header. Violations are in a fixed order.
 - Null elements in the lists of JSON bodies, like `"tags": [null]`, are refused with status 400 instead of 500.
 - Request bodies in YAML or XML are refused with status 415, only JSON is read. Error bodies in YAML are empty.
 - JSON bodies above 32 MB are refused.
@@ -57,7 +57,7 @@
 - OAuth2 providers are listed in the order of the configuration. In Komga, the order comes from a hash table.
 - The metadata of an OAuth2 provider with `issuer-uri` are read at the first login. Komga doesn't start when the provider is not available.
 - When the answer of an OAuth2 provider is not valid, users go back to the login page with an error code. Komga returns an error 500 in some cases.
-- OAuth2 clients with another grant type than `authorization_code`, or which authenticate with a JWT, are refused at startup.
+- OAuth2 clients with another grant type than `authorization_code`, or which authenticate with a JWT, are refused at startup. Komga starts, but nobody can log in with them.
 - Labels of users can be in another order. In Komga, the order comes from a hash table.
 - Emoji in JSON are written as they are, not as `\uD83D\uDC1B`. The value is the same, but the `ETag` is not.
 - When a scan finds nothing at all in a library, its trash is not emptied automatically. Komga deletes everything for good, also when a drive is only not mounted.
@@ -138,5 +138,4 @@ Most of them are `Last-Modified` on errors (351 of the requests which read), lis
 
 Only seen here:
 
-- `resize=0` for a duplicate page which does not exist returns status 500 instead of 404.
 - Settings which were never changed are not written to the database when others are saved.

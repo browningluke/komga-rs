@@ -47,7 +47,7 @@ Never run it at the same time as Komga on the same databases.
 
 ## Differences from Komga
 
-Apps, readers, and scripts which work with Komga should work without any change. Where this server does something else on purpose, it is because Komga's way is a security problem or loses data. These are the differences you can notice. [PARITY.md](PARITY.md) has all of them, also the small ones.
+Apps, readers, and scripts which work with Komga should work without any change. Where this server does something else on purpose, it is because Komga's way is a security problem or loses data. Some things are also missing, see [Limitations](#limitations). These are the differences you can notice. [PARITY.md](PARITY.md) has all of them, also the small ones.
 
 ### Security
 
@@ -79,7 +79,42 @@ Komga can lose books, read progress, metadata, or lists in these cases:
 - **One-shots** keep their read progress, metadata, and lists when they are converted.
 - **Databases of a newer version** of Komga are refused at the start. Komga opens them with a warning in the log.
 - **Kobo sync** goes on when a response is exactly full. Komga can end the sync there, and the device never gets removed books and reading positions which come after. In both servers, a device can miss items when the connection drops while it receives them, until they change again.
+- **Kobo syncs which are interrupted.** Books are only marked as sent once the response is ready. Komga marks them before it waits for the Kobo store, and a device which gives up in the meantime can miss them.
 - Many smaller cases are in [PARITY.md](PARITY.md), for example `Book-1.jpg`, which is not deleted together with `Book` anymore when it belongs to `Book-1`.
+
+### Settings which are refused
+
+Settings are read from the same `application.yml`, environment variables, and arguments. Some ways to set them only exist in Java and Spring. The server doesn't start with them, and the message says what to use instead. If they were ignored, it could start with an empty database, as if everything was lost.
+
+| Not supported | Use instead |
+|---|---|
+| `spring.config.location`, `spring.config.import` | `spring.config.additional-location` |
+| `spring.config.name` | A file with the name `application.yml` |
+| `spring.profiles.active` and `spring.profiles.include` in a file | The environment variable `SPRING_PROFILES_ACTIVE` |
+| `${random.uuid}` and other random values | A fixed value |
+| Settings of Komga as Java options, like `-Dkomga.database.file=...` in `JAVA_TOOL_OPTIONS` | Environment variables, or `application.yml` |
+
+Other Java options, like `-Xmx`, have no effect and can be removed.
+
+### Monitoring
+
+`/actuator/health` and `/actuator/info` work like in Komga. `/actuator/metrics` only has the metrics named `komga.*`, which the web interface shows.
+
+- Most of the others describe the inside of Java and of the Spring framework, like the memory of the JVM, its threads, or the "beans" of the application. They don't exist here. This is also why these pages are missing: `beans`, `caches`, `conditions`, `configprops`, `env`, `flyway`, `httpexchanges`, `loggers`, `mappings`, `sbom`, `scheduledtasks`, `sessions`, and `threaddump`.
+- Statistics of web requests and of database connections would make sense here too, but Spring makes them by itself, and nothing in Komga uses them. They were left out.
+
+### Regular expressions in searches
+
+The parameter `search_regex` of the API is deprecated in Komga. With SQLite, expressions with lookaheads, lookbehinds, or backreferences (`(?=...)`, `(?<=...)`, `\1`) are errors. The library for regular expressions which is used here leaves them out on purpose: without them, no expression can keep the server busy for a very long time. The web interface doesn't use them. PostgreSQL runs expressions itself, in both servers.
+
+### Limitations
+
+These work in Komga, and not here. The first two are planned to be fixed.
+
+- **Image formats** (planned): pages in JPEG 2000, JBIG2, PCX, and WBMP are not shown. They are rare in comics. PDF files can have JPEG 2000 and JBIG2 images, as far as the PDF library supports them.
+- **Translated validation errors** (planned): messages about invalid values in requests to the API are always in English. Komga translates them to the language of the client.
+- **Damaged PDF files**: some files whose end is missing can't be opened. Komga can repair a part of them.
+- **Duplicate pages**: pages which were marked in Komga are not recognized when they are JPEG images in CMYK, or with an unusual colour profile. They have to be marked again.
 
 ## Switching from Komga, and back
 
