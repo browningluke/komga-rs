@@ -125,14 +125,14 @@
 
 ## Verification
 
-With `./dev parity`, on generated libraries, against the image of the original server. All differences have a known cause, listed above or below.
+With `./dev parity`, on generated libraries, against the image of the original server. All differences have a known cause, listed above or below. The numbers vary a bit between runs, mostly in the last row, because some depend on times.
 
 | Comparison | SQLite | PostgreSQL |
 |---|---|---|
-| Requests which read | 717 of 9127 differ | 705 of 9127 differ |
-| Requests which change something, then the databases | 80 of 16973 differ | 73 of 16973 differ |
+| Requests which read | 716 of 9127 differ | 704 of 9127 differ |
+| Requests which change something, then the databases | 80 of 16973 differ | 74 of 16973 differ |
 | Databases after a first scan | 53 of 1510 differ | 53 of 1510 differ |
-| The original server on databases changed by this one | 543 of 8490 differ | 846 of 8490 differ |
+| The original server on databases changed by this one | 785 of 8490 differ | 104 of 8490 differ |
 
 Most of them are `Last-Modified` on errors (351 of the requests which read), lists of values without what is hidden from the user (207 of them), and the size of generated thumbnails, which are encoded by another library. In the last comparison, most are the times of files which were created a second later, the hashes of converted books, which contain this time, and the search index of the original, which was not deleted.
 
