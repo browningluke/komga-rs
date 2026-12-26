@@ -58,6 +58,17 @@ Apps, readers, and scripts which work with Komga should work without any change.
 - **Books have size limits**, far above those of real ones: 256 MB for a page, 64 MB for an HTML file of an EPUB, 10 MB for `ComicInfo.xml` and `series.json`. A small file made on purpose can otherwise fill the memory. Pages above the limit are refused like damaged ones, the rest of the book works.
 - **Unexpected errors don't show their cause.** The message of a status 500 is always "Internal Server Error", the cause is in the log. In Komga, it can have paths or SQL. Other errors, and codes like `ERR_1015`, are the same.
 
+### HTTPS with a Java key store
+
+`server.ssl.key-store` is not supported: the server stops with a message. This only matters if Komga does HTTPS itself, without a reverse proxy. Convert the key store once, `openssl` asks for its password:
+
+```
+openssl pkcs12 -in keystore.p12 -nokeys -out certificate.pem
+openssl pkcs12 -in keystore.p12 -nocerts -nodes -out key.pem
+```
+
+Then replace the settings of the key store with `server.ssl.certificate` and `server.ssl.certificate-private-key`, which are the paths of these files (`SERVER_SSL_CERTIFICATE` and `SERVER_SSL_CERTIFICATE_PRIVATE_KEY` as environment variables). `key.pem` has no password: only the user of the server should be able to read it. A key store in the older JKS format has to be converted to PKCS12 first, with `keytool -importkeystore -srckeystore keystore.jks -destkeystore keystore.p12 -deststoretype PKCS12`.
+
 ### Protection of your files and data
 
 Komga can lose books, read progress, metadata, or lists in these cases:
@@ -67,6 +78,7 @@ Komga can lose books, read progress, metadata, or lists in these cases:
 - **Imports, conversions, and removed pages.** The new file is written and checked before the old one is deleted, so a full disk or a crash doesn't lose both. This needs space for both files for a moment. Books which can't be converted without a loss are refused.
 - **One-shots** keep their read progress, metadata, and lists when they are converted.
 - **Databases of a newer version** of Komga are refused at the start. Komga opens them with a warning in the log.
+- **Kobo sync** goes on when a response is exactly full. Komga can end the sync there, and the device never gets removed books and reading positions which come after. In both servers, a device can miss items when the connection drops while it receives them, until they change again.
 - Many smaller cases are in [PARITY.md](PARITY.md), for example `Book-1.jpg`, which is not deleted together with `Book` anymore when it belongs to `Book-1`.
 
 ## Switching from Komga, and back

@@ -32,6 +32,7 @@ Tantivy stores the search index, but the query syntax and the scores are impleme
 
 With a Java key store in `server.ssl`, the server stops with a message instead of starting without encryption. PEM files work.
 
+- The commands to convert a key store are in `README.md`.
 - Alternative: read PKCS12 files, with one more dependency.
 - To reverse: add it in `ssl()` in `crates/core/src/config.rs`.
 
@@ -217,7 +218,7 @@ A response to a sync has at most `komga.kobo.sync-item-limit` items (100), in a 
 Items are marked once the response is ready, after the answer of the Kobo store. Komga marks them when it reads them.
 
 - Reason: the store can take up to a minute. If the device gives up in the meantime, or if something fails, the same items are sent again with the next request. In Komga they are lost.
-- Consequence: a device can get an item twice, which changes nothing for it.
+- Consequence: when a device sends the same request again before the first one is done, both have the same items. A device which gave up on the first one only gets them once. Komga also sends the same items again in other cases: when the response of a sync with a single one is lost, the next sync starts from zero and has all books. This was not tested with a real device.
 - To reverse: call `mark_synced` right after `find_items_to_sync` in `crates/server/src/api/kobo.rs`.
 
 ## 32. Lists of values leave out what is hidden
