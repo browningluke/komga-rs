@@ -1,0 +1,70 @@
+# Builds the image for both platforms, tests it, and publishes it to ghcr.io. Pull requests are only built and tested.
+name: Docker image
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./dev release-image ${{ matrix.arch }}
+      - run: scripts/smoke-test ${{ matrix.arch }}
+      - name: Push
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          docker tag "komga-rs-release:${{ matrix.arch }}" "$IMAGE:sha-${GITHUB_SHA::7}-${{ matrix.arch }}"
+          docker push "$IMAGE:sha-${GITHUB_SHA::7}-${{ matrix.arch }}"
+
+  # one name for both platforms, only when both work
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          . ./upstream.env
+          sha=$IMAGE:sha-${GITHUB_SHA::7}
+          docker buildx imagetools create -t "$sha" -t "$IMAGE:$KOMGA_VERSION" -t "$IMAGE:latest" "$sha-amd64" "$sha-arm64"
+          docker buildx imagetools inspect "$IMAGE:latest"

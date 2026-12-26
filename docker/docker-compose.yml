@@ -1,7 +1,6 @@
 services:
   komga:
-    # built with ./dev release-image, or komga-rs-release:amd64
-    image: komga-rs-release:arm64
+    image: ghcr.io/browningluke/komga-rs:latest
     # any user who can write to ./config, and read ./data
     user: "1000:1000"
     environment:

@@ -19,11 +19,14 @@ It is not affiliated with Komga. Both are under the MIT license.
 ## Running it
 
 ```
-./dev release-image          # or ./dev release-image amd64, on any machine
-docker run -d --name komga -p 25600:25600 -v ./config:/config -v ./data:/data komga-rs-release:arm64
+docker run -d --name komga -p 25600:25600 -v ./config:/config -v ./data:/data ghcr.io/browningluke/komga-rs:latest
 ```
 
-The image is used like the one of Komga: the same `/config` volume, port, settings, and environment variables, and any `user`. There are examples for [SQLite](docker/docker-compose.yml) and [PostgreSQL](docker/docker-compose.postgresql.yml). `scripts/smoke-test` checks an image.
+The image is for amd64 and arm64. `latest` is the last state of `main`, `1.30.3` the last one for this version of Komga, and `sha-` with a commit never changes. `./dev release-image` builds `komga-rs-release:arm64` or `:amd64` locally.
+
+The image is used like the one of Komga: the same `/config` volume, port, settings, and environment variables, and any `user`. There are examples for [SQLite](docker/docker-compose.yml) and [PostgreSQL](docker/docker-compose.postgresql.yml). `scripts/smoke-test` checks a local image.
+
+The image only has the server and what it needs, without a Linux distribution. There is no shell, and no `curl` or `wget`: `docker exec` can't open a shell, and a `healthcheck` in compose which runs one of these programs has to be removed, otherwise the container is reported as unhealthy. `/actuator/health` can be checked from outside.
 
 Never run it at the same time as Komga on the same databases.
 
@@ -33,7 +36,7 @@ Never run it at the same time as Komga on the same databases.
 
 | | Komga | komga-rs |
 |---|---:|---:|
-| Size of the image, MB | 595 | 211 |
+| Size of the image, MB | 595 | 101 |
 | Start, s | 10.2 | 1.0 |
 | First scan, minutes | 32.8 | 2.9 |
 | First scan, CPU seconds | 2392 | 166 |
@@ -200,7 +203,7 @@ Everything is copied, except the search index, which is built again. The SQLite 
 
    ```
    export PGPASSWORD=...
-   docker run --rm -e PGPASSWORD -v ./config:/sqlite:ro komga-rs-release:arm64 copy-to-postgresql \
+   docker run --rm -e PGPASSWORD -v ./config:/sqlite:ro ghcr.io/browningluke/komga-rs copy-to-postgresql \
      --sqlite-dir /sqlite --postgres-url postgresql://komga@host:5432/komga --dry-run
    ```
 
