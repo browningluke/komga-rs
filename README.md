@@ -1,5 +1,13 @@
 # komga-rs
 
+## Attribution
+
+I had excess Claude tokens to burn around Christmas, so I decided to attempt a rewrite of Komga in Rust. This project is entirely vibe-coded, so **use it at your own risk**.
+
+No new features will be added here, only ported from upstream. Please be sure to support [@gotson](https://github.com/gotson) and their amazing work in the [original repo](https://github.com/gotson/komga).
+
+## About
+
 A Rust port of the [Komga](https://github.com/gotson/komga) media server, with the goal of using less memory and CPU. The API, the web interfaces, the settings, and the databases are the same.
 
 It is not affiliated with Komga. Both are under the MIT license.
