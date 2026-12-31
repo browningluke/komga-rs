@@ -1,10 +1,9 @@
 # komga-rs
 
-## Attribution
-
-I had excess Claude tokens to burn around Christmas, so I decided to attempt a rewrite of Komga in Rust. This project is entirely vibe-coded, so **use it at your own risk**.
-
-No new features will be added here, only ported from upstream. Please be sure to support [@gotson](https://github.com/gotson) and their amazing work in the [original repo](https://github.com/gotson/komga).
+> [!IMPORTANT]
+> I had some spare Claude tokens to burn around Christmas, so I attempted a rewrite of Komga in Rust. This project is entirely vibe-coded, so **use it at your own risk**. Although I daily-drive it with my 8000+ (300GB) book library and haven't faced any issues.
+>
+> No new features will be added here, only ported from upstream. Please be sure to support [@gotson](https://github.com/gotson) and their amazing work in the [original repo](https://github.com/gotson/komga).
 
 ## About
 
@@ -14,7 +13,6 @@ It is not affiliated with Komga. Both are under the MIT license.
 
 - [UPSTREAM.md](UPSTREAM.md): the version of Komga this is based on, and how to update it
 - [PARITY.md](PARITY.md): what is verified against the original server, and known differences
-- [DECISIONS.md](DECISIONS.md): choices made along the way
 
 ## Running it
 
